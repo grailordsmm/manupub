@@ -1,0 +1,9 @@
+{
+  "id": "historical-homestead",
+  "version": 3,
+  "genre": "historical",
+  "name": "Homestead",
+  "description": "A sheaf of wheat pairs with airy capitals and a double-framed title page.",
+  "dropCaps": true,
+  "indent": true
+}

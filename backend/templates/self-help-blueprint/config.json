@@ -1,0 +1,9 @@
+{
+  "id": "self-help-blueprint",
+  "version": 3,
+  "genre": "self-help",
+  "name": "Blueprint",
+  "description": "A grid sits below a bold, narrow heading.",
+  "dropCaps": false,
+  "indent": true
+}

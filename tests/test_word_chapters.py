@@ -10,7 +10,9 @@ from backend.word_chapters import paginated_chapters, title_page_author
 from backend.word_structure import prepare
 
 
-@pytest.mark.parametrize("mode", ["preserve", "classic", "modern", "elegant"])
+@pytest.mark.parametrize(
+    "mode", ["preserve", "fiction-hearth", "fiction-side-a", "fiction-saga"]
+)
 def test_chapter_pairs(tmp_path, mode):
     d = Document()
     d.core_properties.title = "The Harbour"

@@ -1,40 +1,59 @@
 """Local Word preset analysis. Work only on top-level blocks in reading order."""
 
+import itertools
 import re
-from collections import Counter
+from collections import Counter, defaultdict
 
 from .model import Node, Section
 from .numbers import ENGLISH
-from .word_chapters import BACK, FRONT, title_page_author
-from .word_elements import NAMED, PRESS, SPECIAL, body_roles, opening_roles
+from .word_chapters import (
+    BACK,
+    FRONT,
+    PREFIX,
+    ends_sentence,
+    split_title,
+    title_page_author,
+)
+from .word_elements import (
+    DATELINE,
+    NAMED,
+    PRESS,
+    body_roles,
+    opening_roles,
+)
 from .word_layout import typography
+from .word_patterns import audit, infer
 from .word_review import review
+from .word_styles import SPECIAL, WORD_ROLES, reference_only
 
-WORD_ROLES = {
-    "title": "book-title",
-    "book title": "book-title",
-    "subtitle": "subtitle",
-    "author": "author-name",
-    "author name": "author-name",
-    "author-name": "author-name",
-    "byline": "author-name",
-    "publisher": "publisher",
-    "copyright": "copyright",
-    "dedication": "dedication",
-    "epigraph": "epigraph",
-    "part title": "part-title",
-    "chapter number": "chapter-number",
-    "chapter title": "chapter-title",
-    "chapter subtitle": "chapter-subtitle",
-    "section title": "section-title",
-}
 NUMBER = r"(?:[1-9]\d{0,2}|(?=[ivxlc]+$)l?x{0,3}(?:ix|iv|v?i{0,3})|" + ENGLISH + ")"
-MARKER = re.compile(r"(?:chapter\s+)?" + NUMBER, re.IGNORECASE)
+MARKER = re.compile(rf"(?:{PREFIX})?" + NUMBER, re.IGNORECASE)
 PART = re.compile(r"part\s+" + NUMBER + r"(?:\s*[:—-]\s*.+)?", re.IGNORECASE)
 LEGAL = re.compile(
     r"^(?:©|\(c\)\s*\d{4}|copyright(?:\s+©|\s+\d{4}|$)|all rights reserved\b|isbn(?:-1[03])?[\s:]+[\d-]|first published\b|published by\b|no part of this (?:book|publication)\b)",
     re.IGNORECASE,
 )
+
+
+SMALL = {
+    "a",
+    "an",
+    "and",
+    "at",
+    "by",
+    "for",
+    "from",
+    "in",
+    "of",
+    "on",
+    "or",
+    "the",
+    "to",
+    "with",
+}
+PROSE = ("opening-paragraph", "body-paragraph", "dialogue")
+# Leading space carries meaning in these.
+SPACED = ("verse", "list", "table", "toc-entry")
 
 
 def short(value):
@@ -52,28 +71,7 @@ def title_like(value):
     return (
         short(value)
         and value[0].isupper()
-        and all(
-            w[0].isupper()
-            or w.lower()
-            in {
-                "a",
-                "the",
-                "of",
-                "on",
-                "for",
-                "to",
-                "in",
-                "and",
-                "at",
-                "by",
-                "from",
-                "with",
-                "an",
-                "or",
-            }
-            or w.isdigit()
-            for w in words
-        )
+        and all(w[0].isupper() or w.lower() in SMALL or w.isdigit() for w in words)
     )
 
 
@@ -109,6 +107,15 @@ def _title_page(meta, opening, text, roles, boundary, display, english):
             and 2 <= len(value.split()) <= 5
             and not value.casefold().startswith(("the ", "a ", "an "))
         )
+        # A page that holds only a title and a name may leave the name uncapitalized.
+        name = name or (
+            boundary
+            and len(opening) == 2
+            and not roles.get(i)
+            and (first in roles or title.isupper())
+            and re.fullmatch(r"[^\W\d_]+(?:[ .’'-]+[^\W\d_]+){1,3}", value)
+            and not SMALL & {*value.casefold().split()}
+        )
         adjacent = following in ("copyright", "dedication", "publisher") or (
             pos + 1 == len(opening) and boundary
         )
@@ -137,7 +144,114 @@ def element_counts(book):
     return dict(Counter(b.wordRole for b in book.blocks() if b.wordRole))
 
 
-def prepare(book, *, overrides=None, rows=None):
+TITLE_PAGE = {"book-title", "subtitle", "tagline", "author-name", "publisher"}
+
+
+def clean_typing(book):
+    """Drop spacing typed by hand, on a copy, so that a design can set its own.
+
+    Blank lines and leading tabs go. A blank line that stands out from the
+    manuscript's usual spacing marks a pause in the story, so one is kept.
+    """
+    if book.source.format not in ("doc", "docx"):
+        return book
+    book = book.model_copy(deep=True)
+    linked = {r.target for b in book.blocks() for r in b.runs if r.target}
+    pending = list(book.toc)
+    while pending:
+        node = pending.pop()
+        linked.add(node.target)
+        pending.extend(node.children)
+
+    def blank(b):
+        return (
+            b.type == "paragraph"
+            and b.id not in linked
+            and not any((r.text or "").strip() or r.noteId for r in b.runs)
+        )
+
+    def usual_gap(gaps):
+        spaced = [g for g in gaps if g]
+        if 2 * len(spaced) <= len(gaps):
+            return 0
+        return Counter(spaced).most_common(1)[0][0]
+
+    gaps = {}
+    for section in book.chapters():
+        before, count = None, 0
+        found = gaps.setdefault(section.id, [])
+        for b in section.blocks:
+            if blank(b):
+                count += 1
+                continue
+            if before in PROSE and b.wordRole in PROSE:
+                found.append(count)
+            before, count = b.wordRole, 0
+    whole = usual_gap([g for found in gaps.values() for g in found])
+    for section in book.chapters():
+        # Authors change habits between chapters. A short one follows the book.
+        found = gaps[section.id]
+        usual = usual_gap(found) if len(found) >= 4 else whole
+        kept, waiting = [], []
+        for b in section.blocks:
+            if blank(b):
+                waiting.append(b)
+                continue
+            if (
+                len(waiting) > usual
+                and kept
+                and kept[-1].wordRole in PROSE
+                and b.wordRole in PROSE
+            ):
+                kept.append(waiting.pop(0))
+            # A page break typed on a dropped line belongs to the text after it.
+            here = b.wordPosition
+            if here and not here.boundary:
+                here.boundary = next(
+                    (
+                        w.wordPosition.boundary
+                        for w in waiting
+                        if w.wordPosition and w.wordPosition.boundary
+                    ),
+                    None,
+                )
+            waiting = []
+            kept.append(b)
+            if b.type in ("paragraph", "heading") and b.wordRole not in SPACED:
+                while b.runs and b.runs[0].text is not None:
+                    b.runs[0].text = b.runs[0].text.lstrip()
+                    if b.runs[0].text:
+                        break
+                    del b.runs[0]
+        section.blocks = kept or section.blocks
+    book.sections = [part for s in book.sections for part in after_title_page(s)]
+    return book
+
+
+def after_title_page(section):
+    """Give text on the page after the title page a file of its own.
+
+    Not every reader follows a page break inside a file. The new part has no
+    contents entry because it has no heading.
+    """
+    if section.role != "front" or section.sections:
+        return [section]
+    for i, (before, b) in enumerate(itertools.pairwise(section.blocks), 1):
+        if before.wordRole in TITLE_PAGE and b.wordPosition and b.wordPosition.boundary:
+            rest = Section(
+                id=section.id + "-after",
+                role="front",
+                sourceRef=b.sourceRef,
+                blocks=section.blocks[i:],
+            )
+            return [
+                section.model_copy(update={"blocks": section.blocks[:i]}),
+                *after_title_page(rest),
+            ]
+    return [section]
+
+
+def prepare(book, *, overrides=None, rows=None, findings=None):
     """Return a presentation copy and reviewable role assignments, never edited text."""
     if book.source.format not in ("doc", "docx") or any(
         s.sections for s in book.sections
@@ -150,7 +264,14 @@ def prepare(book, *, overrides=None, rows=None):
     if not visible:
         return book, []
     styles = [book.styles.get(b.style) for b in blocks]
-    names = [s.sourceName.strip().casefold() if s else "" for s in styles]
+    names = [s.word_name if s else "" for s in styles]
+    citations = {
+        i
+        for i in visible
+        if blocks[i].type == "paragraph"
+        and names[i] not in WORD_ROLES
+        and reference_only(book.styles, blocks[i].runs)
+    }
     roles = {}
     starts = {}
     labels = {}
@@ -169,8 +290,10 @@ def prepare(book, *, overrides=None, rows=None):
 
     def plain(i):
         b = blocks[i]
-        return b.type == "paragraph" and not any(
-            r.href or r.target or r.noteId or r.br for r in b.runs
+        return (
+            b.type == "paragraph"
+            and i not in citations
+            and not any(r.href or r.target or r.noteId or r.br for r in b.runs)
         )
 
     def display(i):
@@ -212,6 +335,132 @@ def prepare(book, *, overrides=None, rows=None):
 
     meta = derived.metadata
     first = visible[0]
+
+    def subtitle_before_prose(pos):
+        if pos + 1 >= len(visible):
+            return False
+        sub, body = visible[pos : pos + 2]
+        if not (
+            plain(sub)
+            and not separated(sub)
+            and sub not in starts
+            and plain(body)
+            and not separated(body)
+            and body not in roles
+            and len(text[body].split()) >= 3
+            and ends_sentence(text[body])
+        ):
+            return False
+        if sub in roles:
+            return roles[sub] in ("subtitle", "chapter-subtitle")
+        value = text[sub]
+        if (
+            not value[0].isupper()
+            or MARKER.fullmatch(value)
+            or PART.fullmatch(value)
+            or re.match(PREFIX, value, re.IGNORECASE)
+            or value.casefold() in FRONT | BACK
+            or (english and LEGAL.match(value))
+        ):
+            return False
+        if short(value):
+            return True
+        return (
+            len(value) <= 100
+            and len(value.split()) <= 14
+            and (
+                display(sub)
+                or all("italic" in r.marks for r in blocks[sub].runs if r.text)
+            )
+        )
+
+    # Read the whole group before a sentence-ending tagline stops the front scan.
+    def four_line_title(offset):
+        group = visible[offset : offset + 5]
+        if len(group) < 4:
+            return
+        title, sub, intro, author = group[:4]
+        expected = ("book-title", "subtitle", "tagline", "author-name")
+        if any(
+            not plain(i)
+            or roles.get(i) not in (None, role)
+            or names[i] in SPECIAL
+            or (i != title and separated(i))
+            or MARKER.fullmatch(text[i])
+            or text[i].casefold() in FRONT | BACK
+            or (english and (LEGAL.match(text[i]) or PRESS.fullmatch(text[i])))
+            for i, role in zip(group, expected)
+        ):
+            return
+        if not (
+            title in roles
+            or short(text[title])
+            or display(title)
+            or (meta.title and text[title].casefold() == meta.title.casefold())
+        ):
+            return
+        if not short(text[sub]) and sub not in roles:
+            return
+        if (
+            len(text[intro]) > 150
+            or len(text[intro].split()) > 22
+            or (
+                english
+                and intro not in roles
+                and re.match(
+                    r"^(For my |To my |Dedicated to |In memory of |By )", text[intro]
+                )
+            )
+        ):
+            return
+        name = (
+            re.sub(r"^by\s+", "", text[author], flags=re.IGNORECASE)
+            if english
+            else text[author]
+        )
+        explicit = (
+            author in roles
+            or name != text[author]
+            or (meta.author and name.casefold() == meta.author.casefold())
+        )
+        if not explicit and not (
+            title_like(name)
+            and 2 <= len(name.split()) <= 5
+            and not SMALL.intersection(name.casefold().split())
+            and not re.match(PREFIX, name, re.IGNORECASE)
+        ):
+            return
+        if not explicit and len(group) > 4:
+            after = group[4]
+            # Two unstyled chapter openings can otherwise look like title,
+            # subtitle, tagline and an author whose name is the next heading.
+            if (
+                title not in roles
+                and sub not in roles
+                and subtitle_before_prose(offset + 1)
+                and subtitle_before_prose(offset + 4)
+            ):
+                return
+            if not (
+                separated(after)
+                or after in starts
+                or MARKER.fullmatch(text[after])
+                or (title_like(text[title]) and title_like(text[after]))
+                or LEGAL.match(text[after])
+                or PRESS.fullmatch(text[after])
+            ):
+                return
+        roles.update(zip(group[:4], expected, strict=True))
+        meta.title = meta.title or text[title]
+        if not meta.author or meta.author.lower() == "python-docx":
+            meta.author = name
+
+    half = (
+        len(visible) > 1
+        and separated(visible[1])
+        and text[first].casefold() == text[visible[1]].casefold()
+    )
+    four_line_title(1 if half else 0)
     opening = []
     # Legal boilerplate can contain full sentences before the next front page.
     legal_region = None
@@ -241,7 +490,7 @@ def prepare(book, *, overrides=None, rows=None):
                 or (english and value.casefold() in FRONT | BACK)
                 or (
                     len(value.split()) >= 5
-                    and value.endswith((".", "!", "?"))
+                    and ends_sentence(value)
                     and not LEGAL.match(value)
                     and not value.startswith(
                         (
@@ -307,6 +556,13 @@ def prepare(book, *, overrides=None, rows=None):
         roles[visible[1]] = "author-name"
 
     # A short credited quotation in the opening is distinct from narrative dialogue.
+    for i in opening:
+        if (
+            i not in roles
+            and len(text[i]) <= 300
+            and re.match(r"[“\"][^”\"]+[”\"][.\s]*[-—–]\s*[^\W\d_]", text[i])
+        ):
+            roles[i] = "epigraph"
     for pos, i in enumerate(opening[:-1]):
         credit = opening[pos + 1]
         if (
@@ -331,17 +587,78 @@ def prepare(book, *, overrides=None, rows=None):
         _title_page,
         display,
     )
+    # Consecutive standalone numbers are usually a list or a contents fragment.
+    adjacent_markers = set()
+    for i, j in itertools.pairwise(visible):
+        if (
+            plain(i)
+            and plain(j)
+            and not separated(j)
+            and MARKER.fullmatch(text[i])
+            and MARKER.fullmatch(text[j])
+        ):
+            adjacent_markers.update((i, j))
     markers = [
-        i for i in visible if plain(i) and i not in roles and MARKER.fullmatch(text[i])
+        i
+        for i in visible
+        if plain(i)
+        and i not in roles
+        and i not in adjacent_markers
+        and MARKER.fullmatch(text[i])
     ]
     freq = Counter(text[i].casefold() for i in visible)
     candidates = []
+    isolated = []
+
+    # With no page breaks a repeated pair can identify subsequent chapters.
+    pairs = {
+        i
+        for pos, i in enumerate(visible)
+        if i not in roles
+        and plain(i)
+        and title_like(text[i])
+        and (
+            pos == 0
+            or separated(i)
+            or roles.get(visible[pos - 1]) in TITLE_PAGE
+            or ends_sentence(text[visible[pos - 1]])
+        )
+        and subtitle_before_prose(pos + 1)
+    }
+
     for pos, i in enumerate(visible):
         value = text[i]
         key = value.casefold()
         nxt = visible[pos + 1] if pos + 1 < len(visible) else None
-        if roles.get(i) in ("contents-title", "toc-entry"):
+        if roles.get(i) in ("contents-title", "toc-entry") or i in adjacent_markers:
             continue
+        # Reserve the second display line before it can become a competing chapter.
+        if (
+            nxt is not None
+            and not MARKER.fullmatch(value)
+            and subtitle_before_prose(pos + 1)
+        ):
+            if (
+                i not in starts
+                and i not in roles
+                and plain(i)
+                and (
+                    i == first
+                    or separated(i)
+                    or roles.get(visible[pos - 1]) in TITLE_PAGE
+                    or (len(pairs) >= 2 and i in pairs)
+                )
+                and (title_like(value) or (short(value) and display(i)))
+                and key not in FRONT | BACK
+                and not PART.fullmatch(value)
+            ):
+                starts[i] = "chapter"
+            if (
+                starts.get(i) == "chapter"
+                and key not in FRONT | BACK
+                and not PART.fullmatch(value)
+            ) or roles.get(i) == "chapter-title":
+                roles[nxt] = "chapter-subtitle"
         if i not in starts and (
             not plain(i) or (i in roles and roles[i] != "chapter-number")
         ):
@@ -375,11 +692,21 @@ def prepare(book, *, overrides=None, rows=None):
                 and not separated(nxt)
                 and (nxt not in roles or roles[nxt] == "chapter-title")
                 and not MARKER.fullmatch(text[nxt])
-                and not re.match(r"^chapter\s", text[nxt], re.IGNORECASE)
+                and not re.match(PREFIX, text[nxt], re.IGNORECASE)
                 and text[nxt].casefold() not in FRONT | BACK
                 and (
                     (blocks[nxt].level == 1 and short(text[nxt]))
                     or title_like(text[nxt])
+                    or (
+                        short(text[nxt])
+                        and text[nxt][0].isupper()
+                        and subtitle_before_prose(pos + 2)
+                    )
+                    or (
+                        pos + 2 < len(visible)
+                        and plain(visible[pos + 2])
+                        and split_title(text[nxt], text[visible[pos + 2]])
+                    )
                     or roles.get(nxt) == "chapter-title"
                     or (short(text[nxt]) and display(nxt))
                 )
@@ -391,29 +718,43 @@ def prepare(book, *, overrides=None, rows=None):
         elif (
             i not in starts
             and nxt is not None
-            and (
-                title_like(value)
-                or (
-                    (display(i) or separated(i)) and short(value) and value[0].isupper()
-                )
-            )
-            and freq[key] == 1
+            and short(value)
+            and value[0].isupper()
+            and not MARKER.fullmatch(value)
+            # A narrator's name can head several chapters, each on a new page.
+            and (freq[key] == 1 or separated(i) or i == first)
             and plain(nxt)
             and not separated(nxt)
-            and len(text[nxt].split()) >= (3 if separated(i) else 5)
-            and text[nxt].endswith((".", "!", "?"))
+            and (
+                len(text[nxt].split()) >= (3 if separated(i) else 5)
+                and ends_sentence(text[nxt])
+                or english
+                and (separated(i) or display(i) or i == first)
+                and DATELINE.fullmatch(text[nxt])
+            )
             and (
                 display(i)
                 or separated(i)
                 or value.isupper()
                 or i == first
                 or not text[i - 1]
-                or text[i - 1].endswith((".", "!", "?"))
+                or ends_sentence(text[i - 1])
                 or roles.get(i - 1)
                 in ("author-name", "copyright", "dedication", "book-title")
             )
         ):
-            candidates.append(i)
+            if title_like(value) or display(i) or separated(i):
+                candidates.append(i)
+            elif (
+                (i == first or (positions[i] and positions[i].blanksBefore))
+                and not re.match(PREFIX, value, re.IGNORECASE)
+                and len(value.split()) <= 8
+                and not re.search(r"[,;:\t]", value)
+            ):
+                isolated.append(i)
+    # Sentence case alone is weak. Require repeated isolated lines followed by prose.
+    if len(isolated) >= 2 and "chapter" not in starts.values():
+        candidates.extend(isolated)
     for i in candidates:
         if (
             len(candidates) >= 2 or separated(i) or display(i) or text[i].isupper()
@@ -463,8 +804,32 @@ def prepare(book, *, overrides=None, rows=None):
         ):
             starts[i] = "front"
             labels[i] = text[i]
+    issues = defaultdict(list)
+    signals = infer(
+        book,
+        blocks,
+        text,
+        visible,
+        roles,
+        starts,
+        labels,
+        plain,
+        short,
+        profile,
+        issues,
+    )
     body_roles(
-        blocks, text, styles, visible, roles, starts, labels, english, short, separated
+        blocks,
+        text,
+        styles,
+        visible,
+        roles,
+        starts,
+        labels,
+        english,
+        short,
+        separated,
+        citations,
     )
     for i, b in enumerate(blocks):
         if i in starts:
@@ -482,6 +847,8 @@ def prepare(book, *, overrides=None, rows=None):
             b.type, b.level = "paragraph", None
         elif roles.get(i) in ("chapter-title", "part-title"):
             b.type, b.level = "heading", 1
+    if findings is not None:
+        findings.extend(audit(book, blocks, text, visible, roles, starts, issues))
     review(
         blocks,
         text,
@@ -492,6 +859,7 @@ def prepare(book, *, overrides=None, rows=None):
         labels,
         overrides or {},
         rows,
+        signals,
     )
     return _assemble(book, derived, blocks, text, roles, starts, labels)
 

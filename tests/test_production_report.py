@@ -122,14 +122,14 @@ class ProductionReportTests(unittest.TestCase):
                 summarize(self.folder)
 
     def test_clipped_page(self):
-        self.checks["modern"]["views"]["768"]["last"]["fits"] = False
+        self.checks["fiction-side-a"]["views"]["768"]["last"]["fits"] = False
         self.save("readers.json", {"checks": self.checks})
-        with self.assertRaisesRegex(ValueError, "modern"):
+        with self.assertRaisesRegex(ValueError, "fiction-side-a"):
             summarize(self.folder)
 
     def test_changed_download(self):
-        (self.folder / "classic.epub").write_bytes(b"change")
-        with self.assertRaisesRegex(ValueError, "classic"):
+        (self.folder / "fiction-hearth.epub").write_bytes(b"change")
+        with self.assertRaisesRegex(ValueError, "fiction-hearth"):
             summarize(self.folder)
 
     def test_missing_batch(self):

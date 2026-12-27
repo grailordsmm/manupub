@@ -1,0 +1,20 @@
+body { font-family: "Lora", Georgia, "Times New Roman", Times, serif; }
+.half-title, .book-title, .part-number, .part-title, .chapter-number, .contents-title, h1, .chapter-title { font-family: "Playfair Display", Georgia, "Times New Roman", Times, serif; }
+h1, .chapter-title { font-size: 1.4em; font-weight: normal; margin: 3em 0 .5em; }
+.chapter-number { font-family: "Jost", Tahoma, Verdana, Arial, sans-serif; font-size: .75em; letter-spacing: .16em; text-transform: uppercase; margin-bottom: .7em; }
+.chapter-subtitle { font-style: italic; margin: 0 0 2.4em; }
+h1 + .opening-paragraph::first-letter, .chapter-title + .opening-paragraph::first-letter, .chapter-subtitle + .opening-paragraph::first-letter, h1 + p.paragraph::first-letter { float: left; font-size: 3.2em; line-height: .8; padding: .06em .08em 0 0; }
+h1 + .opening-paragraph, .chapter-title + .opening-paragraph, h1 + p.paragraph { margin-top: 2.4em; }
+.list, .quote { line-height: 1.55; margin-top: 1.1em; margin-bottom: 1.1em; }
+h1::after, .chapter-title::after { width: 6.5rem; height: 1.3rem; }
+/* Title, front and back matter */
+.half-title { font-size: 1.4em; font-weight: 400; }
+.book-title { font-size: 2.4em; line-height: 1.15; font-weight: 400; }
+.subtitle { font-family: "Jost", Tahoma, Verdana, Arial, sans-serif; font-size: .85em; font-style: normal; letter-spacing: .12em; text-transform: uppercase; }
+.author-name { font-family: "Playfair Display", Georgia, "Times New Roman", Times, serif; font-size: 1.4em; }
+.publisher { font-family: "Jost", Tahoma, Verdana, Arial, sans-serif; font-size: .75em; letter-spacing: .14em; text-transform: uppercase; }
+.dedication { font-style: italic; }
+.contents-title, p.contents-title { font-size: 1.3em; font-weight: 400; }
+.part-number { font-family: "Jost", Tahoma, Verdana, Arial, sans-serif; font-size: .95em; letter-spacing: .16em; text-transform: uppercase; }
+.part-title { font-size: 1.7em; font-weight: 400; }
+h2, h2.section-title, p.section-title { font-family: "Jost", Tahoma, Verdana, Arial, sans-serif; }

@@ -1,0 +1,388 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Book preview</title><style>body{max-width:42em;margin:auto;padding:1em;overflow-wrap:anywhere}img{max-width:100%}p{white-space:pre-wrap}@font-face {
+  font-family: "Crimson Text";
+  font-style: italic;
+  font-weight: 700;
+  src: url("/api/fonts/crimson-text-bold-italic.ttf");
+}
+
+@font-face {
+  font-family: "Crimson Text";
+  font-style: normal;
+  font-weight: 700;
+  src: url("/api/fonts/crimson-text-bold.ttf");
+}
+
+@font-face {
+  font-family: "Crimson Text";
+  font-style: italic;
+  font-weight: 400;
+  src: url("/api/fonts/crimson-text-italic.ttf");
+}
+
+@font-face {
+  font-family: "Crimson Text";
+  font-style: normal;
+  font-weight: 400;
+  src: url("/api/fonts/crimson-text.ttf");
+}
+
+@font-face {
+  font-family: "Jost";
+  font-style: italic;
+  font-weight: 700;
+  src: url("/api/fonts/jost-bold-italic.ttf");
+}
+
+@font-face {
+  font-family: "Jost";
+  font-style: normal;
+  font-weight: 700;
+  src: url("/api/fonts/jost-bold.ttf");
+}
+
+@font-face {
+  font-family: "Jost";
+  font-style: italic;
+  font-weight: 400;
+  src: url("/api/fonts/jost-italic.ttf");
+}
+
+@font-face {
+  font-family: "Jost";
+  font-style: normal;
+  font-weight: 400;
+  src: url("/api/fonts/jost.ttf");
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.2;
+  overflow-wrap: break-word;
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+}
+
+table {
+  border-collapse: collapse;
+}
+
+td,
+th {
+  border: 1px solid;
+  padding: .3em;
+}
+
+li p,
+td p {
+  text-indent: 0;
+}
+
+li p[class],
+td p[class],
+th p[class] {
+  margin-left: 0;
+  margin-right: 0;
+  text-indent: 0;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+.book-title,
+.chapter-title,
+.chapter-number {
+  break-after: avoid;
+  page-break-after: avoid;
+  line-height: 1.2;
+  overflow-wrap: break-word;
+}
+
+h4,
+h5,
+h6 {
+  font-size: 1em;
+  margin: 1em 0 .4em;
+}
+
+h2,
+h3,
+h4,
+h5,
+h6 {
+  text-align: left;
+}
+
+li p,
+td p,
+th p {
+  margin: 0;
+  text-align: left;
+}
+
+p {
+  font-size: 1em;
+  orphans: 2;
+  widows: 2;
+  margin: 0;
+  text-indent: 1.3em;
+}
+
+h1 + p,
+.scene-break + p {
+  text-indent: 0;
+}
+
+h1 + p {
+  margin-top: 2em;
+}
+
+.book-title,
+.subtitle,
+.author-name,
+.dedication,
+.chapter-number,
+.chapter-subtitle {
+  text-align: center;
+  text-indent: 0;
+}
+
+.dedication + .dedication {
+  margin-top: 0;
+}
+
+.copyright:first-child {
+  margin-top: 5em;
+}
+
+.chapter-number + .chapter-title {
+  break-before: avoid;
+  page-break-before: avoid;
+  margin-top: 0;
+}
+
+h1::after,
+.chapter-title::after,
+.book-title::after {
+  content: "";
+  display: block;
+  width: 7.5rem;
+  max-width: 90%;
+  height: 1.5rem;
+  margin: .65rem auto 0;
+  background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxODAiIGhlaWdodD0iMzYiIHZpZXdCb3g9Ii05MCAtMTggMTgwIDM2IiBmaWxsPSJub25lIiBzdHJva2U9IiM2NDY0NjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLXdpZHRoPSIxLjQ1Ij4KICA8Y2lyY2xlIGN4PSIyNiIgY3k9IjAiIHI9IjIuNiIgZmlsbD0iIzY0NjQ2NCIvPgogIDxjaXJjbGUgY3g9IjM1IiBjeT0iMCIgcj0iMiIgZmlsbD0iIzY0NjQ2NCIvPgogIDxjaXJjbGUgY3g9IjQzIiBjeT0iMCIgcj0iMS40IiBmaWxsPSIjNjQ2NDY0Ii8+CiAgPHBhdGggZD0iTTUwIDBINzkiIHN0cm9rZS13aWR0aD0iMS40IiBmaWxsPSJub25lIi8+CiAgPGcgdHJhbnNmb3JtPSJzY2FsZSgtMSAxKSI+CiAgICA8Y2lyY2xlIGN4PSIyNiIgY3k9IjAiIHI9IjIuNiIgZmlsbD0iIzY0NjQ2NCIvPgogICAgPGNpcmNsZSBjeD0iMzUiIGN5PSIwIiByPSIyIiBmaWxsPSIjNjQ2NDY0Ii8+CiAgICA8Y2lyY2xlIGN4PSI0MyIgY3k9IjAiIHI9IjEuNCIgZmlsbD0iIzY0NjQ2NCIvPgogICAgPHBhdGggZD0iTTUwIDBINzkiIHN0cm9rZS13aWR0aD0iMS40IiBmaWxsPSJub25lIi8+CiAgPC9nPgogIDxwYXRoIGQ9Ik0tMTUgMEwxNCAtMTAgMyAxMSAtMiA0IDE0IC0xMCAtNiAyIC01IDkgLTIgNE0tNiAyTC0xNSAwIiBzdHJva2Utd2lkdGg9IjEuNCIgZmlsbD0ibm9uZSIvPgo8L3N2Zz4K");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+}
+
+@media (max-width: 24em) {
+  body .book-title {
+    font-size: 1.65em;
+    letter-spacing: .04em;
+    margin-left: 0;
+    margin-right: 0;
+  }
+
+  body .chapter-title {
+    letter-spacing: .04em;
+    margin-left: 0;
+    margin-right: 0;
+  }
+}
+
+h3 {
+  font-size: 1.1em;
+  font-weight: bold;
+  margin: 1.4em 0 .5em;
+  text-align: left;
+  text-indent: 0;
+  break-after: avoid;
+}
+
+.opening-paragraph {
+  margin: 0;
+  text-align: justify;
+  text-indent: 0;
+}
+
+.body-paragraph,
+.dialogue {
+  margin: 0;
+  text-align: justify;
+  text-indent: 1.3em;
+}
+
+body {
+  margin: 5%;
+  font-size: 1em;
+  line-height: 1.5;
+  text-align: justify;
+  font-family: "Crimson Text", "Times New Roman", Times, serif;
+}
+
+.book-title,
+.chapter-number,
+h1,
+.chapter-title {
+  font-family: "Jost", Tahoma, Verdana, Arial, sans-serif;
+}
+
+h1,
+.chapter-title {
+  line-height: 1.2;
+  font-size: 1.4em;
+  font-weight: normal;
+  text-align: left;
+  margin: 3em 0 .5em;
+}
+
+.chapter-number {
+  margin: 3.5em 0 .5em;
+  font-size: .9em;
+  text-align: left;
+  text-transform: uppercase;
+  margin-bottom: .3em;
+}
+
+.chapter-subtitle {
+  break-after: avoid;
+  font-family: "Jost", Tahoma, Verdana, Arial, sans-serif;
+  font-size: .9em;
+  text-align: left;
+  margin: 0 0 1.8em;
+}
+
+h1 + .opening-paragraph::first-line,
+.chapter-title + .opening-paragraph::first-line,
+.chapter-subtitle + .opening-paragraph::first-line {
+  font-family: "Jost", Tahoma, Verdana, Arial, sans-serif;
+  font-size: .85em;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+.scene-break + .opening-paragraph::first-line {
+  font-family: "Jost", Tahoma, Verdana, Arial, sans-serif;
+  font-size: .85em;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+h1 + .opening-paragraph,
+.chapter-title + .opening-paragraph {
+  margin-top: 1.8em;
+}
+
+h1::after,
+.chapter-title::after {
+  margin-left: 0;
+}
+
+.book-title::after {
+  margin-top: 1rem;
+  margin-left: 0;
+}
+
+.book-title {
+  margin: 2.2em 0 .5em;
+  font-size: 2.7em;
+  line-height: 1.15;
+  font-weight: 700;
+  text-align: left;
+}
+
+.subtitle {
+  margin: 0 0 1.6em;
+  font-family: "Jost", Tahoma, Verdana, Arial, sans-serif;
+  font-size: 1.1em;
+  font-style: normal;
+  text-align: left;
+}
+
+.author-name {
+  margin: 2.4em 0 .6em;
+  font-family: "Jost", Tahoma, Verdana, Arial, sans-serif;
+  font-size: 1.2em;
+  letter-spacing: .06em;
+  text-align: left;
+}
+
+.copyright {
+  font-size: .75em;
+  line-height: 1.45;
+  text-indent: 0;
+  overflow-wrap: anywhere;
+  margin: 0 12% .7em 0;
+  text-align: left;
+}
+
+.dedication {
+  line-height: 1.6;
+  font-family: "Jost", Tahoma, Verdana, Arial, sans-serif;
+  font-size: .85em;
+  font-style: normal;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  margin: 6em 25% 1em 0;
+  text-align: left;
+}
+
+h2 {
+  font-size: 1.25em;
+  font-weight: bold;
+  margin: 1.8em 0 .7em;
+  text-indent: 0;
+  font-family: "Jost", Tahoma, Verdana, Arial, sans-serif;
+  text-align: left;
+}
+
+p,
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  white-space: pre-wrap;
+}
+
+p:empty {
+  min-height: 1em;
+}
+
+.scene-break {
+  font-size: 1em;
+  margin: 1.5em auto;
+  text-align: center;
+  text-indent: 0;
+}
+</style><body><section data-spine="Everyone but Marlow">
+    <p class="book-title">Everyone but Marlow</p>
+    <p class="subtitle">A Novel</p>
+    <p class="author-name">Clara Wren</p>
+  </section><section data-spine="Copyright">
+    <p class="copyright">Copyright © 2026 Clara Wren</p>
+    <p class="copyright">All rights reserved.</p>
+    <p class="copyright">This is a work of fiction. Names, places and events are imagined.</p>
+    <p class="copyright">First edition</p>
+  </section><section data-spine="Dedication">
+    <p class="dedication">For anyone who sat by the door</p>
+  </section><section data-spine="1 — Marlow">
+    <p class="chapter-number">1</p>
+    <h1 class="chapter-title">Marlow</h1>
+    <p class="chapter-subtitle">Eleven days before</p>
+    <p class="opening-paragraph">There are four hundred and six people at my school, and on Tuesday morning every one of them forgot my name.</p>
+    <p class="body-paragraph">I checked the yearbook. There was a blank where I should have been. <em class="">Photo not available</em>, it said.</p>
+    <p class="dialogue">“Are you new?” asked my best friend, holding the door.</p>
+    <p class="body-paragraph">I had known her since we were five. I said yes, because I wanted to hear what she would tell me.</p>
+    <p class="scene-break">* * *</p>
+    <p class="opening-paragraph">By lunch I had been welcomed to the school three times.</p>
+    <p class="body-paragraph">The fourth person did not welcome me. He looked up from his tray and turned white.</p>
+  </section></body></html>

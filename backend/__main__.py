@@ -6,6 +6,7 @@ from zipfile import BadZipFile
 
 from lxml.etree import XMLSyntaxError
 
+from . import google_fonts
 from .ai.contracts import Usage
 from .ai.engine import analyze
 from .ai.local import Local
@@ -22,6 +23,12 @@ def main():
     p.add_argument("source", type=Path)
     p.add_argument("output", type=Path)
     p.add_argument("--design", choices=MODES)
+    for role in google_fonts.ROLES:
+        p.add_argument(
+            f"--{role}-font",
+            choices=google_fonts.BODY if role == "body" else list(google_fonts.CATALOG),
+            help="Google Font to embed with a genre design",
+        )
     p.add_argument(
         "--layout", choices=("reflowable", "fixed"), help="Required for PDF input"
     )
@@ -61,6 +68,11 @@ def main():
         p.error("--fixed-dpi requires fixed PDF output")
     if a.source.suffix.lower() not in (".doc", ".docx", ".pdf", ".epub"):
         p.error("Unsupported source. Choose DOC, DOCX, PDF or EPUB.")
+    fonts = {
+        role: key for role in google_fonts.ROLES if (key := getattr(a, role + "_font"))
+    }
+    if fonts and a.design in (None, "preserve"):
+        p.error("Font choices require a genre design")
     is_pdf = a.source.suffix.lower() == ".pdf"
     if not is_pdf and (a.layout or a.remove_running_matter):
         p.error("PDF layout options require a PDF source")
@@ -102,16 +114,17 @@ def main():
             else:
                 if not a.design:
                     p.error("Reflowable PDF requires --design")
-                from .pdf.reflow import extract_pdf
+                from .pdf.conversion import convert_pdf
 
-                book, stats = extract_pdf(
+                result = convert_pdf(
                     a.source,
+                    a.design,
+                    a.output,
+                    auto=not a.no_repair,
                     remove_running=a.remove_running_matter,
-                    extract_fonts=a.design == "preserve",
+                    fonts=fonts,
                     **options,
                 )
-                result = convert(book, a.design, a.output, auto=not a.no_repair)
-                result.update(layout=a.layout, analysis=stats)
         elif a.source.suffix.lower() == ".epub":
             if a.ai != "off":
                 p.error(
@@ -135,7 +148,9 @@ def main():
                 book = read(data, opf)
                 for field, value in details.items():
                     setattr(book.metadata, field, value)
-                result = convert(book, a.design, a.output, auto=not a.no_repair)
+                result = convert(
+                    book, a.design, a.output, auto=not a.no_repair, fonts=fonts
+                )
         else:
             if not a.design or not a.language:
                 p.error("Word input requires --design and --language")
@@ -154,7 +169,9 @@ def main():
             elif a.ai == "openai":
                 session = external_session(a.allow_external_ai)
             book, analysis = analyze(book, session, apply=a.apply_headings)
-            result = convert(book, a.design, a.output, auto=not a.no_repair)
+            result = convert(
+                book, a.design, a.output, auto=not a.no_repair, fonts=fonts
+            )
             result["analysis"] = analysis
             result["recommendation"] = analysis["template"]
         print(json.dumps(result, indent=2))

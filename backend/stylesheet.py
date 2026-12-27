@@ -11,7 +11,8 @@ def class_names(css):
 
 
 def parse(css):
-    """Return (prelude, body) pairs. A body is declarations or nested rules."""
+    """Return (prelude, body) pairs without comments. A body may nest rules."""
+    css = re.sub(r"/\*.*?\*/", "", css, flags=re.DOTALL)
     rules, i = [], 0
     while (start := css.find("{", i)) >= 0:
         depth, end = 1, start + 1

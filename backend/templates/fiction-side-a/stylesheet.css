@@ -1,0 +1,26 @@
+body { font-family: "Literata", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; }
+.half-title, .book-title, .part-number, .part-title, .chapter-number, .contents-title, h1, .chapter-title { font-family: "Cabin", "Trebuchet MS", Tahoma, Arial, sans-serif; }
+h1, .chapter-title { font-size: 1.1em; letter-spacing: .06em; text-align: left; text-transform: uppercase; margin: 4em 0 .5em; }
+.chapter-number { font-size: .95em; text-align: left; margin-bottom: .3em; }
+.chapter-subtitle { font-size: .9em; font-style: italic; text-align: left; }
+h1 + .opening-paragraph::first-line, .chapter-title + .opening-paragraph::first-line, .chapter-subtitle + .opening-paragraph::first-line, h1 + p.paragraph::first-line { font-style: italic; }
+h1 + .opening-paragraph, .chapter-title + .opening-paragraph, h1 + p.paragraph { margin-top: 2.2em; }
+.chapter-subtitle { margin: 0 0 1.76em; }
+h1::after, .chapter-title::after { margin-left: 0; }
+.book-title::after { margin-left: 0; }
+.part-title::after { margin-left: 0; }
+.contents-title::after { margin-left: 0; }
+h1::after, .chapter-title::after { width: 6rem; height: 1.2rem; }
+/* Title, front and back matter */
+.half-title { font-size: 1.4em; font-weight: 400; text-align: left; }
+.book-title { font-size: 2.4em; line-height: 1.15; font-weight: 400; text-align: left; }
+.subtitle { font-family: "Cabin", "Trebuchet MS", Tahoma, Arial, sans-serif; font-size: 1.1em; font-style: normal; text-align: left; }
+.author-name { font-family: "Cabin", "Trebuchet MS", Tahoma, Arial, sans-serif; font-size: 1.15em; letter-spacing: .08em; text-align: left; }
+.publisher { font-family: "Cabin", "Trebuchet MS", Tahoma, Arial, sans-serif; font-size: .75em; letter-spacing: .14em; text-transform: uppercase; text-align: left; }
+.copyright, .isbn { margin: 0 12% .7em 0; text-align: left; }
+.dedication { font-style: italic; margin: 6em 25% 1em 0; text-align: left; }
+.epigraph { margin: 0 20% .6em 0; }
+.contents-title, p.contents-title { font-size: 1.3em; font-weight: 400; text-align: left; }
+.part-number { font-family: "Cabin", "Trebuchet MS", Tahoma, Arial, sans-serif; font-size: .95em; letter-spacing: .16em; text-transform: uppercase; text-align: left; }
+.part-title { font-size: 1.6em; font-weight: 400; text-align: left; }
+h2, h2.section-title, p.section-title { font-family: "Cabin", "Trebuchet MS", Tahoma, Arial, sans-serif; text-align: left; }

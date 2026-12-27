@@ -1,0 +1,9 @@
+{
+  "id": "self-help-dialogue",
+  "version": 3,
+  "genre": "self-help",
+  "name": "Dialogue",
+  "description": "Opposing arrows pair with a prominent chapter number.",
+  "dropCaps": false,
+  "indent": true
+}

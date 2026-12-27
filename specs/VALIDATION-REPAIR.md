@@ -9,9 +9,15 @@ Inventory the source before transformation. Keep expected content independent of
 | Formatting | Compare semantic marks, verse whitespace, block roles, heading levels and mapped styles against the chosen mode. Check image dimensions and table integrity. For fixed pages compare count, geometry, clipping and visual samples. |
 | Compatibility | Check output profile, navigation, fonts and supported reader behaviors. Identify unsupported features without asserting store acceptance. |
 
-Normalize only documented differences such as line endings and equivalent Unicode composition for comparison. Preserve the original strings. Separate generated navigation and approved metadata from manuscript text. Never collapse meaningful spaces. For OCR and image-only pages report verification limits and require review where the source cannot be checked reliably.
+Normalize only documented differences such as line endings and equivalent Unicode composition for comparison. Preserve the original strings. Separate generated navigation and approved metadata from manuscript text. Never collapse meaningful spaces. For OCR and image-only PDF pages report verification limits and offer review without blocking a checked result.
 
 ## Repair decisions
+
+Before packaging a reflowed PDF, compare the original extracted line inventory with Book JSON in reading order. Include table cells, the marks and web link on every non-whitespace character, and each picture ID at its position in that sequence. Permit only the counted line-end hyphen removals. This verifies reconstruction after text extraction. It cannot establish OCR accuracy or prove that a geometric reading order matches the author's intention.
+
+On a mismatch, discard the candidate and rebuild once from the original ordered blocks. Keep printed breaks and skip discretionary joins and further structural inference. Run the same comparison again. Use original pages when no verified model remains. Chapter suggestions, numbering gaps and uncertain breaks never require a response.
+
+With automatic repair enabled, a generated PDF reflow that fails its packaged comparison or exhausts EPUBCheck repairs gets one fresh fixed-layout attempt. Confirm the PDF still has the baseline source ID before rendering. Run EPUBCheck again and verify page hashes, sequence, dimensions and navigation. Publish only a passing edition. Never substitute a changed source or bypass a failed final check. The repair limit below applies separately to each candidate.
 
 - Check a generated EPUB against Book JSON character by character, including marks, links, IDs, classes, file names and the exact stylesheet.
 - Keep the DOCTYPE when a repair rewrites a file, and ignore it when comparing content.

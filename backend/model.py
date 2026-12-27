@@ -45,6 +45,7 @@ class WordLayout(Record):
     pageFields: int = 0
     renderedBreaks: int = 0
     manualBreaks: int = 0
+    extraBreaks: int = Field(0, ge=0, exclude_if=lambda value: value == 0)
     breakBefore: int = 0
 
 
@@ -78,6 +79,7 @@ class Style(Record):
     fontFamily: str | None = None
     sizePt: float | None = Field(None, gt=0)
     sourceName: str = ""
+    wordStyle: str | None = Field(None, exclude_if=lambda value: value is None)
     alignment: Literal["left", "right", "center", "justify"] | None = None
     leftIndentPt: float | None = Field(None, exclude_if=lambda value: value is None)
     rightIndentPt: float | None = Field(None, exclude_if=lambda value: value is None)
@@ -89,6 +91,10 @@ class Style(Record):
     beforePt: float | None = None
     afterPt: float | None = None
     lineHeight: float | None = Field(default=None, gt=0)
+
+    @property
+    def word_name(self):
+        return self.wordStyle or self.sourceName.strip().casefold()
 
 
 class Run(Record):
@@ -141,7 +147,12 @@ class Cell(Record):
 
 
 class Block(Record):
-    wordPosition: WordPosition | None = Field(None, exclude_if=lambda value: value is None)
+    pageAlign: Literal["left", "center", "right"] | None = Field(
+        None, exclude_if=lambda value: value is None
+    )
+    wordPosition: WordPosition | None = Field(
+        None, exclude_if=lambda value: value is None
+    )
     bounds: Bounds | None = None
     id: Id
     sourceRef: Text
@@ -157,15 +168,57 @@ class Block(Record):
         "table",
         "list",
     ]
-    wordRole: Literal[
-        "book-title", "subtitle", "author-name", "publisher", "copyright", "dedication",
-        "epigraph", "part-title", "chapter-number", "chapter-title", "chapter-subtitle",
-        "section-title", "half-title", "isbn", "contents-title", "toc-entry", "foreword", "preface",
-        "introduction","prologue","part-number","subheading","opening-paragraph","body-paragraph",
-        "quote","dialogue","scene-break","verse","caption","list","table","footnotes","epilogue",
-        "afterword","acknowledgments","about-the-author","other-books","appendix","glossary",
-        "references","bibliography","endnotes","index","author-contact","author-note",
-    ] | None = Field(default=None, exclude_if=lambda value: value is None)
+    wordRole: (
+        Literal[
+            "book-title",
+            "subtitle",
+            "tagline",
+            "author-name",
+            "publisher",
+            "copyright",
+            "dedication",
+            "epigraph",
+            "part-title",
+            "chapter-number",
+            "chapter-title",
+            "chapter-subtitle",
+            "section-title",
+            "half-title",
+            "isbn",
+            "contents-title",
+            "toc-entry",
+            "foreword",
+            "preface",
+            "introduction",
+            "prologue",
+            "part-number",
+            "subheading",
+            "opening-paragraph",
+            "body-paragraph",
+            "quote",
+            "dialogue",
+            "scene-break",
+            "verse",
+            "caption",
+            "list",
+            "table",
+            "footnotes",
+            "epilogue",
+            "afterword",
+            "acknowledgments",
+            "about-the-author",
+            "other-books",
+            "appendix",
+            "glossary",
+            "references",
+            "bibliography",
+            "endnotes",
+            "index",
+            "author-contact",
+            "author-note",
+        ]
+        | None
+    ) = Field(default=None, exclude_if=lambda value: value is None)
     level: int | None = Field(None, ge=1, le=6)
     style: Id | None = None
     runs: list[Run] = []

@@ -97,7 +97,7 @@ def exercise(client, secret):
             {
                 "revision": 0,
                 "mode": "apply_template",
-                "template": "modern",
+                "template": "fiction-side-a",
                 "metadata": {"title": "Lantern", "author": "Lee", "language": "en"},
                 "outputs": ["epub"],
             },
@@ -186,12 +186,15 @@ def stop(proc):
 
 
 @contextmanager
-def service(web=False, http_port=None, staging=False):
+def service(web=False, http_port=None, staging=False, keep=None):
     exe = os.getenv("BOOKHIIV_TEST_REDIS") or shutil.which("redis-server")
     if not exe or not Path(os.environ.get("EPUBCHECK_JAR", "")).is_file():
         sys.exit("Configure BOOKHIIV_TEST_REDIS and EPUBCHECK_JAR")
     with TemporaryDirectory() as folder, ExitStack() as stack:
         root = Path(folder)
+        # Uploads outlive the service only when the caller names a folder.
+        data = Path(keep or folder).resolve()
+        data.mkdir(parents=True, exist_ok=True)
         secret = secrets.token_hex(24)
         redis_port = port()
         url = f"redis://127.0.0.1:{redis_port}/0"
@@ -205,9 +208,9 @@ def service(web=False, http_port=None, staging=False):
                 "--save",
                 "",
                 "--appendonly",
-                "no",
+                "yes" if keep else "no",
             ],
-            cwd=root,
+            cwd=data,
             stdout=subprocess.DEVNULL,
         )
         stack.callback(stop, proc)
@@ -225,7 +228,7 @@ def service(web=False, http_port=None, staging=False):
             os.environ,
             BOOKHIIV_LOCAL_TOKEN=secret,
             BOOKHIIV_LOCAL_WEB="1" if web else "0",
-            BOOKHIIV_STORAGE=str(root / "jobs"),
+            BOOKHIIV_STORAGE=str(data / "jobs"),
             BOOKHIIV_ORIGIN=origin,
             BOOKHIIV_REDIS=url,
         )

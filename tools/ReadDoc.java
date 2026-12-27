@@ -149,6 +149,7 @@ class ReadDoc {
         out.writeStartElement("p");
         var style = doc.getStyleSheet().getStyleDescription(p.getStyleIndex());
         attr("style", style == null ? "" : style.getName());
+        attr("outline", p.getLvl());
         attr("pageBefore", p.pageBreakBefore());
         attr("align", p.getJustification());
         attr("indent", p.getFirstLineIndent());

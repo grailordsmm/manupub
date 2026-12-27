@@ -36,7 +36,11 @@ def main():
                 book, stats = extract_pdf(
                     src, language="en", remove_running=name == "novel"
                 )
-                result = convert(book, "classic" if name == "novel" else "modern", dest)
+                result = convert(
+                    book,
+                    "fiction-hearth" if name == "novel" else "fiction-side-a",
+                    dest,
+                )
                 result.update(analysis=stats, layout="reflowable")
             result["conversionSeconds"] = round(time.perf_counter() - start, 2)
             assert result["checks"][-1]["passed"]

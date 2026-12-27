@@ -8,7 +8,13 @@ from docx import Document
 from PIL import Image
 
 from backend import reasons
-from backend.chapters import apply_outline, outline, word_outline, word_overrides
+from backend.chapters import (
+    apply_outline,
+    outline,
+    rename_chapters,
+    word_outline,
+    word_overrides,
+)
 from backend.epub import build, compare
 from backend.word import extract
 from backend.word_structure import prepare
@@ -72,7 +78,21 @@ def test_choices_move_starts_and_keep_text(book, tmp_path, picked, labels):
     assert words(result) == words(book)
     assert book.model_dump_json() == before
     assert apply_outline(book, {}) is book
-    for template in ("preserve", "classic"):
+    for template in ("preserve", "fiction-hearth"):
+        path = tmp_path / f"{template}.epub"
+        build(result, template, path)
+        compare(result, path)
+
+
+def test_rename_changes_contents_only(book, tmp_path):
+    ids = {r["label"]: r["id"] for r in outline(book)}
+    before = book.model_dump_json()
+    result = rename_chapters(book, {ids["Chapter 1"]: "Mara & the <Tide>"})
+    assert [n.label for n in result.toc] == ["Mara & the <Tide>", "Chapter 2"]
+    assert words(result) == words(book)
+    assert book.model_dump_json() == before
+    assert rename_chapters(book, {}) is book
+    for template in ("preserve", "fiction-hearth"):
         path = tmp_path / f"{template}.epub"
         build(result, template, path)
         compare(result, path)
@@ -110,7 +130,7 @@ def test_uploaded_cover_gets_a_page(tmp_path):
     doc.save(source)
     book = extract(source, title="Tide", author="Lee", language="en", cover=cover)
     path = tmp_path / "book.epub"
-    build(book, "classic", path)
+    build(book, "fiction-hearth", path)
     compare(book, path)
     with ZipFile(path) as z:
         package = ET.fromstring(z.read("EPUB/content.opf"))
@@ -121,7 +141,7 @@ def test_uploaded_cover_gets_a_page(tmp_path):
 
 def test_accessibility_metadata(book, tmp_path):
     path = tmp_path / "book.epub"
-    build(book, "classic", path)
+    build(book, "fiction-hearth", path)
     with ZipFile(path) as z:
         package = ET.fromstring(z.read("EPUB/content.opf"))
     found = {}

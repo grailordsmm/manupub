@@ -20,6 +20,7 @@ FRONT = [
     "half-title",
     "book-title",
     "subtitle",
+    "tagline",
     "author-name",
     "publisher",
     "copyright",
@@ -78,7 +79,13 @@ def manuscript(folder):
             d.add_paragraph(line)
 
     d.add_paragraph("The Amber Coast")
-    page("The Amber Coast", "A Novel", "Emily Carter", "Beacon Press")
+    page(
+        "The Amber Coast",
+        "A Novel",
+        "One last voyage across the sea.",
+        "Emily Carter",
+        "Beacon Press",
+    )
     page("© 2026 Emily Carter.", "ISBN 9780306406157")
     page("For my mother.")
     page("“The sea remembers.”", "— A. Reader")
@@ -153,15 +160,15 @@ def test_inventory(tmp_path):
     assert not any("...." in label or "\t" in label for label in nav)
     assert sum(d["role"] == "toc-entry" for d in decisions) == 3
     assert nav.count("The Amber Coast") == 1
-    assert len(FRONT) + len(BODY) - 1 + len(BACK) == 42
+    assert len(FRONT) + len(BODY) - 1 + len(BACK) == 43
 
 
-@pytest.mark.parametrize("mode", ["classic", "modern", "elegant"])
+@pytest.mark.parametrize("mode", ["fiction-hearth", "fiction-side-a", "fiction-saga"])
 def test_all_preset_classes(mode, tmp_path):
     book = manuscript(tmp_path)
-    css = Path(f"backend/templates/{mode}/word.css").read_text()
+    css = Path("backend/templates/genre.css").read_text()
     for role in EXPECTED:
-        assert "." + role + " {" in css
+        assert re.search(rf"\.{role}(?![\w-])", css), role
     if not os.getenv("EPUBCHECK_JAR"):
         pytest.skip("EPUBCheck required")
     target = tmp_path / "result.epub"
@@ -170,13 +177,19 @@ def test_all_preset_classes(mode, tmp_path):
     assert EXPECTED <= report["elementCounts"].keys()
     with ZipFile(target) as z:
         rules = z.read("EPUB/style.css").decode()
-        assert all(re.search(rf"\.{role}\b", rules) for role in EXPECTED)
-        classes = set()
+        classes, plain = set(), set()
         for name in z.namelist():
             if name.endswith(".xhtml") and name != "EPUB/nav.xhtml":
                 for el in ET.fromstring(z.read(name)).iter():
-                    classes.update(el.get("class", "").split())
+                    names = el.get("class", "").split()
+                    classes.update(names)
+                    if ET.QName(el).localname != "h1":
+                        plain.update(names)
         assert EXPECTED <= classes
+        # Headings such as a foreword share the h1 rule. Anything else needs its own.
+        assert re.search(r"(^|[,}\s])h1\s*[,{]", rules)
+        for role in EXPECTED & plain:
+            assert re.search(rf"\.{role}(?![\w-])", rules), role
         if os.getenv("CHROMIUM_PATH"):
             from playwright.sync_api import sync_playwright
 
@@ -194,16 +207,14 @@ def test_all_preset_classes(mode, tmp_path):
                         "(el,prop)=>parseFloat(getComputedStyle(el)[prop])", prop
                     )
 
-                i = ("classic", "modern", "elegant").index(mode)
-                assert size("chapter-title") == pytest.approx(16 * (1.8, 1.8, 2)[i])
+                i = ("fiction-hearth", "fiction-side-a", "fiction-saga").index(mode)
+                assert size("chapter-title") == pytest.approx(16 * (1.15, 1.1, 1.2)[i])
                 assert size("chapter-subtitle") == pytest.approx(
-                    16 * (1.15, 1.1, 1.2)[i]
+                    16 * (0.95, 0.9, 0.95)[i]
                 )
-                assert size("caption") == pytest.approx(16 * (0.9, 0.9, 0.95)[i])
+                assert size("caption") == pytest.approx(16 * 0.9)
                 assert size("opening-paragraph", "textIndent") == 0
-                assert size("body-paragraph", "textIndent") == pytest.approx(
-                    16 * (1.2, 0, 1.2)[i]
-                )
+                assert size("body-paragraph", "textIndent") == pytest.approx(16 * 1.3)
                 assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
                 browser.close()
 

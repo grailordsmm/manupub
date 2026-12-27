@@ -1,0 +1,470 @@
+[
+  {
+    "id": "romance",
+    "name": "Romance",
+    "templates": [
+      {
+        "id": "romance-love-letter",
+        "name": "Love Letter",
+        "description": "A love knot and flowing script give each heading a handwritten look."
+      },
+      {
+        "id": "romance-postcard",
+        "name": "Postcard",
+        "description": "A sealed envelope sits below a left-aligned title. Places and dates appear in smaller type when present."
+      },
+      {
+        "id": "romance-rom-com",
+        "name": "Rom-Com",
+        "description": "Two tilted hearts frame a bold title. Narrator names appear in lighter type when present."
+      },
+      {
+        "id": "romance-starlit",
+        "name": "Starlit",
+        "description": "Paired stars sit beneath playful serif headings."
+      },
+      {
+        "id": "romance-storybook",
+        "name": "Storybook",
+        "description": "A rose on curling stems leads into a tall, narrow opening letter."
+      },
+      {
+        "id": "romance-sweetheart",
+        "name": "Sweetheart",
+        "description": "A heart between fine lines echoes the shaded opening letter."
+      }
+    ]
+  },
+  {
+    "id": "fantasy",
+    "name": "Fantasy",
+    "templates": [
+      {
+        "id": "fantasy-atlas",
+        "name": "Atlas",
+        "description": "A compass rose sits below framed capitals like a map title."
+      },
+      {
+        "id": "fantasy-court",
+        "name": "Court",
+        "description": "An engraved crown pairs with a tall, delicate opening letter."
+      },
+      {
+        "id": "fantasy-moonfall",
+        "name": "Moonfall",
+        "description": "A crescent and star sit below widely spaced capitals."
+      },
+      {
+        "id": "fantasy-sun-ring",
+        "name": "Sun Ring",
+        "description": "A sun emblem sits below the title. Standalone chapter numbers appear in a ring."
+      },
+      {
+        "id": "fantasy-thornwood",
+        "name": "Thornwood",
+        "description": "Thorny leaves frame bold serif titles."
+      },
+      {
+        "id": "fantasy-wingspan",
+        "name": "Wingspan",
+        "description": "A winged jewel sits below the heading."
+      }
+    ]
+  },
+  {
+    "id": "science-fiction",
+    "name": "Science Fiction",
+    "templates": [
+      {
+        "id": "sci-fi-airlock",
+        "name": "Airlock",
+        "description": "A hatch symbol sits below widely spaced capital letters."
+      },
+      {
+        "id": "sci-fi-dossier",
+        "name": "Dossier",
+        "description": "Narrow headings and a data strip give each chapter the look of a case file."
+      },
+      {
+        "id": "sci-fi-quadrant",
+        "name": "Quadrant",
+        "description": "A four-cornered sight sits below a grid of capitals."
+      },
+      {
+        "id": "sci-fi-signal",
+        "name": "Signal",
+        "description": "A waveform sits below a narrow chapter label. Dates align right when present."
+      },
+      {
+        "id": "sci-fi-star-chart",
+        "name": "Star Chart",
+        "description": "An orbit curves beneath broad lettering."
+      },
+      {
+        "id": "sci-fi-transmission",
+        "name": "Transmission",
+        "description": "A radio burst sits below a left-aligned heading."
+      }
+    ]
+  },
+  {
+    "id": "thriller",
+    "name": "Mystery and Thriller",
+    "templates": [
+      {
+        "id": "thriller-cold-case",
+        "name": "Cold Case",
+        "description": "A crosshair pairs with bold chapter numbers."
+      },
+      {
+        "id": "thriller-countdown",
+        "name": "Countdown",
+        "description": "A clock and short marks underline the heading."
+      },
+      {
+        "id": "thriller-evidence",
+        "name": "Evidence",
+        "description": "An evidence tag pairs with widely spaced capitals."
+      },
+      {
+        "id": "thriller-stakeout",
+        "name": "Stakeout",
+        "description": "A sight line runs along the right edge of the heading."
+      },
+      {
+        "id": "thriller-undertow",
+        "name": "Undertow",
+        "description": "A broken wave separates the bold title from a tall gray opening letter."
+      },
+      {
+        "id": "thriller-verdict",
+        "name": "Verdict",
+        "description": "Balanced scales sit above a shaded opening letter."
+      }
+    ]
+  },
+  {
+    "id": "horror",
+    "name": "Gothic and Horror",
+    "templates": [
+      {
+        "id": "horror-blackwood",
+        "name": "Blackwood",
+        "description": "A dagger between thorns pairs with carved capitals."
+      },
+      {
+        "id": "horror-coven",
+        "name": "Coven",
+        "description": "A watchful eye sits beneath heavy, curved lettering."
+      },
+      {
+        "id": "horror-nightlight",
+        "name": "Nightlight",
+        "description": "An eclipse sits below a stark left-aligned heading."
+      },
+      {
+        "id": "horror-outbreak",
+        "name": "Outbreak",
+        "description": "A broken pulse line gives the headings the look of an incident report."
+      },
+      {
+        "id": "horror-reliquary",
+        "name": "Reliquary",
+        "description": "A pointed Gothic window sits beneath tall capitals."
+      },
+      {
+        "id": "horror-vacancy",
+        "name": "Vacancy",
+        "description": "A motel keyhole and a wide gap separate the title from the text."
+      }
+    ]
+  },
+  {
+    "id": "fiction",
+    "name": "General and Literary Fiction",
+    "templates": [
+      {
+        "id": "fiction-expedition",
+        "name": "Expedition",
+        "description": "A north star pairs with small capitals and a pale opening letter."
+      },
+      {
+        "id": "fiction-hearth",
+        "name": "Hearth",
+        "description": "A small diamond separates the heading from a large, pale opening letter."
+      },
+      {
+        "id": "fiction-margin",
+        "name": "Margin",
+        "description": "A small dot accents a heading aligned to the right."
+      },
+      {
+        "id": "fiction-orchard",
+        "name": "Orchard",
+        "description": "A leaf rests on a thin line below delicate capitals."
+      },
+      {
+        "id": "fiction-saga",
+        "name": "Saga",
+        "description": "A floral ornament sits beneath stately capitals."
+      },
+      {
+        "id": "fiction-side-a",
+        "name": "Side A",
+        "description": "Two lines separate a left-aligned heading from an italic opening."
+      }
+    ]
+  },
+  {
+    "id": "historical",
+    "name": "Historical Fiction",
+    "templates": [
+      {
+        "id": "historical-corsair",
+        "name": "Corsair",
+        "description": "A mariner’s star sits under engraved capitals."
+      },
+      {
+        "id": "historical-homestead",
+        "name": "Homestead",
+        "description": "A sheaf of wheat pairs with airy capitals and a double-framed title page."
+      },
+      {
+        "id": "historical-jazz-age",
+        "name": "Jazz Age",
+        "description": "A geometric fan sits below bold, slanted lettering."
+      },
+      {
+        "id": "historical-manor",
+        "name": "Manor",
+        "description": "An estate seal sits beneath formal serif capitals."
+      },
+      {
+        "id": "historical-riverboat",
+        "name": "Riverboat",
+        "description": "A paddle wheel sits below tall, left-aligned poster lettering."
+      },
+      {
+        "id": "historical-temple",
+        "name": "Temple",
+        "description": "A laurel sprig pairs with letters that look carved in stone."
+      }
+    ]
+  },
+  {
+    "id": "young-adult",
+    "name": "Young Adult",
+    "templates": [
+      {
+        "id": "young-adult-briar",
+        "name": "Briar",
+        "description": "A blossom between thorns pairs with a tall opening letter."
+      },
+      {
+        "id": "young-adult-drift",
+        "name": "Drift",
+        "description": "A paper plane sits beneath rounded, left-aligned headings."
+      },
+      {
+        "id": "young-adult-ember",
+        "name": "Ember",
+        "description": "A small flame sits below capitals that flare at the ends."
+      },
+      {
+        "id": "young-adult-nightbloom",
+        "name": "Nightbloom",
+        "description": "A moonflower sits beneath tall, narrow letters."
+      },
+      {
+        "id": "young-adult-orbit",
+        "name": "Orbit",
+        "description": "A satellite marks each chapter. Narrator names appear in bold when present."
+      },
+      {
+        "id": "young-adult-shoreline",
+        "name": "Shoreline",
+        "description": "A wave sits beneath soft, left-aligned headings."
+      }
+    ]
+  },
+  {
+    "id": "childrens",
+    "name": "Children’s Fiction",
+    "templates": [
+      {
+        "id": "childrens-campfire",
+        "name": "Campfire",
+        "description": "A small campfire pairs with rounded capitals."
+      },
+      {
+        "id": "childrens-castle",
+        "name": "Castle",
+        "description": "A turret sits below bold storybook lettering."
+      },
+      {
+        "id": "childrens-field-notes",
+        "name": "Field Notes",
+        "description": "A compass pairs with narrow letters. Dates align right when present."
+      },
+      {
+        "id": "childrens-lantern",
+        "name": "Lantern",
+        "description": "A lantern sits below small capitals."
+      },
+      {
+        "id": "childrens-looking-glass",
+        "name": "Looking Glass",
+        "description": "A mirror pairs with playful chapter numbers and bold titles."
+      },
+      {
+        "id": "childrens-stardust",
+        "name": "Stardust",
+        "description": "Stars scatter beneath brush-lettered chapter titles."
+      }
+    ]
+  },
+  {
+    "id": "memoir",
+    "name": "Biography and Memoir",
+    "templates": [
+      {
+        "id": "memoir-daybook",
+        "name": "Daybook",
+        "description": "An open diary sits beneath widely spaced letters."
+      },
+      {
+        "id": "memoir-front-porch",
+        "name": "Front Porch",
+        "description": "A window motif echoes the frame around the book title."
+      },
+      {
+        "id": "memoir-ridgeline",
+        "name": "Ridgeline",
+        "description": "A mountain outline separates the italic heading from a gray opening letter."
+      },
+      {
+        "id": "memoir-sketchbook",
+        "name": "Sketchbook",
+        "description": "A pencil stroke runs below narrow capitals."
+      },
+      {
+        "id": "memoir-soapbox",
+        "name": "Soapbox",
+        "description": "Large headings and quotation marks give each opening a speech-like rhythm."
+      },
+      {
+        "id": "memoir-trailhead",
+        "name": "Trailhead",
+        "description": "A trail marker sits below sturdy capitals."
+      }
+    ]
+  },
+  {
+    "id": "history",
+    "name": "History and Politics",
+    "templates": [
+      {
+        "id": "history-archive",
+        "name": "Archive",
+        "description": "Centered capitals and a small book symbol introduce each chapter."
+      },
+      {
+        "id": "history-dispatch",
+        "name": "Dispatch",
+        "description": "A star sits below heavy capitals. Places and dates appear in bold when present."
+      },
+      {
+        "id": "history-docket",
+        "name": "Docket",
+        "description": "A filing tab pairs with a narrow, bold title."
+      },
+      {
+        "id": "history-ledger",
+        "name": "Ledger",
+        "description": "Ruled columns echo the frame around the title."
+      },
+      {
+        "id": "history-reckoning",
+        "name": "Reckoning",
+        "description": "Bold bars underline left-aligned poster lettering."
+      },
+      {
+        "id": "history-testimony",
+        "name": "Testimony",
+        "description": "A small seal sits below formal capitals."
+      }
+    ]
+  },
+  {
+    "id": "self-help",
+    "name": "Self-Help and Business",
+    "templates": [
+      {
+        "id": "self-help-ascent",
+        "name": "Ascent",
+        "description": "Rising steps and generous space separate headings from the text."
+      },
+      {
+        "id": "self-help-blueprint",
+        "name": "Blueprint",
+        "description": "A grid sits below a bold, narrow heading."
+      },
+      {
+        "id": "self-help-bright-side",
+        "name": "Bright Side",
+        "description": "A sunrise sits beneath light, simple capitals."
+      },
+      {
+        "id": "self-help-compass",
+        "name": "Compass",
+        "description": "A compass needle sits below a soft serif title."
+      },
+      {
+        "id": "self-help-dialogue",
+        "name": "Dialogue",
+        "description": "Opposing arrows pair with a prominent chapter number."
+      },
+      {
+        "id": "self-help-keystone",
+        "name": "Keystone",
+        "description": "A keystone sits below a simple heading."
+      }
+    ]
+  },
+  {
+    "id": "poetry",
+    "name": "Poetry",
+    "templates": [
+      {
+        "id": "poetry-cabaret",
+        "name": "Cabaret",
+        "description": "A stage light and bold titles introduce centered verse."
+      },
+      {
+        "id": "poetry-hush",
+        "name": "Hush",
+        "description": "A small pause mark gives short, left-aligned titles room to breathe."
+      },
+      {
+        "id": "poetry-manifest",
+        "name": "Manifest",
+        "description": "A ripple separates the uppercase title from left-aligned verse."
+      },
+      {
+        "id": "poetry-meadow",
+        "name": "Meadow",
+        "description": "A stem of grass sits above gently indented verse."
+      },
+      {
+        "id": "poetry-tender",
+        "name": "Tender",
+        "description": "A petal sits below contrasting thick and thin letters. Subtitles appear in italics when present."
+      },
+      {
+        "id": "poetry-wayfarer",
+        "name": "Wayfarer",
+        "description": "A path arrow sits beneath bold, left-aligned titles."
+      }
+    ]
+  }
+]

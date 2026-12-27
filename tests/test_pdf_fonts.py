@@ -1,5 +1,6 @@
 """Synthetic, locally authored outlines for Preserve font qualification."""
 
+from hashlib import sha256
 from io import BytesIO
 from zipfile import ZipFile
 
@@ -75,20 +76,23 @@ def test_embedded_font_roundtrip(tmp_path, cff):
     with pytest.raises(ValueError, match="Missing or changed"):
         Book.restore(b.model_dump_json(), {})
     restored = Book.restore(b.model_dump_json(), b._files)
-    for mode in ("classic", "modern", "elegant", "preserve"):
+    for mode in ("fiction-hearth", "fiction-side-a", "fiction-saga", "preserve"):
         dest = tmp_path / (mode + ".epub")
         build(restored, mode, dest)
         compare(restored, dest, mode)
         with ZipFile(dest) as z:
             keys = [n for n in z.namelist() if n.startswith("EPUB/fonts/")]
-            assert len(keys) == (mode == "preserve")
-            assert (b"@font-face" in z.read("EPUB/style.css")) == (mode == "preserve")
+            packed = {sha256(z.read(k)).hexdigest() for k in keys}
+            # Templates carry their own fonts and never one taken from the PDF.
+            assert (face.key.split(".")[0] in packed) == (mode == "preserve")
+            assert b"@font-face" in z.read("EPUB/style.css")
             if mode == "preserve":
+                assert len(keys) == 1
                 font = TTFont(BytesIO(z.read(keys[0])))
                 assert font["OS/2"].fsType == 8
                 assert set(font.getBestCmap()) >= {65, 66}
     restored._files[face.key] = b"bad"
-    with pytest.raises(ValueError, match="Font mismatch"):
+    with pytest.raises(ValueError, match="modified font"):
         compare(restored, dest, "preserve")
 
 

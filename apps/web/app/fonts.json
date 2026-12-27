@@ -1,0 +1,290 @@
+[
+  {
+    "id": "alegreya",
+    "name": "Alegreya",
+    "kind": "serif",
+    "body": true
+  },
+  {
+    "id": "bitter",
+    "name": "Bitter",
+    "kind": "serif",
+    "body": true
+  },
+  {
+    "id": "cormorant-garamond",
+    "name": "Cormorant Garamond",
+    "kind": "serif",
+    "body": true
+  },
+  {
+    "id": "crimson-text",
+    "name": "Crimson Text",
+    "kind": "serif",
+    "body": true
+  },
+  {
+    "id": "eb-garamond",
+    "name": "EB Garamond",
+    "kind": "serif",
+    "body": true
+  },
+  {
+    "id": "gelasio",
+    "name": "Gelasio",
+    "kind": "serif",
+    "body": true
+  },
+  {
+    "id": "libre-baskerville",
+    "name": "Libre Baskerville",
+    "kind": "serif",
+    "body": true
+  },
+  {
+    "id": "literata",
+    "name": "Literata",
+    "kind": "serif",
+    "body": true
+  },
+  {
+    "id": "lora",
+    "name": "Lora",
+    "kind": "serif",
+    "body": true
+  },
+  {
+    "id": "merriweather",
+    "name": "Merriweather",
+    "kind": "serif",
+    "body": true
+  },
+  {
+    "id": "playfair-display",
+    "name": "Playfair Display",
+    "kind": "serif",
+    "body": true
+  },
+  {
+    "id": "source-serif-4",
+    "name": "Source Serif 4",
+    "kind": "serif",
+    "body": true
+  },
+  {
+    "id": "cabin",
+    "name": "Cabin",
+    "kind": "sans-serif",
+    "body": true
+  },
+  {
+    "id": "dm-sans",
+    "name": "DM Sans",
+    "kind": "sans-serif",
+    "body": true
+  },
+  {
+    "id": "figtree",
+    "name": "Figtree",
+    "kind": "sans-serif",
+    "body": true
+  },
+  {
+    "id": "josefin-sans",
+    "name": "Josefin Sans",
+    "kind": "sans-serif",
+    "body": true
+  },
+  {
+    "id": "jost",
+    "name": "Jost",
+    "kind": "sans-serif",
+    "body": true
+  },
+  {
+    "id": "lato",
+    "name": "Lato",
+    "kind": "sans-serif",
+    "body": true
+  },
+  {
+    "id": "montserrat",
+    "name": "Montserrat",
+    "kind": "sans-serif",
+    "body": true
+  },
+  {
+    "id": "nunito-sans",
+    "name": "Nunito Sans",
+    "kind": "sans-serif",
+    "body": true
+  },
+  {
+    "id": "open-sans",
+    "name": "Open Sans",
+    "kind": "sans-serif",
+    "body": true
+  },
+  {
+    "id": "raleway",
+    "name": "Raleway",
+    "kind": "sans-serif",
+    "body": true
+  },
+  {
+    "id": "roboto-condensed",
+    "name": "Roboto Condensed",
+    "kind": "sans-serif",
+    "body": true
+  },
+  {
+    "id": "source-sans-3",
+    "name": "Source Sans 3",
+    "kind": "sans-serif",
+    "body": true
+  },
+  {
+    "id": "abril-fatface",
+    "name": "Abril Fatface",
+    "kind": "display",
+    "body": false
+  },
+  {
+    "id": "anton",
+    "name": "Anton",
+    "kind": "display",
+    "body": false
+  },
+  {
+    "id": "bebas-neue",
+    "name": "Bebas Neue",
+    "kind": "display",
+    "body": false
+  },
+  {
+    "id": "bodoni-moda",
+    "name": "Bodoni Moda",
+    "kind": "display",
+    "body": false
+  },
+  {
+    "id": "bungee",
+    "name": "Bungee",
+    "kind": "display",
+    "body": false
+  },
+  {
+    "id": "cinzel",
+    "name": "Cinzel",
+    "kind": "display",
+    "body": false
+  },
+  {
+    "id": "dm-serif-display",
+    "name": "DM Serif Display",
+    "kind": "display",
+    "body": false
+  },
+  {
+    "id": "limelight",
+    "name": "Limelight",
+    "kind": "display",
+    "body": false
+  },
+  {
+    "id": "oswald",
+    "name": "Oswald",
+    "kind": "display",
+    "body": false
+  },
+  {
+    "id": "righteous",
+    "name": "Righteous",
+    "kind": "display",
+    "body": false
+  },
+  {
+    "id": "unbounded",
+    "name": "Unbounded",
+    "kind": "display",
+    "body": false
+  },
+  {
+    "id": "yeseva-one",
+    "name": "Yeseva One",
+    "kind": "display",
+    "body": false
+  },
+  {
+    "id": "alex-brush",
+    "name": "Alex Brush",
+    "kind": "script",
+    "body": false
+  },
+  {
+    "id": "allura",
+    "name": "Allura",
+    "kind": "script",
+    "body": false
+  },
+  {
+    "id": "caveat",
+    "name": "Caveat",
+    "kind": "script",
+    "body": false
+  },
+  {
+    "id": "cookie",
+    "name": "Cookie",
+    "kind": "script",
+    "body": false
+  },
+  {
+    "id": "dancing-script",
+    "name": "Dancing Script",
+    "kind": "script",
+    "body": false
+  },
+  {
+    "id": "great-vibes",
+    "name": "Great Vibes",
+    "kind": "script",
+    "body": false
+  },
+  {
+    "id": "kaushan-script",
+    "name": "Kaushan Script",
+    "kind": "script",
+    "body": false
+  },
+  {
+    "id": "marck-script",
+    "name": "Marck Script",
+    "kind": "script",
+    "body": false
+  },
+  {
+    "id": "pacifico",
+    "name": "Pacifico",
+    "kind": "script",
+    "body": false
+  },
+  {
+    "id": "parisienne",
+    "name": "Parisienne",
+    "kind": "script",
+    "body": false
+  },
+  {
+    "id": "pinyon-script",
+    "name": "Pinyon Script",
+    "kind": "script",
+    "body": false
+  },
+  {
+    "id": "sacramento",
+    "name": "Sacramento",
+    "kind": "script",
+    "body": false
+  }
+]

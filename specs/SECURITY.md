@@ -1,6 +1,6 @@
 # Public access and file privacy
 
-Apply these controls before public traffic. The discussion suggested 50 MB per file, one concurrent job per visitor and one hour of retention. Use 50,000,000 bytes and a hard deadline one hour after upload as initial defaults. A ticket expires no later than the job. Make service limits configurable and display actual values. A future batch of up to three files still observes the concurrency limit.
+Apply these controls before public traffic. Use 50,000,000 bytes per file and one concurrent job per visitor. By owner decision there is no fixed expiry after upload. See [retention](#retention-and-observability). A ticket expires no later than the job. Make service limits configurable and display actual values. A future batch of up to three files still observes the concurrency limit.
 
 ## Admission and isolation
 
@@ -15,11 +15,13 @@ Apply these controls before public traffic. The discussion suggested 50 MB per f
 
 Exclude manuscripts, derived artifacts and transient queues from backups. Log opaque correlation IDs, stage durations, counts and error codes. Never log file contents, original names, raw provider messages, cookies or download tokens. The worker reports a refusal as a code only. The supervisor maps it to a fixed sentence in [reasons.py](../backend/reasons.py) and replaces unknown codes with a general one, so exception text never reaches job state or the page. Show privacy terms before upload and disclose external processing before consent.
 
+Keep a visitor's files as long as the cookies that open them, until Start Over, Convert Another or Delete Files. By default, expire files and cookies after 24 hours of inactivity. Reopening the book renews both deadlines. Clearing cookies ends access at once, while the files stay until that deadline or until an upload in the same session replaces them.
+
 On failed attempts remove scratch files immediately. Keep only safe retry inputs and diagnostics until deletion or expiry. Purge rejected unsafe uploads immediately. At deletion or deadline revoke access synchronously and remove source, copies, extracts, covers, previews, AI cache, reports, tickets and queue records. Retry failed deletion and alert on overdue files. A scheduled orphan sweep must work even after Redis loss. Test these controls under [release checks](TESTING.md).
 
 ## Private staging controls
 
-The [admission module](../backend/api/admission.py) checks proxy identity and applies one-minute Redis counters before multipart parsing. The upload limit is six attempts per session and twelve per IP. Separate counters cover analysis, conversion, retry, cover, preview, ticket and download operations. An anonymous session lock prevents overlapping uploads even if the job cookie disappears. A shared lock serializes queue capacity checks and enqueue operations.
+The [admission module](../backend/api/admission.py) checks proxy identity and applies one-minute Redis counters before multipart parsing. The upload limit is six attempts per session and twelve per IP. Separate counters cover analysis, conversion, retry, cover, preview, ticket and download operations. An anonymous session lock prevents overlapping uploads even if the job cookie disappears. When the session credential is gone too, a new upload deletes the unreachable job first. A shared lock serializes queue capacity checks and enqueue operations.
 
 The [Windows launcher](../backend/workers/windows.py) grants each temporary AppContainer read access to one job and modification rights in its attempt directory. It requests no network capabilities. A Job Object limits the process tree to eight processes, 1536 MiB and 120 seconds of user CPU time. The supervisor enforces a 300-second wall limit. The launcher polls attempt file sizes every 100 ms and stops work above 512 MiB. This allows transient overshoot and does not provide a filesystem quota. The API still handles multipart parsing and cover decoding outside the converter sandbox.
 

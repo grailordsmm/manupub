@@ -75,7 +75,7 @@ def fixtures(folder):
         path = folder / (label + ".docx")
         doc.save(path)
         native = path.with_suffix(".epub")
-        build(extract(path, language="en"), "modern", native)
+        build(extract(path, language="en"), "fiction-side-a", native)
         books[label] = (path, native, sections)
     short, native, lines = books["short"]
     large, big, volume = books["large"]
@@ -87,23 +87,28 @@ def fixtures(folder):
             if name != "mimetype":
                 dst.writestr(name, src.read(name))
     return [
-        [Case("classic", short, "classic", lines)],
+        [Case("fiction-hearth", short, "fiction-hearth", lines)],
         [Case("native3", native, "native", lines)],
         [
-            Case("modern", short, "modern", lines),
+            Case("fiction-side-a", short, "fiction-side-a", lines),
             Case("repair2", old, "native", [["Water"]], True),
             Case("preserve", short, "preserve", lines),
             Case("repair3", damaged, "native", lines, True),
         ],
         [
-            Case("large-docx", large, "modern", volume),
+            Case("large-docx", large, "fiction-side-a", volume),
             Case("large-epub", big, "native", volume),
-            Case("elegant", short, "elegant", lines),
+            Case("fiction-saga", short, "fiction-saga", lines),
             Case("repeat3", native, "native", lines),
         ],
         [
             Case(f"word-{design}", short, design, lines)
-            for design in ("classic", "modern", "elegant", "preserve")
+            for design in (
+                "fiction-hearth",
+                "fiction-side-a",
+                "fiction-saga",
+                "preserve",
+            )
         ],
         [Case(f"native-{index}", native, "native", lines) for index in range(4)],
     ]

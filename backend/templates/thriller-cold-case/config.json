@@ -1,0 +1,9 @@
+{
+  "id": "thriller-cold-case",
+  "version": 3,
+  "genre": "thriller",
+  "name": "Cold Case",
+  "description": "A crosshair pairs with bold chapter numbers.",
+  "dropCaps": true,
+  "indent": true
+}

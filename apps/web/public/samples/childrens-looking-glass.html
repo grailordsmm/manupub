@@ -1,0 +1,351 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Book preview</title><style>body{max-width:42em;margin:auto;padding:1em;overflow-wrap:anywhere}img{max-width:100%}p{white-space:pre-wrap}@font-face {
+  font-family: "Lora";
+  font-style: italic;
+  font-weight: 700;
+  src: url("/api/fonts/lora-bold-italic.ttf");
+}
+
+@font-face {
+  font-family: "Lora";
+  font-style: normal;
+  font-weight: 700;
+  src: url("/api/fonts/lora-bold.ttf");
+}
+
+@font-face {
+  font-family: "Lora";
+  font-style: italic;
+  font-weight: 400;
+  src: url("/api/fonts/lora-italic.ttf");
+}
+
+@font-face {
+  font-family: "Lora";
+  font-style: normal;
+  font-weight: 400;
+  src: url("/api/fonts/lora.ttf");
+}
+
+@font-face {
+  font-family: "Abril Fatface";
+  font-style: normal;
+  font-weight: 400;
+  src: url("/api/fonts/abril-fatface.ttf");
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.2;
+  overflow-wrap: break-word;
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+}
+
+table {
+  border-collapse: collapse;
+}
+
+td,
+th {
+  border: 1px solid;
+  padding: .3em;
+}
+
+li p,
+td p {
+  text-indent: 0;
+}
+
+li p[class],
+td p[class],
+th p[class] {
+  margin-left: 0;
+  margin-right: 0;
+  text-indent: 0;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+.book-title,
+.chapter-title,
+.chapter-number {
+  break-after: avoid;
+  page-break-after: avoid;
+  line-height: 1.2;
+  overflow-wrap: break-word;
+}
+
+h4,
+h5,
+h6 {
+  font-size: 1em;
+  margin: 1em 0 .4em;
+}
+
+h2,
+h3,
+h4,
+h5,
+h6 {
+  text-align: left;
+}
+
+li p,
+td p,
+th p {
+  margin: 0;
+  text-align: left;
+}
+
+p {
+  font-size: 1em;
+  orphans: 2;
+  widows: 2;
+  margin: 0;
+  text-indent: 1.3em;
+}
+
+h1 + p,
+.scene-break + p {
+  text-indent: 0;
+}
+
+h1 + p {
+  margin-top: 2em;
+}
+
+.book-title,
+.subtitle,
+.author-name,
+.dedication,
+.chapter-number,
+.chapter-subtitle {
+  text-align: center;
+  text-indent: 0;
+}
+
+.copyright {
+  font-size: .75em;
+  line-height: 1.45;
+  margin: 0 10% .9em;
+  text-align: center;
+  text-indent: 0;
+  overflow-wrap: anywhere;
+}
+
+.dedication + .dedication {
+  margin-top: 0;
+}
+
+.copyright:first-child {
+  margin-top: 5em;
+}
+
+.chapter-number + .chapter-title {
+  break-before: avoid;
+  page-break-before: avoid;
+  margin-top: 0;
+}
+
+h1::after,
+.chapter-title::after,
+.book-title::after {
+  content: "";
+  display: block;
+  width: 7.5rem;
+  max-width: 90%;
+  height: 1.5rem;
+  margin: .65rem auto 0;
+  background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxODAiIGhlaWdodD0iMzYiIHZpZXdCb3g9Ii05MCAtMTggMTgwIDM2IiBmaWxsPSJub25lIiBzdHJva2U9IiM2NDY0NjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLXdpZHRoPSIxLjQ1Ij4KICA8cGF0aCBkPSJNMjEgMEM0NyAtMTYgNjEgMTEgMzkgN0MyOCA1IDQyIC02IDU3IC0xUzc4IDQgODQgMCIgc3Ryb2tlLXdpZHRoPSIxLjQiIGZpbGw9Im5vbmUiLz4KICA8Y2lyY2xlIGN4PSI4NCIgY3k9IjAiIHI9IjEuNSIgZmlsbD0iIzY0NjQ2NCIvPgogIDxnIHRyYW5zZm9ybT0ic2NhbGUoLTEgMSkiPgogICAgPHBhdGggZD0iTTIxIDBDNDcgLTE2IDYxIDExIDM5IDdDMjggNSA0MiAtNiA1NyAtMVM3OCA0IDg0IDAiIHN0cm9rZS13aWR0aD0iMS40IiBmaWxsPSJub25lIi8+CiAgICA8Y2lyY2xlIGN4PSI4NCIgY3k9IjAiIHI9IjEuNSIgZmlsbD0iIzY0NjQ2NCIvPgogIDwvZz4KICA8Y2lyY2xlIGN4PSIwIiBjeT0iLTQiIHI9IjgiIGZpbGw9Im5vbmUiLz4KICA8cGF0aCBkPSJNMCA1VjEzIiBzdHJva2Utd2lkdGg9IjMiIGZpbGw9Im5vbmUiLz4KICA8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgwIC00KSByb3RhdGUoMCkgc2NhbGUoMC40MikiPgogICAgPHBhdGggZD0iTTAgLTEzIFExIC0xIDEwIDAgUTEgMSAwIDEzIFEtMSAxIC0xMCAwIFEtMSAtMSAwIC0xM1oiIHN0cm9rZS13aWR0aD0iMC44IiBmaWxsPSIjNjQ2NDY0Ii8+CiAgPC9nPgo8L3N2Zz4K");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+}
+
+.book-title::after {
+  margin-top: 1rem;
+}
+
+@media (max-width: 24em) {
+  body .book-title {
+    font-size: 1.65em;
+    letter-spacing: .04em;
+    margin-left: 0;
+    margin-right: 0;
+  }
+
+  body .chapter-title {
+    letter-spacing: .04em;
+    margin-left: 0;
+    margin-right: 0;
+  }
+}
+
+h3 {
+  font-size: 1.1em;
+  font-weight: bold;
+  margin: 1.4em 0 .5em;
+  text-align: left;
+  text-indent: 0;
+  break-after: avoid;
+}
+
+.opening-paragraph {
+  margin: 0;
+  text-align: justify;
+  text-indent: 0;
+}
+
+.body-paragraph,
+.dialogue {
+  margin: 0;
+  text-align: justify;
+  text-indent: 1.3em;
+}
+
+body {
+  margin: 5%;
+  font-size: 1em;
+  line-height: 1.5;
+  text-align: justify;
+  font-family: "Lora", Georgia, "Times New Roman", Times, serif;
+}
+
+.book-title,
+.chapter-number,
+h1,
+.chapter-title {
+  font-family: "Abril Fatface", Georgia, "Times New Roman", Times, serif;
+}
+
+h1,
+.chapter-title {
+  line-height: 1.2;
+  text-align: center;
+  font-family: "Lora", Georgia, "Times New Roman", Times, serif;
+  font-size: 1.35em;
+  font-weight: bold;
+  margin: 3em 0 .5em;
+}
+
+.chapter-number {
+  font-size: 2.4em;
+  line-height: 1.1;
+  margin: 1em 0 .3em;
+}
+
+.chapter-subtitle {
+  break-after: avoid;
+  font-style: italic;
+  margin: 0 0 1.6em;
+  font-size: .95em;
+}
+
+h1 + .opening-paragraph::first-letter,
+.chapter-title + .opening-paragraph::first-letter,
+.chapter-subtitle + .opening-paragraph::first-letter {
+  float: left;
+  font-size: 2.4em;
+  line-height: .85;
+  padding: .06em .08em 0 0;
+  font-weight: bold;
+}
+
+h1 + .opening-paragraph,
+.chapter-title + .opening-paragraph {
+  margin-top: 1.6em;
+}
+
+.opening-paragraph,
+.body-paragraph,
+.dialogue {
+  text-align: left;
+  line-height: 1.65;
+}
+
+.book-title {
+  margin: 2.2em 0 .5em;
+  font-size: 2.7em;
+  line-height: 1.15;
+  font-weight: 400;
+}
+
+.subtitle {
+  margin: 0 0 1.6em;
+  font-size: 1.1em;
+  font-style: italic;
+}
+
+.author-name {
+  margin: 2.4em 0 .6em;
+  font-family: "Abril Fatface", Georgia, "Times New Roman", Times, serif;
+  font-size: 1.15em;
+  letter-spacing: .08em;
+}
+
+.dedication {
+  line-height: 1.6;
+  margin: 6em 15% 1em;
+  font-style: italic;
+}
+
+h2 {
+  font-size: 1.25em;
+  font-weight: bold;
+  margin: 1.8em 0 .7em;
+  text-align: center;
+  text-indent: 0;
+  font-family: "Abril Fatface", Georgia, "Times New Roman", Times, serif;
+}
+
+p,
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  white-space: pre-wrap;
+}
+
+p:empty {
+  min-height: 1em;
+}
+
+.scene-break {
+  font-size: 1em;
+  margin: 1.5em auto;
+  text-align: center;
+  text-indent: 0;
+}
+</style><body><section data-spine="Pim and the Borrowed Moon">
+    <p class="book-title">Pim and the Borrowed Moon</p>
+    <p class="subtitle">A Story</p>
+    <p class="author-name">Clara Wren</p>
+  </section><section data-spine="Copyright">
+    <p class="copyright">Copyright © 2026 Clara Wren</p>
+    <p class="copyright">All rights reserved.</p>
+    <p class="copyright">This is a work of fiction. Names, places and events are imagined.</p>
+    <p class="copyright">First edition</p>
+  </section><section data-spine="Dedication">
+    <p class="dedication">For Otto, who asked where it goes</p>
+  </section><section data-spine="1 — A Very Small Ladder">
+    <p class="chapter-number">1</p>
+    <h1 class="chapter-title">A Very Small Ladder</h1>
+    <p class="chapter-subtitle">In which something is missing</p>
+    <p class="opening-paragraph">On the night the moon went missing, Pim was the only person in Little Wick who was awake to notice.</p>
+    <p class="body-paragraph">She had been waiting for a biscuit to cool. <em class="">That’s odd</em>, she thought, for the kitchen had gone quite dark.</p>
+    <p class="dialogue">“Don’t look at me,” said the cat, who had never spoken before.</p>
+    <p class="body-paragraph">Pim put the biscuit in her pocket, in case it was going to be that sort of evening.</p>
+    <p class="scene-break">* * *</p>
+    <p class="opening-paragraph">The ladder in the garden was no taller than a teaspoon.</p>
+    <p class="body-paragraph">It was, however, extremely well made, and it was leaning against nothing at all.</p>
+  </section></body></html>

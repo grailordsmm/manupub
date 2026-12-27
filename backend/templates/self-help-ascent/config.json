@@ -1,0 +1,9 @@
+{
+  "id": "self-help-ascent",
+  "version": 3,
+  "genre": "self-help",
+  "name": "Ascent",
+  "description": "Rising steps and generous space separate headings from the text.",
+  "dropCaps": true,
+  "indent": true
+}

@@ -1,0 +1,383 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Book preview</title><style>body{max-width:42em;margin:auto;padding:1em;overflow-wrap:anywhere}img{max-width:100%}p{white-space:pre-wrap}@font-face {
+  font-family: "EB Garamond";
+  font-style: italic;
+  font-weight: 700;
+  src: url("/api/fonts/eb-garamond-bold-italic.ttf");
+}
+
+@font-face {
+  font-family: "EB Garamond";
+  font-style: normal;
+  font-weight: 700;
+  src: url("/api/fonts/eb-garamond-bold.ttf");
+}
+
+@font-face {
+  font-family: "EB Garamond";
+  font-style: italic;
+  font-weight: 400;
+  src: url("/api/fonts/eb-garamond-italic.ttf");
+}
+
+@font-face {
+  font-family: "EB Garamond";
+  font-style: normal;
+  font-weight: 400;
+  src: url("/api/fonts/eb-garamond.ttf");
+}
+
+@font-face {
+  font-family: "Cormorant Garamond";
+  font-style: italic;
+  font-weight: 700;
+  src: url("/api/fonts/cormorant-garamond-bold-italic.ttf");
+}
+
+@font-face {
+  font-family: "Cormorant Garamond";
+  font-style: normal;
+  font-weight: 700;
+  src: url("/api/fonts/cormorant-garamond-bold.ttf");
+}
+
+@font-face {
+  font-family: "Cormorant Garamond";
+  font-style: italic;
+  font-weight: 400;
+  src: url("/api/fonts/cormorant-garamond-italic.ttf");
+}
+
+@font-face {
+  font-family: "Cormorant Garamond";
+  font-style: normal;
+  font-weight: 400;
+  src: url("/api/fonts/cormorant-garamond.ttf");
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.2;
+  overflow-wrap: break-word;
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+}
+
+table {
+  border-collapse: collapse;
+}
+
+td,
+th {
+  border: 1px solid;
+  padding: .3em;
+}
+
+li p,
+td p {
+  text-indent: 0;
+}
+
+li p[class],
+td p[class],
+th p[class] {
+  margin-left: 0;
+  margin-right: 0;
+  text-indent: 0;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+.book-title,
+.chapter-title,
+.chapter-number {
+  break-after: avoid;
+  page-break-after: avoid;
+  line-height: 1.2;
+  overflow-wrap: break-word;
+}
+
+h4,
+h5,
+h6 {
+  font-size: 1em;
+  margin: 1em 0 .4em;
+}
+
+h2,
+h3,
+h4,
+h5,
+h6 {
+  text-align: left;
+}
+
+li p,
+td p,
+th p {
+  margin: 0;
+  text-align: left;
+}
+
+p {
+  font-size: 1em;
+  orphans: 2;
+  widows: 2;
+  margin: 0;
+  text-indent: 1.3em;
+}
+
+h1 + p,
+.scene-break + p {
+  text-indent: 0;
+}
+
+h1 + p {
+  margin-top: 2em;
+}
+
+.book-title,
+.subtitle,
+.author-name,
+.dedication,
+.chapter-number,
+.chapter-subtitle {
+  text-align: center;
+  text-indent: 0;
+}
+
+.copyright {
+  font-size: .75em;
+  line-height: 1.45;
+  margin: 0 10% .9em;
+  text-align: center;
+  text-indent: 0;
+  overflow-wrap: anywhere;
+}
+
+.dedication + .dedication {
+  margin-top: 0;
+}
+
+.copyright:first-child {
+  margin-top: 5em;
+}
+
+.chapter-number + .chapter-title {
+  break-before: avoid;
+  page-break-before: avoid;
+  margin-top: 0;
+}
+
+h1::after,
+.chapter-title::after,
+.book-title::after {
+  content: "";
+  display: block;
+  width: 7.5rem;
+  max-width: 90%;
+  height: 1.5rem;
+  margin: .65rem auto 0;
+  background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxODAiIGhlaWdodD0iMzYiIHZpZXdCb3g9Ii05MCAtMTggMTgwIDM2IiBmaWxsPSJub25lIiBzdHJva2U9IiM2NDY0NjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLXdpZHRoPSIxLjQ1Ij4KICA8cGF0aCBkPSJNMjEgMFEzNSAtNiA1MiAwVDgzIC0yIiBzdHJva2Utd2lkdGg9IjEuNCIgZmlsbD0ibm9uZSIvPgogIDxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDQwIC0yKSByb3RhdGUoMCkgc2NhbGUoMC42NykiPgogICAgPHBhdGggZD0iTTAgMFEtMyAtMTEgLTE1IC0xMFEtMTIgLTEgMCAwWiIgc3Ryb2tlLXdpZHRoPSIwLjgiIGZpbGw9IiM2NDY0NjQiLz4KICA8L2c+CiAgPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNTUgMSkgcm90YXRlKDE4MCkgc2NhbGUoMC42MikiPgogICAgPHBhdGggZD0iTTAgMFEtMyAtMTEgLTE1IC0xMFEtMTIgLTEgMCAwWiIgc3Ryb2tlLXdpZHRoPSIwLjgiIGZpbGw9IiM2NDY0NjQiLz4KICA8L2c+CiAgPGNpcmNsZSBjeD0iODMiIGN5PSItMiIgcj0iMS42IiBmaWxsPSIjNjQ2NDY0Ii8+CiAgPGcgdHJhbnNmb3JtPSJzY2FsZSgtMSAxKSI+CiAgICA8cGF0aCBkPSJNMjEgMFEzNSAtNiA1MiAwVDgzIC0yIiBzdHJva2Utd2lkdGg9IjEuNCIgZmlsbD0ibm9uZSIvPgogICAgPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNDAgLTIpIHJvdGF0ZSgwKSBzY2FsZSgwLjY3KSI+CiAgICAgIDxwYXRoIGQ9Ik0wIDBRLTMgLTExIC0xNSAtMTBRLTEyIC0xIDAgMFoiIHN0cm9rZS13aWR0aD0iMC44IiBmaWxsPSIjNjQ2NDY0Ii8+CiAgICA8L2c+CiAgICA8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg1NSAxKSByb3RhdGUoMTgwKSBzY2FsZSgwLjYyKSI+CiAgICAgIDxwYXRoIGQ9Ik0wIDBRLTMgLTExIC0xNSAtMTBRLTEyIC0xIDAgMFoiIHN0cm9rZS13aWR0aD0iMC44IiBmaWxsPSIjNjQ2NDY0Ii8+CiAgICA8L2c+CiAgICA8Y2lyY2xlIGN4PSI4MyIgY3k9Ii0yIiByPSIxLjYiIGZpbGw9IiM2NDY0NjQiLz4KICA8L2c+CiAgPHBhdGggZD0iTTAgLTEzVjEyIiBzdHJva2Utd2lkdGg9IjEuNCIgZmlsbD0ibm9uZSIvPgogIDxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDAgLTUpIHJvdGF0ZSgwKSBzY2FsZSgwLjU0KSI+CiAgICA8cGF0aCBkPSJNMCAwUS0zIC0xMSAtMTUgLTEwUS0xMiAtMSAwIDBaIiBzdHJva2Utd2lkdGg9IjAuOCIgZmlsbD0iIzY0NjQ2NCIvPgogIDwvZz4KICA8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgwIDEpIHJvdGF0ZSgwKSBzY2FsZSgwLjU0KSI+CiAgICA8cGF0aCBkPSJNMCAwUS0zIC0xMSAtMTUgLTEwUS0xMiAtMSAwIDBaIiBzdHJva2Utd2lkdGg9IjAuOCIgZmlsbD0iIzY0NjQ2NCIvPgogIDwvZz4KICA8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgwIDcpIHJvdGF0ZSgwKSBzY2FsZSgwLjU0KSI+CiAgICA8cGF0aCBkPSJNMCAwUS0zIC0xMSAtMTUgLTEwUS0xMiAtMSAwIDBaIiBzdHJva2Utd2lkdGg9IjAuOCIgZmlsbD0iIzY0NjQ2NCIvPgogIDwvZz4KICA8ZyB0cmFuc2Zvcm09InNjYWxlKC0xIDEpIj4KICAgIDxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDAgLTUpIHJvdGF0ZSgwKSBzY2FsZSgwLjU0KSI+CiAgICAgIDxwYXRoIGQ9Ik0wIDBRLTMgLTExIC0xNSAtMTBRLTEyIC0xIDAgMFoiIHN0cm9rZS13aWR0aD0iMC44IiBmaWxsPSIjNjQ2NDY0Ii8+CiAgICA8L2c+CiAgICA8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgwIDEpIHJvdGF0ZSgwKSBzY2FsZSgwLjU0KSI+CiAgICAgIDxwYXRoIGQ9Ik0wIDBRLTMgLTExIC0xNSAtMTBRLTEyIC0xIDAgMFoiIHN0cm9rZS13aWR0aD0iMC44IiBmaWxsPSIjNjQ2NDY0Ii8+CiAgICA8L2c+CiAgICA8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgwIDcpIHJvdGF0ZSgwKSBzY2FsZSgwLjU0KSI+CiAgICAgIDxwYXRoIGQ9Ik0wIDBRLTMgLTExIC0xNSAtMTBRLTEyIC0xIDAgMFoiIHN0cm9rZS13aWR0aD0iMC44IiBmaWxsPSIjNjQ2NDY0Ii8+CiAgICA8L2c+CiAgPC9nPgo8L3N2Zz4K");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+}
+
+.book-title::after {
+  margin-top: 1rem;
+}
+
+@media (max-width: 24em) {
+  body .book-title {
+    font-size: 1.65em;
+    letter-spacing: .04em;
+    margin-left: 0;
+    margin-right: 0;
+  }
+
+  body .chapter-title {
+    letter-spacing: .04em;
+    margin-left: 0;
+    margin-right: 0;
+  }
+}
+
+h3 {
+  font-size: 1.1em;
+  font-weight: bold;
+  margin: 1.4em 0 .5em;
+  text-align: left;
+  text-indent: 0;
+  break-after: avoid;
+}
+
+.opening-paragraph {
+  margin: 0;
+  text-align: justify;
+  text-indent: 0;
+}
+
+.body-paragraph,
+.dialogue {
+  margin: 0;
+  text-align: justify;
+  text-indent: 1.3em;
+}
+
+body {
+  margin: 5%;
+  font-size: 1em;
+  line-height: 1.5;
+  text-align: justify;
+  font-family: "EB Garamond", "Times New Roman", Times, serif;
+}
+
+.book-title,
+.chapter-number,
+h1,
+.chapter-title {
+  font-family: "Cormorant Garamond", "Times New Roman", Times, serif;
+}
+
+h1,
+.chapter-title {
+  line-height: 1.2;
+  text-align: center;
+  font-size: 1.5em;
+  font-weight: normal;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  margin: 2.6em 0 .4em;
+}
+
+.chapter-number {
+  margin: 3.5em 0 .5em;
+  font-size: 1.05em;
+  letter-spacing: .14em;
+}
+
+.chapter-subtitle {
+  break-after: avoid;
+  font-size: .8em;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  margin: 0 0 2em;
+}
+
+h1 + .opening-paragraph::first-letter,
+.chapter-title + .opening-paragraph::first-letter,
+.chapter-subtitle + .opening-paragraph::first-letter {
+  float: left;
+  font-size: 3em;
+  line-height: .8;
+  padding: .06em .08em 0 0;
+}
+
+h1 + .opening-paragraph::first-line,
+.chapter-title + .opening-paragraph::first-line,
+.chapter-subtitle + .opening-paragraph::first-line {
+  font-variant: small-caps;
+  letter-spacing: .06em;
+}
+
+.scene-break + .opening-paragraph::first-line {
+  font-variant: small-caps;
+  letter-spacing: .06em;
+}
+
+h1 + .opening-paragraph,
+.chapter-title + .opening-paragraph {
+  margin-top: 2em;
+}
+
+.book-title {
+  font-size: 1.8em;
+  line-height: 1.15;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  font-weight: 400;
+  border: 3px double #888;
+  padding: 1em .6em;
+  margin: 2em 8% .9em;
+}
+
+.subtitle {
+  margin: 0 0 1.6em;
+  font-size: .85em;
+  font-style: normal;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.author-name {
+  margin: 2.4em 0 .6em;
+  font-family: "Cormorant Garamond", "Times New Roman", Times, serif;
+  font-size: 1.2em;
+}
+
+.dedication {
+  line-height: 1.6;
+  margin: 6em 15% 1em;
+  font-style: normal;
+}
+
+h2 {
+  font-size: 1.25em;
+  font-weight: bold;
+  margin: 1.8em 0 .7em;
+  text-align: center;
+  text-indent: 0;
+  font-family: "Cormorant Garamond", "Times New Roman", Times, serif;
+}
+
+p,
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  white-space: pre-wrap;
+}
+
+p:empty {
+  min-height: 1em;
+}
+
+.scene-break {
+  font-size: 1em;
+  margin: 1.5em auto;
+  text-align: center;
+  text-indent: 0;
+}
+</style><body><section data-spine="The Glass Harbor">
+    <p class="book-title">The Glass Harbor</p>
+    <p class="subtitle">A Novel</p>
+    <p class="author-name">Clara Wren</p>
+  </section><section data-spine="Copyright">
+    <p class="copyright">Copyright © 2026 Clara Wren</p>
+    <p class="copyright">All rights reserved.</p>
+    <p class="copyright">This is a work of fiction. Names, places and events are imagined.</p>
+    <p class="copyright">First edition</p>
+  </section><section data-spine="Dedication">
+    <p class="dedication">For the women who kept the ledgers</p>
+  </section><section data-spine="1 — Arrivals">
+    <p class="chapter-number">1</p>
+    <h1 class="chapter-title">Arrivals</h1>
+    <p class="chapter-subtitle">Halifax, December 1917</p>
+    <p class="opening-paragraph">The ships came in with their lamps covered, and Edith counted them by the sound their ropes made on the pier.</p>
+    <p class="body-paragraph">Her father had taught her that. <em class="">Listen first</em>, he used to say, <em class="">and look afterward</em>.</p>
+    <p class="dialogue">“Eleven,” she told the harbormaster, who had written down ten.</p>
+    <p class="body-paragraph">He went to the window and stood there a long while before he reached for his coat.</p>
+    <p class="scene-break">* * *</p>
+    <p class="opening-paragraph">The eleventh ship had no name on her bow and no smoke at her funnel.</p>
+    <p class="body-paragraph">Edith wrote the hour in the margin of the book, and beneath it, very small, her own initials.</p>
+  </section></body></html>

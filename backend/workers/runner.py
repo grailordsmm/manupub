@@ -50,7 +50,7 @@ def complete(j, work, code):
         if code == 10 and (j.get("config") or {}).get("autoRepair"):
             j["error"] = error(
                 "invalid_input",
-                "We couldn’t safely fix this file. Please upload a corrected copy.",
+                "We couldn’t repair this file safely. Export a new copy from the original and upload it.",
                 j["state"],
                 False,
             )
@@ -60,7 +60,7 @@ def complete(j, work, code):
             j["warnings"] = [
                 {
                     "code": "epub_review",
-                    "message": "EPUBCheck could not approve this revision. Review the repair setting or upload a corrected file.",
+                    "message": "We couldn’t verify this EPUB. Review the settings or upload a corrected copy.",
                 }
             ]
             transition(j, "awaiting_configuration")
@@ -69,7 +69,7 @@ def complete(j, work, code):
                 "invalid_input" if code == 11 else "conversion_failed",
                 reasons.message(failure(work))
                 if code == 11
-                else "Something went wrong on our side. Try again in a moment.",
+                else "We couldn’t finish processing your file. Try again in a moment.",
                 j["state"],
                 code != 11,
             )
@@ -210,7 +210,7 @@ def execute(key, revision, task):
                 if time.monotonic() - started > 300:
                     j["error"] = error(
                         "timeout",
-                        "This file took too long to convert. Try again, or split it into smaller parts.",
+                        "Processing took too long. Try again, or reduce the size of large images and upload a new copy.",
                         j["state"],
                         True,
                     )
@@ -241,7 +241,7 @@ def execute(key, revision, task):
             if owns(j, revision, task, lease):
                 j["error"] = error(
                     "worker_failed",
-                    "Something went wrong on our side. Try again in a moment.",
+                    "We couldn’t finish processing your file. Try again in a moment.",
                     j["state"],
                     True,
                 )

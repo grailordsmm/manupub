@@ -1,0 +1,9 @@
+{
+  "id": "fiction-expedition",
+  "version": 3,
+  "genre": "fiction",
+  "name": "Expedition",
+  "description": "A north star pairs with small capitals and a pale opening letter.",
+  "dropCaps": true,
+  "indent": true
+}

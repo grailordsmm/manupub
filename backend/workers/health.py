@@ -21,7 +21,7 @@ def smoke():
         doc.save(source)
         epub.build(
             word.extract(source, language="en", title="Probe", author="BookHiiv"),
-            "classic",
+            "fiction-hearth",
             book,
         )
         if not quality.validate(book, root)["passed"]:

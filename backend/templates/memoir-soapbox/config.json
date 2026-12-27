@@ -1,0 +1,9 @@
+{
+  "id": "memoir-soapbox",
+  "version": 3,
+  "genre": "memoir",
+  "name": "Soapbox",
+  "description": "Large headings and quotation marks give each opening a speech-like rhythm.",
+  "dropCaps": false,
+  "indent": true
+}

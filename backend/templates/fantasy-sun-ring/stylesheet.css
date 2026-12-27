@@ -1,0 +1,22 @@
+body { font-family: "Literata", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; }
+.half-title, .book-title, .part-number, .part-title, .chapter-number, .contents-title, h1, .chapter-title { font-family: "EB Garamond", "Times New Roman", Times, serif; }
+.chapter-number { display: table; font-size: 1.8em; line-height: 1.6; min-width: 1.6em; margin: 1.8em auto .7em; padding: .35em; border: 4px double #888; border-radius: 2em; }
+h1, .chapter-title { font-size: 1.35em; font-variant: small-caps; letter-spacing: .08em; margin: 3em 0 .5em; }
+.chapter-subtitle { font-style: italic; }
+h1 + .opening-paragraph::first-letter, .chapter-title + .opening-paragraph::first-letter, .chapter-subtitle + .opening-paragraph::first-letter, h1 + p.paragraph::first-letter { float: left; font-size: 3.2em; line-height: 0.8; padding: .06em .08em 0 0; font-weight: normal; }
+h1 + .opening-paragraph::first-line, .chapter-title + .opening-paragraph::first-line, .chapter-subtitle + .opening-paragraph::first-line, h1 + p.paragraph::first-line { font-variant: small-caps; letter-spacing: .06em; }
+.scene-break + .opening-paragraph::first-line, .scene-break + p.paragraph::first-line { font-variant: small-caps; letter-spacing: .06em; }
+h1 + .opening-paragraph, .chapter-title + .opening-paragraph, h1 + p.paragraph { margin-top: 2.7em; }
+.chapter-subtitle { margin: 0 0 2.16em; }
+/* Title, front and back matter */
+.half-title { font-size: 1.4em; font-variant: small-caps; letter-spacing: .08em; font-weight: 400; }
+.book-title { font-size: 2.3em; line-height: 1.15; font-variant: small-caps; letter-spacing: .08em; font-weight: 400; }
+.subtitle { font-size: 1.1em; font-style: normal; font-variant: small-caps; letter-spacing: .06em; }
+.author-name { font-family: "EB Garamond", "Times New Roman", Times, serif; font-size: 1.15em; letter-spacing: .08em; }
+.publisher { font-size: .75em; letter-spacing: .14em; text-transform: uppercase; }
+.dedication { font-style: italic; }
+.contents-title, p.contents-title { font-size: 1.3em; font-variant: small-caps; letter-spacing: .08em; font-weight: 400; }
+.toc-entry { font-variant: small-caps; letter-spacing: .04em; }
+.part-number { font-size: .95em; letter-spacing: .16em; text-transform: uppercase; }
+.part-title { font-size: 1.7em; font-variant: small-caps; letter-spacing: .08em; font-weight: 400; }
+h2, h2.section-title, p.section-title { font-family: "EB Garamond", "Times New Roman", Times, serif; }

@@ -1,0 +1,9 @@
+{
+  "id": "sci-fi-signal",
+  "version": 3,
+  "genre": "science-fiction",
+  "name": "Signal",
+  "description": "A waveform sits below a narrow chapter label. Dates align right when present.",
+  "dropCaps": true,
+  "indent": true
+}

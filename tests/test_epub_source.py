@@ -138,7 +138,7 @@ def test_foreign_epub(novel):
 
 
 @pytest.mark.skipif(not os.getenv("EPUBCHECK_JAR"), reason="EPUBCheck required")
-@pytest.mark.parametrize("design", ["classic", "modern", "elegant"])
+@pytest.mark.parametrize("design", ["fiction-hearth", "fiction-side-a", "fiction-saga"])
 def test_foreign_epub_in_each_template(novel, design, tmp_path):
     before = novel.read_bytes()
     book = load(novel)
@@ -149,7 +149,9 @@ def test_foreign_epub_in_each_template(novel, design, tmp_path):
     assert novel.read_bytes() == before
 
 
-@pytest.mark.parametrize("first", ["classic", "modern", "elegant", "preserve"])
+@pytest.mark.parametrize(
+    "first", ["fiction-hearth", "fiction-side-a", "fiction-saga", "preserve"]
+)
 def test_generated_epub_changes_template(first, tmp_path):
     doc = Document()
     doc.core_properties.title, doc.core_properties.author = "Tide", "Lee"
@@ -167,7 +169,7 @@ def test_generated_epub_changes_template(first, tmp_path):
     assert texts(book) == texts(source)
     assert [n.label for n in book.toc] == ["Chapter One", "Chapter Two"]
     assert [s.role for s in book.sections] == ["chapter", "chapter"]
-    other = "modern" if first != "modern" else "elegant"
+    other = "fiction-side-a" if first != "fiction-side-a" else "fiction-saga"
     build(book, other, tmp_path / "second.epub")
     compare(book, tmp_path / "second.epub", other)
     again = load(tmp_path / "second.epub")
@@ -231,7 +233,7 @@ def test_analysis_offers_templates(novel, tmp_path):
     info = analyze(novel, tmp_path / "work")
     assert info["modes"] == ["preserve_formatting", "apply_template"]
     assert info["recommendedMode"] == "preserve_formatting"
-    assert info["templates"] == ["classic", "modern", "elegant"]
+    assert info["templates"] == engine.TEMPLATES
     assert list(info["chapters"]) == ["apply_template"]
     assert info["counts"]["chapters"] == 3
     path = package(

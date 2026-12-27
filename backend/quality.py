@@ -64,13 +64,18 @@ def archive(source):
         return data, opf, version
 
 
+# EPUBCheck runs once and exits. The JVM's server defaults spend most of that
+# time, and most of the processor, on compiling and collecting for later.
+JVM = ("-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC", "-Xshare:auto")
+
+
 def validate(path, folder):
     jar = os.getenv("EPUBCHECK_JAR")
     if not jar or not Path(jar).is_file():
         raise ValueError("Set EPUBCHECK_JAR to epubcheck.jar")
     report = folder / (path.stem + ".json")
     proc = subprocess.run(
-        ["java", "-jar", jar, str(path), "--json", str(report)],
+        ["java", *JVM, "-jar", jar, str(path), "--json", str(report)],
         capture_output=True,
         timeout=90,
         check=False,

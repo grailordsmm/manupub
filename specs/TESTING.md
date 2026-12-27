@@ -5,17 +5,42 @@ Build the fixture library before integrating engines. Use synthetic or authorize
 | Fixture | Required observation |
 |---|---|
 | Raw fiction DOC and DOCX | Matching chapter order, no duplicate chapter labels and a valid result for each template |
+| [Word style gallery](../tests/test_word_styles.py) | Verify book and chapter subtitles, inherited and localized styles, outline overrides, native lists, quotes, inline marks and direct cancellations. Compare Preserve and a preset and run EPUBCheck. |
+| [Word openings](../tests/test_word_openings.py) | Check four-line title pages, chapter subtitles and first-paragraph styling with and without Word styles. Check author suggestions, repeated headings, ordered runs, navigation, page boundaries, legal text and ordinary short prose. |
+| Unstyled Word prose | Verify repeated sentence-case titles before dialogue, abbreviated chapter labels and two-line titles. Reject consecutive numbers, chapter references in sentences and weak patterns within explicit chapters. |
+| Book Pages | Check all 13 toolbar buttons with no heading control, draft retention across toggles, styling-only edits, lists, alignment, links and rules in the preview and exported EPUB. Reject empty bodies and unsafe links. |
 | Styled novel | Preserve indents, italics, headings and scene dividers. A template change keeps text intact and reuses extraction |
 | Nonfiction | Nested headings, numbered lists and TOC links retain hierarchy |
 | Poetry | Stanza gaps, significant spaces and hard line breaks survive |
 | Academic book | Tables, citations, superscripts, footnotes and backlinks remain connected |
 | Illustrated children's book | Fixed pages match count, aspect ratio and placement without clipping |
 | Print novel PDF | Reconstruct paragraphs and retain genuine repeated prose while flagging uncertain running headers |
+| [Plain and typeset PDFs](../tests/test_pdf_structure.py) | Check chapter labels, tags, bookmarks, verse, double spacing, page boundaries and printed contents. Recover only corroborated headings. Distinguish overprinted cells from repeated lines. Retain uncertain hyphens. Force missing or reordered text, lost links or emphasis and a moved picture. Check the rebuilt text, assets, EPUB markup and unchanged source bytes. |
+| PDF recovery | Preserve a page when an extracted cell disappears. Download a reflow with four complex pages and one readable page. Convert an entirely ambiguous PDF through the CLI. Force a final comparison failure in the worker and check its fixed preview, original page order, stages, metadata, applied options and fresh EPUBCheck pass. Confirm a changed source or failed fallback leaves no download. |
+| [PDF chapter review](../tests/test_jobs.py) | Accept and rename a suggestion, leave another unchecked, change header removal and switch reflow modes. Verify downloaded navigation and untouched body text. Check suggestions in the [browser journey](../examples/qualify_web.py). |
 | Scanned and mixed PDF | OCR runs only where needed. Compare to a human transcript and surface uncertain words |
 | Unsupported manuscripts | Exclude IDML and INDD from capabilities and the file picker. Reject both before queueing with HTTP 415. |
 | Damaged and clean EPUB 2 and 3 | Resolve known faults, retain version and source bytes, refuse ambiguous destructive fixes, stop repeated repairs |
 | Multilingual book | Preserve Unicode, writing direction and emphasis. Report fallback fonts |
 | Large manuscript | Measure time, memory, temporary disk, queue delay and cost. Verify timeout cleanup and admission limits |
+
+## Author-facing copy
+
+For interface-only changes use the static export with simulated responses. Check that the original hero stays, staging excludes PDF, the shown retention follows capabilities, and verification explains a disabled upload. Check Add versus Edit, inline cover and page errors, accessible actions, restricted EPUBs, lost report access, replacement warnings, PDF fallback and confirmed removal. Ensure warning counts match visible items and download text claims only a request.
+
+## When to test
+
+Match the checks to the change. This rule decides when the checks below run.
+
+| Change | Run |
+|---|---|
+| Minor: styling, wording, documentation, a small fix in one component | No test suite. For web code, the type check and build, which also updates the local app |
+| Major, interface only: new or replaced components, a changed step or layout | The type check, the build and a short browser check of the screens and controls that changed. No conversion and no EPUBCheck |
+| Major, conversion: parsing, formatting, packaging, validation, book designs | The Python tests of that area, with EPUBCheck |
+| Major, across the app: upload, settings sent to the converter, jobs, API, download | The [web qualification](#local-browser-checks), once, at the end |
+| Security, deployment or a release | The [staging](#phase-13-staging-checks) and [production](#phase-14-production-qualification) checks |
+
+The web qualification converts several books and runs EPUBCheck on each, so it is never a check for the interface alone. After a small correction, repeat only the check that failed. Run one full suite at a time, because parallel runs exhaust the memory of the development PC and cause false timeouts. When a change seems to need more than this table says, ask the owner first.
 
 ## Automated checks
 
@@ -30,11 +55,11 @@ For each enabled route retain fixture IDs, tool versions, gate reports, referenc
 
 ## Local service checks
 
-[API and queue tests](../tests/test_jobs.py) run against an isolated Redis executable, including duplicate submissions and deliveries, adjustment, stale ticket rejection, review and repair, active cancellation, lease recovery, live SSE and replay, deletion, orphan cleanup and expiry. The [HTTPS exercise](../examples/qualify_jobs.py) uses an actual loopback socket and temporary TLS trust. Follow the [local setup](../README.md#local-backend). These checks cover backend behavior. Public admission tests remain a separate milestone.
+[API and queue tests](../tests/test_jobs.py) run against an isolated Redis executable, including duplicate submissions and deliveries, adjustment, stale ticket rejection, review and repair, active cancellation, lease recovery, live SSE and replay, deletion, orphan cleanup, renewal on each visit and lapsed jobs. The [HTTPS exercise](../examples/qualify_jobs.py) uses an actual loopback socket and temporary TLS trust. Follow the [local setup](../README.md#local-backend). These checks cover backend behavior. Public admission tests remain a separate milestone.
 
 ## Local browser checks
 
-Run the [web qualification](../examples/qualify_web.py) using the [local instructions](../README.md#local-web-app). Require a real exported build, synthetic DOCX, real workers and EPUBCheck. Check every step for overflow at 390 and 1440 pixels. Test IDML and INDD rejection, disabled layout, keyboard file selection and navigation, drag and drop, Back, reload, preview navigation and comparison, two checked revisions, interruption of the event stream, cancellation, retry, deletion and forced expiry. Check the locked PDF explanation, language choice, repeated header notice and removal, a chapter correction and the title-based file name. Verify each downloaded revision against the corresponding QA hash. Report other browsers and source routes separately.
+Run the [web qualification](../examples/qualify_web.py) using the [local instructions](../README.md#local-web-app). Require a real exported build, synthetic DOCX, real workers and EPUBCheck. Check every step for overflow at 390 and 1440 pixels. Test IDML and INDD rejection, disabled layout, keyboard file selection and navigation, drag and drop, Back, reload, preview navigation and comparison, two checked revisions, interruption of the event stream, cancellation, changed settings after cancelling, retry, in-page confirmation, field errors, deletion, 24-hour cookies, retention after reload and the notice when files are gone. Check that a picture book selects fixed pages with its words included. Check the locked PDF explanation, language choice, repeated header notice and removal, a chapter correction and the title-based file name. Verify each downloaded revision against the corresponding QA hash. Report other browsers and source routes separately.
 
 ## Phase 13 staging checks
 
@@ -68,12 +93,14 @@ For PDF Preserve changes run tests/test_pdf_fonts.py with tests/test_pdf.py. Exe
 
 ## Word preset rendering
 
+Run `python -m pytest tests/test_word_patterns.py` for recurring typography, short asides, saved hierarchy, ordered and ambiguous contents, warnings, decision bands, corrections and external references. Run the paired [Word benchmark](WORD-BENCHMARK.md) for changes to inference or scoring. Keep the evaluation split out of fitting. Check per-role precision, recall, F1, exact books, chapter locations and source integrity. In Chromium at 390 and 1440 pixels, verify a suggested chapter starts unchecked, accept and rename one, leave another unchecked and inspect the downloaded navigation.
+
 Run `python -m pytest tests/test_word_chapters.py tests/test_word_review.py tests/test_jobs.py` with POI, Redis and EPUBCheck. Check joined chapter headings, navigation, preserved boundaries, automatic repair and internal override compatibility. In the browser verify concise counts, metadata, cover selection and conversion without manual review.
 
 
-Run `python -m pytest tests/test_word_elements.py` with EPUBCheck and CHROMIUM_PATH. Check the 42-category inventory, separate list and table classes, unchanged runs, navigation, cached TOC and converted fields, typed patterns, false positives and rendered chapter measurements at 390 pixels. Exercise legacy DOC separately through POI with the Word layout and structure tests.
+Run `python -m pytest tests/test_word_elements.py` with EPUBCheck and CHROMIUM_PATH. Check the 43-category inventory, separate list and table classes, unchanged runs, navigation, cached TOC and converted fields, typed patterns, false positives and rendered chapter measurements at 390 pixels. Exercise legacy DOC separately through POI with the Word layout and structure tests.
 
-Run `python -m pytest tests/test_word_layout.py` with POI and EPUBCheck. The synthetic binary fixture is read directly. Do not launch desktop office software or query printers. Verify Roman and decimal section numbering, inline and inherited breaks, continuous sections, saved wraps, front matter, left-out headers, direct CSS breaks, navigation and spine entries. The browser journey checks region assignments and downloads the five-section Classic result.
+Run `python -m pytest tests/test_word_layout.py` with POI and EPUBCheck. The synthetic binary fixture is read directly. Do not launch desktop office software or query printers. Verify Roman and decimal section numbering, inline and inherited breaks, continuous sections, saved wraps, front matter, left-out headers, direct CSS breaks, navigation and spine entries. The browser journey checks region assignments and downloads the five-section template result.
 
 Set CHROMIUM_PATH and run python -m pytest tests/test_engine.py -k word_preset to check computed title sizes, heading margins, alignment, paragraph spacing, opening indents and dedication styling in the exported XHTML. Run python -m examples.qualify for EPUBCheck and navigation across all three presets and Preserve.
 
@@ -81,7 +108,7 @@ Run python -m pytest tests/test_word_structure.py with EPUBCheck and POI for uns
 
 ## Conversion review fixes
 
-Run `python -m pytest tests/test_word_simplify.py tests/test_chapters.py tests/test_pdf_reflow.py tests/test_pdf.py tests/test_jobs.py` with POI, Redis and EPUBCheck. Check that simplified features keep their text and warn, chapter choices move only section and contents entries, hyphens and page breaks rejoin prose, one complex page does not make the whole book pictures, oversized fixed layouts lower their quality, and refusals reach the page as fixed sentences without worker text.
+Run `python -m pytest tests/test_word_simplify.py tests/test_chapters.py tests/test_pdf_reflow.py tests/test_pdf.py tests/test_jobs.py` with POI, Redis and EPUBCheck. Check that simplified features keep their text and warn, chapter choices move only section and contents entries, new chapter names change the contents but not the text, hyphens and page breaks rejoin prose, one complex page does not make the whole book pictures, oversized fixed layouts lower their quality, and refusals reach the page as fixed sentences without worker text.
 
 ## Generated files
 
@@ -91,6 +118,30 @@ Run `python -m pytest tests/test_markup.py`. It checks file names, joined runs, 
 
 Run `python -m pytest tests/test_epub_source.py tests/test_jobs.py` with Redis and EPUBCheck. Check that EPUBs from BookHiiv and other tools keep text, emphasis, links, notes, lists, tables and pictures in every template, that unsupported content withholds templates with a reason, and that repair without a template still works. The [web journey](../examples/qualify_web.py) re-uploads a downloaded book, repairs it, then applies a template.
 
+## Template samples
+
+Run `python -m pytest tests/test_phases.py -k "template or genre"`. Check all 78 generated samples against the catalog, require distinct local divider artwork and compare its bytes in the EPUB and preview. Both “Chapter One” and “1” must retain their text and the original scene marker. Preserve mode must add no divider. With Chromium configured, the font tests also decode each heading’s background after a font change.
+
+Review the same neutral heading and passage in each design, with and without a separate numeral. Check the narrow sample title pages at 320 pixels and 20-pixel text for words split across lines, especially Ember, Campfire, Front Porch and Ascent. Check the download in a reader that ignores backgrounds when qualifying hardware.
+
+## Template fonts
+
+In Configure, check that each font group contains 12 names, the group label stays visible and the names are indented. Verify that the first menu loads nearby faces, that all 48 appear in their typefaces as you scroll, and that a keyboard jump loads the chosen face. Body Text offers the 24 text families plus Template Font.
+
+Run `python -m pytest tests/test_google_fonts.py`. Check that designs name bundled fonts with web-safe fallbacks and embed exactly those they use, that bundled files are intact, licensed and static, and that each choice reaches its elements in every design. Set CHROMIUM_PATH for the rendered checks and EPUBCHECK_JAR for package validation.
+
+## Live preview and unformatted manuscripts
+
+Run `python -m pytest tests/test_draft.py`. Check that typed blank lines, tabs and date lines give way to the design, that an unusual blank line stays, and that the draft holds the author’s text with every design. The [web journey](../examples/qualify_web.py) switches designs on the uploaded book and expects no new request except for fonts.
+
 ## Web styling
 
 A few class names carry no style and exist for the browser checks: pick, hero, formats, drop, features, supported, facts, chapters, reader, pager and mobile-step. After changing styles, run `npm.cmd --prefix apps/web run check` and the [web journey](../examples/qualify_web.py), then review its screenshots at 390 and 1440 pixels.
+
+## Added pages, covers and the live preview
+
+Run `python -m pytest tests/test_pages.py tests/test_jobs.py::test_configure_previews_and_covers`. Check original text prefills, whole-page replacement without duplicates, unchanged headings, missing sections, reading order, escaped text, original title and byline, OPF metadata edits, replacement covers, chapter spacing and PDF choices. Reject duplicate, unselected, blank or unsupported additions. The rules of an uploaded EPUB must load nothing in its preview. The [web journey](../examples/qualify_web.py) checks switches, retained drafts, blank-field focus, preview text, covers and fonts.
+
+## Layout and formatting detection
+
+Run `python -m pytest tests/test_layouts.py` with EPUBCheck. Check picture books, comics, cookbooks, designed pages, novels with a map or plates and scans, the four ways an EPUB declares fixed pages, raw and formatted Word files, numbered titles against lists, both contents lists, landmarks, and the words, bookmarks and cover of fixed pages. Run the PDF tests as well after changing text recognition.

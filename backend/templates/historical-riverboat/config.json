@@ -1,0 +1,9 @@
+{
+  "id": "historical-riverboat",
+  "version": 3,
+  "genre": "historical",
+  "name": "Riverboat",
+  "description": "A paddle wheel sits below tall, left-aligned poster lettering.",
+  "dropCaps": false,
+  "indent": true
+}

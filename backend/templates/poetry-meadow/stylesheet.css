@@ -1,0 +1,27 @@
+body { font-family: "Crimson Text", "Times New Roman", Times, serif; }
+.half-title, .book-title, .part-number, .part-title, .chapter-number, .contents-title, h1, .chapter-title { font-family: "Cormorant Garamond", "Times New Roman", Times, serif; }
+h1, .chapter-title { font-size: 1.2em; font-weight: normal; letter-spacing: .14em; text-align: left; text-transform: uppercase; margin: 2.2em 0 .5em; }
+.chapter-number { font-size: 1em; text-align: left; font-style: italic; }
+.chapter-subtitle { font-style: italic; text-align: left; margin: 0 0 1.6em; }
+h1 + .opening-paragraph, .chapter-title + .opening-paragraph, h1 + p.paragraph { margin-top: 1.6em; }
+.verse { margin: 0 0 .5em 1em; line-height: 1.5; overflow-wrap: break-word; }
+h1::after, .chapter-title::after { margin-left: 0; }
+.book-title::after { margin-left: 0; }
+.part-title::after { margin-left: 0; }
+.contents-title::after { margin-left: 0; }
+h1::after, .chapter-title::after { width: 5.5rem; height: 1.1rem; }
+/* Title, front and back matter */
+.half-title { font-size: 1.4em; letter-spacing: .03em; font-weight: 400; text-align: left; }
+.book-title { font-size: 2.6em; line-height: 1.15; letter-spacing: .03em; font-weight: 400; text-align: left; }
+.subtitle { font-size: 1.1em; font-style: italic; text-align: left; }
+.author-name { font-family: "Cormorant Garamond", "Times New Roman", Times, serif; font-size: 1.15em; letter-spacing: .12em; text-transform: uppercase; text-align: left; }
+.publisher { font-size: .75em; letter-spacing: .14em; text-transform: uppercase; text-align: left; }
+.copyright, .isbn { margin: 0 12% .7em 0; text-align: left; }
+.dedication { font-style: italic; margin: 6em 25% 1em 0; text-align: left; }
+.epigraph { margin: 0 20% .6em 0; }
+.contents-title, p.contents-title { font-size: 1.15em; letter-spacing: .03em; font-weight: 400; text-align: left; }
+.part-number { font-size: .95em; letter-spacing: .16em; text-transform: uppercase; text-align: left; }
+.part-title { font-size: 1.7em; letter-spacing: .03em; font-weight: 400; text-align: left; }
+h2, h2.section-title, p.section-title { font-family: "Cormorant Garamond", "Times New Roman", Times, serif; text-align: left; }
+.subtitle, .author-name { text-align: right; }
+.dedication { margin: 6em 15% 1em; text-align: center; }

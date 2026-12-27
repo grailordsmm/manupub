@@ -1,0 +1,9 @@
+{
+  "id": "poetry-hush",
+  "version": 3,
+  "genre": "poetry",
+  "name": "Hush",
+  "description": "A small pause mark gives short, left-aligned titles room to breathe.",
+  "dropCaps": false,
+  "indent": true
+}

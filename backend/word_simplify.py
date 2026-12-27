@@ -22,14 +22,14 @@ EMBED = qn("r:embed")
 
 NOTICES = {
     "changed_comments": "Comments were left out. The commented text is still in the book.",
-    "changed_revisions": "Tracked changes were accepted. Inserted text was kept and deleted text was left out.",
+    "changed_revisions": "This version includes tracked insertions and leaves out tracked deletions. To choose which edits to keep, review them in Word and upload a new copy.",
     "changed_picture_position": "Pictures placed beside or inside a paragraph now sit before or after it.",
     "changed_text_box": "Text boxes became ordinary paragraphs. Check that they read in the right place.",
-    "changed_doc_text_box": "Text from text boxes was moved to the end of the book. Check where it belongs.",
-    "changed_shape": "A drawing, chart or shape couldn’t be converted and was left out.",
+    "changed_doc_text_box": "Text box content moved to the end. To keep it in place, move the text into the main document and upload again.",
+    "changed_shape": "A drawing, chart or shape is missing from this version. To include it, paste it into your document as a JPG or PNG and upload the new copy.",
     "changed_linked_picture": "A picture stored outside the file was left out. Insert it into the document to include it.",
     "changed_picture_format": "A picture in a format eBooks can’t show was left out. Replace it with a JPG or PNG to include it.",
-    "changed_equation": "Equations were converted to plain text. Check them in the preview.",
+    "changed_equation": "Equations now use plain text. Check symbols and spacing in the preview.",
     "changed_field": "An automatic Word field had no saved text and was left out.",
     "changed_link": "A link that can’t work in an eBook was removed. Its text is still in the book.",
     "changed_hidden_text": "Hidden text was left out.",
@@ -683,11 +683,7 @@ class Simplifier:
             holder, target = mark, None
             while target is None and holder is not root and holder is not None:
                 target = next(
-                    (
-                        p
-                        for near in holder.itersiblings()
-                        for p in near.iter(w("p"))
-                    ),
+                    (p for near in holder.itersiblings() for p in near.iter(w("p"))),
                     None,
                 )
                 holder = holder.getparent()

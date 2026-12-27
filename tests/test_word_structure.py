@@ -114,7 +114,7 @@ def test_verified_presets_and_preserve(tmp_path):
     book.metadata.title = "Publisher title"
     book.metadata.author = "E. Carter"
     original = book.model_dump_json()
-    for mode in ("classic", "modern", "elegant", "preserve"):
+    for mode in ("fiction-hearth", "fiction-side-a", "fiction-saga", "preserve"):
         path = tmp_path / (mode + ".epub")
         report = convert(book, mode, path)
         assert report["epubcheck"] == "passed"
@@ -122,12 +122,12 @@ def test_verified_presets_and_preserve(tmp_path):
         with ZipFile(path) as z:
             nav = ET.fromstring(z.read("EPUB/nav.xhtml"))
             if mode == "preserve":
-                assert len(nav.findall(".//{*}a")) == 1
+                assert len(nav.find(".//{*}nav").findall(".//{*}a")) == 1
                 assert "detectedElements" not in report
                 pages = [n for n in z.namelist() if n.endswith(".xhtml")]
                 assert not any(b"book-title" in z.read(n) for n in pages)
                 continue
-            assert len(nav.findall(".//{*}a")) == 4
+            assert len(nav.find(".//{*}nav").findall(".//{*}a")) == 4
             front = ET.fromstring(z.read("EPUB/title-page.xhtml"))
             assert "book-title" in front.find(".//{*}p").get("class")
             assert "dedication" in z.read("EPUB/title-page.xhtml").decode()
@@ -155,7 +155,7 @@ def test_legacy_word_preset(tmp_path):
     book = extract(
         Path("tests/fixtures/raw.doc"), language="en", title="Tides", author="Lee"
     )
-    report = convert(book, "classic", tmp_path / "legacy.epub")
+    report = convert(book, "fiction-hearth", tmp_path / "legacy.epub")
     assert report["epubcheck"] == "passed"
     assert report["sourceFormat"] == "doc"
     assert report["detectedElements"][0]["role"] == "chapter-title"

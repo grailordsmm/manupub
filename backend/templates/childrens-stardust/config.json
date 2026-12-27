@@ -1,0 +1,9 @@
+{
+  "id": "childrens-stardust",
+  "version": 3,
+  "genre": "childrens",
+  "name": "Stardust",
+  "description": "Stars scatter beneath brush-lettered chapter titles.",
+  "dropCaps": false,
+  "indent": true
+}

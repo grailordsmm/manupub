@@ -13,8 +13,9 @@ from zipfile import BadZipFile, ZipFile
 from lxml import etree as ET
 from PIL import Image
 
-from .. import epub, quality, reasons
+from .. import epub, google_fonts, layouts, pages, quality, reasons
 from ..chapters import apply_outline, outline, word_outline, word_overrides
+from ..word_structure import clean_typing
 
 
 def digest(data):
@@ -23,7 +24,7 @@ def digest(data):
 
 from ..model import Asset, Book, Metadata
 
-TEMPLATES = list(epub.MODES[:3])
+TEMPLATES = list(epub.MODES[:-1])
 TEMPLATE = "apply_template"
 KEEP = "preserve_formatting"
 FIXED = "preserve_layout"
@@ -37,9 +38,27 @@ def write(path, data):
     path.write_text(json.dumps(data), encoding="utf8")
 
 
-def preview(path, generated_css=""):
+def own_css(data, package, opf):
+    """The rules an EPUB brought along, without anything that loads a file."""
+    rules = "\n".join(
+        data[name].decode("utf8", "replace")
+        for i in package.findall("{*}manifest/{*}item")
+        if i.get("media-type") == "text/css"
+        and (name := quality.resolve(opf, i.attrib["href"])) in data
+    )
+    rules = re.sub(r"/\*.*?\*/", "", rules, flags=re.DOTALL)
+    rules = re.sub(r"@(?:import|charset|namespace)[^;]*;", "", rules)
+    rules = re.sub(r"@font-face\s*\{[^}]*\}", "", rules)
+    rules = re.sub(r"[^{};]*url\([^;}]*;?", "", rules)
+    return rules.replace("<", "")
+
+
+def preview(path, generated_css="", parts=None):
+    """One page of allowlisted markup. Parts name files the page may change."""
     data, opf, _ = quality.archive(path)
     package = quality.xml(data[opf])
+    if generated_css is None:
+        generated_css = own_css(data, package, opf)
     files = {
         i.attrib["id"]: quality.resolve(opf, i.attrib["href"])
         for i in package.findall("{*}manifest/{*}item")
@@ -73,6 +92,7 @@ def preview(path, generated_css=""):
         "td",
         "span",
         "br",
+        "hr",
         "figure",
         "figcaption",
     }
@@ -91,6 +111,9 @@ def preview(path, generated_css=""):
             "audio",
             "video",
         ):
+            return ""
+        if node.get("class") == "page-text":
+            # The words behind a page picture are for search and speech.
             return ""
         if tag == "img":
             raw = data.get(quality.resolve(base, node.get("src", "")), b"")
@@ -127,12 +150,81 @@ def preview(path, generated_css=""):
         if body is None:
             raise ValueError("Unsupported preview")
         label = quality.xml(data[name]).findtext("{*}head/{*}title") or ""
+        part = (parts or {}).get(Path(name).stem)
         html.append(
-            f'<section data-spine="{escape(label)}">'
+            f'<section data-spine="{escape(label)}"'
+            + (f' data-part="{part}">' if part else ">")
             + render(body, name)
             + "</section>"
         )
     return "".join(html) + "</body></html>"
+
+
+def named(book):
+    """Give a book the details it needs to be built before the author adds them."""
+    meta = book.metadata
+    return book.model_copy(
+        update={
+            "metadata": meta.model_copy(
+                update={
+                    "title": meta.title or "Untitled",
+                    "author": meta.author or "Unknown author",
+                }
+            )
+        }
+    )
+
+
+def part_names(book, mode):
+    """Files of a draft that follow the choices made in Configure."""
+    files = epub.plan_markup(book, mode).files
+    cover = pages.cover_section(book)
+    found = {files[cover.id]: "cover"} if cover else {}
+    if epub.cover_page(book):
+        found["cover"] = "cover"
+    for key in pages.CHOICES:
+        ident = "added-" + key
+        if ident + "-page" in files:
+            found[files[ident + "-page"]] = ident
+    return found
+
+
+def draft_own(book, work):
+    """Show the book with its own formatting before anything is converted."""
+    book = named(book)
+    path = work / "draft.epub"
+    try:
+        epub.build(book, "preserve", path)
+        with ZipFile(path) as z:
+            rules = z.read("EPUB/style.css").decode()
+        html = preview(path, rules, part_names(book, "preserve"))
+    except ValueError:
+        return
+    finally:
+        path.unlink(missing_ok=True)
+    (work / "draft-own.html").write_text(html, encoding="utf8")
+
+
+def draft(book, work, added=()):
+    """Show the author's own book in every design before anything is converted."""
+    # The reader replaces these slots with the selected page content.
+    slots = {key: pages.LABELS[key] for key in added if key != "title"}
+    book = pages.add_pages(named(clean_typing(book)), added, page_text=slots)
+    path = work / "draft.epub"
+    try:
+        # Designs differ only in their rules, so one rendition serves them all.
+        epub.build(book, TEMPLATES[0], path)
+        html = preview(path, parts=part_names(book, TEMPLATES[0]))
+    except ValueError:
+        return
+    finally:
+        path.unlink(missing_ok=True)
+    designs = "".join(
+        f'<style data-design="{name}">{epub.preview_css(name, google_fonts.declare(epub.css(book, name)))}</style>'
+        for name in TEMPLATES
+    )
+    html = html.replace("</style><body>", "</style>" + designs + "<body>", 1)
+    (work / "draft.html").write_text(html, encoding="utf8")
 
 
 def measure(book, counts):
@@ -186,23 +278,25 @@ def analyze(src, work, language=None):
     fmt = src.suffix[1:]
     send("extracting")
     warnings = []
+    chapter_review = None
     book = trimmed = None
     info = {
         "format": fmt,
         "ai": "disabled",
         "reviewItems": [],
         "cover": False,
+        "hasCover": False,
+        "pages": [],
         "toc": "auto",
         "templates": [],
         "chapters": {},
         "runningMatter": None,
+        "layout": None,
     }
     if fmt == "epub":
         data, opf, version = quality.archive(src)
         root = quality.xml(data[opf])
-        fixed = bool(
-            root.xpath('//*[@property="rendition:layout" and text()="pre-paginated"]')
-        )
+        fixed = layouts.declared_fixed(data, root)
         meta = root.find("{*}metadata")
         info.update(
             version=version,
@@ -225,13 +319,20 @@ def analyze(src, work, language=None):
             },
             modes=[FIXED if fixed else KEEP],
             toc="preserve",
-            reason="Keep the existing EPUB package and navigation.",
+            reason="This EPUB keeps its fixed pages and original details."
+            if fixed
+            else "We’ll check this EPUB and fix supported errors.",
         )
         if not fixed:
             book = restylable(data, opf, info, warnings, language)
+            try:
+                own = preview(src, None)
+                (work / "draft-own.html").write_text(own, encoding="utf8")
+            except (ValueError, KeyError, OSError, ET.XMLSyntaxError):
+                pass
     else:
         if fmt == "pdf":
-            from ..pdf.reflow import assemble, read_pages
+            from ..pdf.reflow import assemble, read_pages, survey
             from ..pdf.source import language_of, open_pdf
 
             with open_pdf(
@@ -253,8 +354,9 @@ def analyze(src, work, language=None):
                     modes=[FIXED],
                     reason="Each page is kept as a picture, so it looks the same but the text can’t be resized.",
                 )
+                looks = []
                 try:
-                    reading = read_pages(pdf, source, meta)
+                    reading = read_pages(pdf, source, meta, looks)
                     book, stats = assemble(reading)
                     found = stats["running"]
                     if found["pages"]:
@@ -262,15 +364,19 @@ def analyze(src, work, language=None):
                         info["runningMatter"] = found
                     info["ocrPages"] = stats["ocrPages"]
                     info["imagePages"] = stats["imagePages"]
-                except ValueError as exc:
+                    chapter_review = stats["chapterReview"]
+                    for key in ("elementCounts", "pdfFindings", "evidence"):
+                        info[key] = stats[key]
+                except ValueError:
                     book = trimmed = None
                     warnings.append(
                         {
                             "code": "fixed_only",
-                            "message": reasons.message(reasons.code_for(exc, fmt))
-                            + " You can still make an EPUB that shows each page as a picture.",
+                            "message": "We’ll keep each original page as a picture so every page stays in order.",
                         }
                     )
+                    survey(pdf, source, looks)
+                info["layout"] = layouts.classify(looks)
         else:
             from ..word import extract, language_of
 
@@ -282,8 +388,7 @@ def analyze(src, work, language=None):
             info.update(
                 modes=[TEMPLATE, KEEP] + ([FIXED] if fmt == "pdf" else []),
                 templates=TEMPLATES,
-                cover=fmt in ("doc", "docx"),
-                reason="Use a reflowable template for structured text.",
+                reason="This book is mostly text, so it can flow to fit any screen.",
                 template=epub.recommend(book),
             )
             info.setdefault(
@@ -296,7 +401,7 @@ def analyze(src, work, language=None):
         shown = trimmed or book
         # An EPUB that keeps its formatting also keeps its own chapters.
         modes = (TEMPLATE,) if fmt == "epub" else (KEEP, TEMPLATE)
-        info["chapters"] = {mode: outline(shown) for mode in modes}
+        info["chapters"] = {mode: outline(shown, chapter_review) for mode in modes}
         if fmt in ("doc", "docx"):
             from ..ai.engine import analyze as classify
             from ..word_chapters import paginated_chapters, title_page_author
@@ -305,7 +410,13 @@ def analyze(src, work, language=None):
             from ..word_structure import element_counts, prepare
 
             rows = []
-            structured, detected = prepare(book, rows=rows)
+            findings = []
+            structured, detected = prepare(book, rows=rows, findings=findings)
+            info["wordFindings"] = findings
+            info["scoreBasis"] = "synthetic-word-v1"
+            warnings.extend(
+                {"code": f["code"], "message": f["message"]} for f in findings
+            )
             info["wordReview"] = rows
             info["wordRoles"] = OPTIONS
             info["confidenceCounts"] = confidence_counts(rows)
@@ -323,19 +434,31 @@ def analyze(src, work, language=None):
             info["detectedElements"] = detected
             info["elementCounts"] = element_counts(structured)
             info["chapters"][TEMPLATE] = word_outline(rows, structured.toc)
+            info["layout"] = layouts.classify_blocks(structured)
             _, facts = classify(book)
             info["styling"] = facts["document"].replace("_", " ")
             info["counts"]["chapters"] = sum(
                 s.role == "chapter" for s in structured.sections
             )
-            info["reason"] = (
-                "A template gives your headings and paragraphs a consistent look."
-            )
-            if facts["document"] == "formatted" or paginated_chapters(book) >= 2:
+            info["reason"] = {
+                "formatted": "We found heading styles. Choose Keep My Formatting to use them.",
+                "partially_formatted": "Your file has some formatting of its own. A template will make it consistent.",
+                "raw": "We didn’t find a consistent heading style. A template can style your chapters.",
+            }[facts["document"]]
+            if facts["document"] == "formatted" or (
+                facts["document"] != "raw" and paginated_chapters(book) >= 2
+            ):
                 info["modes"].reverse()
-                info["reason"] = (
-                    "Your chapter headings and formatting are already in place. We’ll keep them as the text adapts to each screen."
-                )
+            # Typed spacing changes nothing about which pages are there.
+            info["pages"] = pages.missing(structured)
+            draft(structured, work, info["pages"])
+        else:
+            info["pages"] = pages.missing(shown)
+            draft(shown, work, info["pages"])
+        pages.offer(info, clean_typing(structured) if fmt in ("doc", "docx") else shown)
+        if fmt != "epub":
+            draft_own(shown, work)
+        info.update(cover=True, hasCover=bool(book.metadata.coverAssetId))
         baseline = work / "book.json"
         baseline.write_text(book.model_dump_json(), encoding="utf8")
         if trimmed:
@@ -345,6 +468,12 @@ def analyze(src, work, language=None):
         for key, data in book._files.items():
             (work / key).write_bytes(data)
         info["modelVersion"] = book.version
+    layout = info["layout"]
+    if layout and layout["fixed"]:
+        available = FIXED in info["modes"]
+        if available:
+            info["modes"].sort(key=lambda m: m != FIXED)
+        info["reason"] = layouts.explain(layout, available)
     info.update(recommendedMode=info["modes"][0], warnings=warnings)
     write(work / "analysis.json", info)
 
@@ -377,6 +506,9 @@ def convert(src, work, job):
     if src.suffix == ".epub" and cfg["mode"] != TEMPLATE:
         send("generating")
         report = quality.qualify(src, output, **opts)
+        data, opf, _ = quality.archive(output)
+        if not layouts.declared_fixed(data, quality.xml(data[opf])):
+            generated_css = None
     elif cfg["mode"] == FIXED:
         from ..pdf.fixed import fixed
 
@@ -413,24 +545,26 @@ def convert(src, work, job):
             book.toc[0].label = book.metadata.title
         if cfg["coverId"]:
             raw = (work.parent / cfg["coverId"]).read_bytes()
-            key = digest(raw) + ".png"
             if digest(raw) != job["covers"][cfg["coverId"]]:
                 raise ValueError("Changed cover")
             with Image.open(work.parent / cfg["coverId"]) as img:
-                book.assets.append(
-                    Asset(
-                        id="replacementCover",
-                        sourceRef="cover",
-                        key=key,
-                        mediaType="image/png",
-                        width=img.width,
-                        height=img.height,
-                        alt=book.metadata.title,
-                    )
+                png = img.format == "PNG"
+                asset = Asset(
+                    id="replacementCover",
+                    sourceRef="cover",
+                    key=digest(raw) + (".png" if png else ".jpg"),
+                    mediaType="image/png" if png else "image/jpeg",
+                    width=img.width,
+                    height=img.height,
+                    alt=book.metadata.title,
                 )
-            book._files[key] = raw
-            book.metadata.coverAssetId = "replacementCover"
+            book = pages.replace_cover(book, asset, raw)
         send("generating")
+        opts["chapter_names"] = cfg.get("chapterNames")
+        opts["fonts"] = cfg.get("fonts")
+        opts["pages"] = cfg.get("pages") or ()
+        opts["page_text"] = cfg.get("pageText")
+        opts["replace_pages"] = cfg.get("replacePages", [])
         mode = cfg["template"] or "preserve"
         if mode == "preserve" and book.source.format == "pdf":
             from pypdf import PdfReader
@@ -438,11 +572,22 @@ def convert(src, work, job):
             from ..pdf.fonts import collect_fonts
 
             collect_fonts(book, PdfReader(src))
-        report = epub.convert(book, mode, output, **opts)
-        with ZipFile(output) as z:
-            rules = z.read("EPUB/style.css").decode()
-        # The isolated preview cannot load embedded fonts.
-        generated_css = re.sub(r"@font-face \{[^}]*\}\s*", "", rules)
+        if book.source.format == "pdf":
+            from ..pdf.conversion import publish
+
+            report = publish(src, book, mode, output, **opts)
+        else:
+            report = epub.convert(book, mode, output, **opts)
+        if report.get("layout") != "fixed":
+            with ZipFile(output) as z:
+                generated_css = z.read("EPUB/style.css").decode()
+                if mode == "preserve":
+                    # Fonts recovered from a PDF stay inside the EPUB.
+                    generated_css = re.sub(
+                        r"@font-face \{[^}]*\}\s*", "", generated_css
+                    )
+                else:
+                    generated_css = epub.preview_css(mode, generated_css)
     (work / "preview.html").write_text(preview(output, generated_css), encoding="utf8")
     report.update(
         revision=job["revision"],
@@ -454,14 +599,24 @@ def convert(src, work, job):
             for k in (
                 "mode",
                 "template",
+                "fonts",
                 "toc",
                 "autoRepair",
                 "outputs",
                 "removeRunning",
                 "chapters",
+                "chapterNames",
+                "pages",
             )
         },
     )
+    if report.get("layout") == "fixed" and cfg["mode"] != FIXED:
+        report["requestedOptions"] = report["options"]
+        report["options"] = {
+            "mode": FIXED,
+            "autoRepair": cfg["autoRepair"],
+            "outputs": cfg.get("outputs"),
+        }
     public_checks(report["checks"], work)
     write(work / "report.json", report)
 

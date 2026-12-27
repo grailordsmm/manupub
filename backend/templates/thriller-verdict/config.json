@@ -1,0 +1,9 @@
+{
+  "id": "thriller-verdict",
+  "version": 3,
+  "genre": "thriller",
+  "name": "Verdict",
+  "description": "Balanced scales sit above a shaded opening letter.",
+  "dropCaps": true,
+  "indent": true
+}

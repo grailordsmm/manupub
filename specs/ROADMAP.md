@@ -9,7 +9,7 @@ Phases 0–6 implemented for the tested local profiles in [qualification](QUALIF
 | 0 | Feasibility and fixture library | Identify permitted tools, benchmark representative files and record unresolved licensing or runtime constraints |
 | 1 | Book JSON | Typed schema, reference checks and lossless round trips |
 | 2 | DOC and DOCX | Raw and styled fixtures match independently prepared inventories |
-| 3 | Template formatting | Classic, Modern and Elegant render distinct approved samples without content drift |
+| 3 | Template formatting | Seventy-eight genre designs render distinct samples without content drift |
 | 4 | Style preservation | Styled Word, poetry and notes retain intended semantics |
 | 5 | EPUB generation | Selected builder emits readable EPUB 3 and working TOC |
 | 6 | Validation and repair | Native and generated examples pass all applicable gates. Unsafe changes stop for review |
@@ -18,16 +18,20 @@ Phases 0–6 implemented for the tested local profiles in [qualification](QUALIF
 | 9 | Deferred | InDesign conversion is outside the current Word and PDF scope. |
 | 10 | Retired | EPUB is the only book output. |
 | 11 | Backend orchestration | Verify API, queue, cancellation, recovery, SSE and expiry across revisions |
-| 12 | Frontend | Complete the six-step anonymous journey and adjustment flow |
+| 12 | Frontend | Complete the five-step anonymous journey and adjustment flow |
 | 13 | Security and deployment | Pass abuse, isolation, preview and cleanup tests on staging |
 | 14 | Production qualification | Review quality, reader compatibility, load, capacity and operating cost for each enabled route |
 | 15 | [Conversion output audit](OUTPUT-AUDIT.md) | Capture baseline failures and compare representative outputs with independent reference material before editing |
 | 16 | [Conversion fidelity corrections](OUTPUT-AUDIT.md) | Recheck source inventory, navigation, visual samples and residual differences after fixes |
 | 17 | [Word pagination and automatic structure](FORMATTING-ENGINE.md#automatic-word-structure) | Check DOC and DOCX page boundaries, front matter, chapter navigation, direct conversion, preset exports and browser analysis |
-| 18 | [Word element detection and styling](FORMATTING-ENGINE.md#fixed-word-presets-version-3) | Verify all 42 categories across three preset exports, contents handling, ambiguous prose and source integrity |
+| 18 | [Word element detection and styling](FORMATTING-ENGINE.md#word-elements) | Verify all 43 categories across template exports, contents handling, ambiguous prose and source integrity |
 | 19 | Word confidence and evidence | Check explicit, contextual and ambiguous lines on the immutable source |
 | 20 | Internal Word role corrections | Validate role changes, navigation, revision isolation and template-only behavior through the API. The earlier review panel was removed from the web app |
 | 21 | Conversion review fixes | Convert rich Word and PDF features with warnings, explain refusals, correct chapters, offer header removal and pass the [recorded checks](QUALIFICATION.md#phase-21--conversion-review-fixes) |
+
+## Manuscript detection follow-up
+
+The [local Word benchmark](WORD-BENCHMARK.md) covers whole-book patterns, contents comparison, warnings and reviewable suggestions. On 2026-12-26 the synthetic evaluation reached 91.15% macro F1. The 95% target remains open, as does independent evaluation on authorized, human-labeled books with zero unexplained text loss.
 
 ## Open decisions
 

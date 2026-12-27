@@ -1,4 +1,4 @@
-"""Serve a disposable local frontend and workers on localhost."""
+"""Serve a local frontend and workers on localhost, keeping uploads on restart."""
 
 import time
 from pathlib import Path
@@ -14,7 +14,13 @@ def main():
     stop = Path("out/stop-local-web")
     stop.parent.mkdir(exist_ok=True)
     started = time.time()
-    with service(web=True, http_port=8012) as (origin, _, _, _, _):
+    with service(web=True, http_port=8012, keep="out/local-web") as (
+        origin,
+        _,
+        _,
+        _,
+        _,
+    ):
         for _ in range(100):
             try:
                 with httpx2.Client(trust_env=False) as client:

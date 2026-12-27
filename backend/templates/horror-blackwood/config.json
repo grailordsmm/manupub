@@ -1,0 +1,9 @@
+{
+  "id": "horror-blackwood",
+  "version": 3,
+  "genre": "horror",
+  "name": "Blackwood",
+  "description": "A dagger between thorns pairs with carved capitals.",
+  "dropCaps": true,
+  "indent": true
+}

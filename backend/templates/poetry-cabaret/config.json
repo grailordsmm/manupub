@@ -1,0 +1,9 @@
+{
+  "id": "poetry-cabaret",
+  "version": 3,
+  "genre": "poetry",
+  "name": "Cabaret",
+  "description": "A stage light and bold titles introduce centered verse.",
+  "dropCaps": false,
+  "indent": true
+}

@@ -8,6 +8,7 @@ import secrets
 import time
 from io import BytesIO
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Annotated, Literal
 from urllib.parse import quote, urlsplit
 
@@ -15,17 +16,20 @@ from fastapi import FastAPI, File, Form, Request, Response, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
-from PIL import Image
-from pydantic import BaseModel, ConfigDict, Field
+from PIL import Image, ImageOps
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from redis.exceptions import RedisError
 from starlette.concurrency import run_in_threadpool
 
+from .. import epub, google_fonts
+from .. import pages as book_pages
 from ..jobs.store import (
     LIMIT,
     REST,
     TTL,
     Problem,
     Store,
+    adjustable,
     check,
     digest,
     iso,
@@ -52,6 +56,11 @@ MIMES = {
 }
 Id = Annotated[str, Field(pattern="^[a-f0-9]{48}$")]
 Text = Annotated[str, Field(min_length=1, max_length=300)]
+# Control characters cannot be stored in an EPUB.
+Name = Annotated[
+    str,
+    Field(min_length=1, max_length=300, pattern=r"^[^\x00-\x1f\x7f\x{FFFE}\x{FFFF}]+$"),
+]
 
 
 class Strict(BaseModel):
@@ -86,9 +95,56 @@ class Decision(Strict):
     optionId: Text
 
 
+class Fonts(Strict):
+    title: Literal[*google_fonts.CATALOG] | None = None
+    subtitle: Literal[*google_fonts.CATALOG] | None = None
+    author: Literal[*google_fonts.CATALOG] | None = None
+    headings: Literal[*google_fonts.CATALOG] | None = None
+    body: Literal[*google_fonts.BODY] | None = None
+
+
+PageText = Annotated[
+    str,
+    Field(
+        min_length=1,
+        pattern=r"^[^\x00-\x08\x0b\x0c\x0e-\x1f\x7f\x{FFFE}\x{FFFF}]+$",
+    ),
+]
+
+
+class PageRun(Strict):
+    # Spaces next to styled words are part of the text.
+    model_config = ConfigDict(str_strip_whitespace=False)
+    text: PageText
+    marks: list[Literal["bold", "italic", "underline", "strike"]] = Field(
+        default_factory=list, max_length=4
+    )
+
+    href: PageText | None = None
+
+    @field_validator("href")
+    @classmethod
+    def safe_link(cls, value):
+        from ..word_simplify import clean_url
+
+        if value is None:
+            return None
+        url = clean_url(value)
+        if not url or not value.startswith(("http://", "https://", "mailto:")):
+            raise ValueError("Invalid page link")
+        return url
+
+
+class PageLine(Strict):
+    kind: Literal["paragraph", "bullet", "ordered", "quote", "rule"] = "paragraph"
+    align: Literal["left", "center", "right"] | None = None
+    runs: list[PageRun]
+
+
 class Config(Job):
     mode: Literal["apply_template", "preserve_formatting", "preserve_layout"]
-    template: Literal["classic", "modern", "elegant"] | None = None
+    template: Literal[*TEMPLATES] | None = None
+    fonts: Fonts | None = None
     metadata: Metadata | None = None
     coverId: Id | None = None
     toc: Literal["auto", "preserve"] = "auto"
@@ -96,8 +152,33 @@ class Config(Job):
     outputs: list[Literal["epub"]] = Field(min_length=1, max_length=1)
     wordOverrides: dict[Text, Text] = Field(default_factory=dict, max_length=1000)
     chapters: dict[Text, bool] = Field(default_factory=dict, max_length=1000)
+    chapterNames: dict[Text, Name] = Field(default_factory=dict, max_length=1000)
     removeRunning: bool = False
+    pages: list[Literal[*book_pages.CHOICES]] = Field(
+        default_factory=list, max_length=len(book_pages.CHOICES)
+    )
+    pageText: dict[Literal[*book_pages.LABELS], PageText | list[PageLine]] = Field(
+        default_factory=dict
+    )
     decisions: list[Decision] = Field(default_factory=list, max_length=20)
+
+    @field_validator("pageText")
+    @classmethod
+    def validate_paragraphs(cls, values):
+        for page in values.values():
+            if isinstance(page, str):
+                continue
+            if not any(run.text.strip() for line in page for run in line.runs):
+                raise ValueError("Empty book page")
+            for line in page:
+                if line.kind == "rule" and line.runs:
+                    raise ValueError("Divider cannot contain text")
+                for run in line.runs:
+                    if len(set(run.marks)) != len(run.marks) or re.search(
+                        r"[\r\n\x85\u2028\u2029]", run.text
+                    ):
+                        raise ValueError("Invalid book page run")
+        return values
 
 
 class Ticket(Revision):
@@ -169,7 +250,10 @@ async def guard(request, call_next):
     response = await call_next(request)
     response.headers.update(
         {
-            "Cache-Control": "private, no-store",
+            "Cache-Control": response.headers["Cache-Control"]
+            if request.url.path.startswith("/api/fonts/")
+            and response.status_code == 200
+            else "private, no-store",
             "X-Content-Type-Options": "nosniff",
             "Referrer-Policy": "no-referrer",
         }
@@ -179,6 +263,17 @@ async def guard(request, call_next):
 
 def owner(req):
     return req.cookies.get(COOKIE, "")
+
+
+def keep_cookies(response, **values):
+    for name, value in values.items():
+        response.set_cookie(
+            name, value, secure=True, httponly=True, samesite="strict", max_age=TTL
+        )
+
+
+def slot(csrf):
+    return "bh:active:" + digest(csrf.encode())
 
 
 def authorized(req, key):
@@ -226,12 +321,14 @@ def formats():
 @app.get("/api/capabilities")
 def capabilities(request: Request, response: Response):
     csrf = request.cookies.get("bh_csrf") or token()
-    response.set_cookie("bh_csrf", csrf, secure=True, httponly=True, samesite="strict")
+    keep_cookies(response, bh_csrf=csrf)
     current = None
     key = request.cookies.get("bh_job")
     if key and owner(request):
         try:
-            current = snapshot(authorized(request, key))
+            current = snapshot(store.renew(key, owner(request)))
+            keep_cookies(response, **{COOKIE: owner(request), "bh_job": key})
+            store.db.set(slot(csrf), key, ex=TTL)
         except Problem:
             current = None
     return {
@@ -240,7 +337,7 @@ def capabilities(request: Request, response: Response):
         "inputs": formats(),
         "siteKey": os.getenv("TURNSTILE_SITE_KEY") if admission.staging() else None,
         "maxBytes": LIMIT,
-        "expiresIn": TTL,
+        "retentionSeconds": TTL,
         "templates": TEMPLATES,
         "externalAi": False,
         "outputs": ["epub"],
@@ -261,19 +358,21 @@ def upload(
         admission.verify(turnstileToken, request.state.ip)
     else:
         local_admission(request, turnstileToken)
-    session = "bh:active:" + digest(request.cookies["bh_csrf"].encode())
+    session = slot(request.cookies["bh_csrf"])
     with store.lock(session):
         current = store.db.get(session)
         if current:
-            existing = store.load(current.decode())
-            check(
-                not existing
-                or existing["state"] == "expired"
-                or existing["deadline"] <= time.time(),
-                429,
-                "session_busy",
-                "Delete your current job first.",
-            )
+            with store.lock(current.decode()):
+                existing = store.load(current.decode())
+                if existing and existing["state"] != "expired":
+                    check(
+                        existing["owner"] != digest(owner(request).encode()),
+                        429,
+                        "session_busy",
+                        "Delete your current job first.",
+                    )
+                    # Without its cookie nobody can open or delete the old book.
+                    store.interrupt(existing, "expired")
         result = save_upload(request, response, file, allowExternalAi)
         store.db.set(session, result["id"], ex=TTL)
         return result
@@ -351,15 +450,7 @@ def save_upload(request, response, file, allowExternalAi):
         except Exception:
             store.purge(folder)
             raise
-    for name, value in [(COOKIE, secret), ("bh_job", key)]:
-        response.set_cookie(
-            name,
-            value,
-            secure=True,
-            httponly=True,
-            samesite="strict",
-            max_age=TTL + 600,
-        )
+    keep_cookies(response, **{COOKIE: secret, "bh_job": key})
     return snapshot(j)
 
 
@@ -374,6 +465,36 @@ def facts(j):
         "Analysis unavailable. Upload a new source.",
     )
     info = json.loads(path.read_bytes())
+    # Stored analyses from the original title/copyright form outlive deploys.
+    # Expose the new choices without modifying the saved baseline.
+    if (
+        TEMPLATE in info["modes"]
+        and "pageOptionsVersion" not in info
+        and set(info.get("pages", [])) <= {"title", "copyright"}
+    ):
+        headings = {
+            row["label"].strip().casefold()
+            for row in info.get("chapters", {}).get(TEMPLATE, [])
+            if row.get("detected")
+        }
+        info.setdefault("pages", []).extend(
+            book_pages.missing_sections(info.get("elementCounts", {}), headings)
+        )
+    if (
+        TEMPLATE in info["modes"]
+        and info.get("pageOptionsVersion", 1) < 4
+        and j.get("modelHash")
+    ):
+        from ..model import Book
+        from ..word_structure import clean_typing, prepare
+
+        name, expected = model(j, {"removeRunning": bool(j.get("trimmedHash"))})
+        raw = (baseline / name).read_bytes()
+        check(digest(raw) == expected)
+        book = Book.model_validate_json(raw)
+        if book.source.format in ("doc", "docx"):
+            book = clean_typing(prepare(book)[0])
+        book_pages.offer(info, book)
     if j.get("repairReview"):
         info["warnings"] = info["warnings"] + j["warnings"]
         info["reviewItems"].append(
@@ -410,26 +531,36 @@ def cover(
         j = authorized(request, key)
         check(j["revision"] == revision and configurable(j))
         check(
-            facts(j)["cover"]
-            and file.size
-            and file.size <= 10_000_000
-            and len(j["covers"]) < 5,
+            facts(j)["cover"] and file.size and file.size <= 10_000_000,
             422,
             "cover",
-            "Cover unavailable or excessive.",
+            "This cover can’t be used. Choose a JPG or PNG up to 10 MB.",
         )
         try:
             with Image.open(file.file, formats=["PNG", "JPEG"]) as image:
-                if image.width * image.height > 12_000_000 or getattr(
+                if image.width * image.height > 60_000_000 or getattr(
                     image, "is_animated", False
                 ):
                     raise ValueError
                 data = BytesIO()
-                clean = image.convert("RGB")
+                photo = image.format == "JPEG"
+                clean = ImageOps.exif_transpose(image).convert("RGB")
                 clean.info.clear()
-                clean.save(data, "PNG")
+                # Print files are larger than any screen or store needs.
+                clean.thumbnail((2560, 2560))
+                if photo:
+                    clean.save(data, "JPEG", quality=92, subsampling=0)
+                else:
+                    clean.save(data, "PNG", optimize=True)
         except (ValueError, OSError, Image.DecompressionBombError) as exc:
-            raise Problem(422, "cover", "Invalid PNG or JPEG cover.") from exc
+            raise Problem(
+                422, "cover", "We can’t read this picture. Choose another JPG or PNG."
+            ) from exc
+        # Older tries make way, except the one the current EPUB was made with.
+        used = (j.get("config") or {}).get("coverId")
+        for old in [k for k in j["covers"] if k != used][: -3 or None]:
+            del j["covers"][old]
+            (store.root / key / old).unlink(missing_ok=True)
         ident = token()
         (store.root / key / ident).write_bytes(data.getvalue())
         j["covers"][ident] = digest(data.getvalue())
@@ -437,10 +568,19 @@ def cover(
         return {"coverId": ident}
 
 
+@app.get("/api/cover/{key}/{ident}")
+def stored_cover(request: Request, key: Id, ident: Id):
+    """The author's own cover, so a reloaded page can show it again."""
+    with store.lock(key):
+        j = authorized(request, key)
+        check(ident in j["covers"], 404, "cover", "Cover unavailable.")
+        data = (store.root / key / ident).read_bytes()
+        kind = "png" if data.startswith(b"\x89PNG") else "jpeg"
+        return Response(data, media_type="image/" + kind)
+
+
 def configurable(j):
-    return j["state"] in ("awaiting_configuration", "ready") or (
-        j["state"] == "failed" and bool(j.get("adjustable"))
-    )
+    return j["state"] in ("awaiting_configuration", "ready") or adjustable(j)
 
 
 def native(j, mode):
@@ -474,7 +614,7 @@ def configuration(j, body):
         )
     offered = {r["id"] for r in info.get("chapters", {}).get(body.mode, [])}
     check(
-        body.chapters.keys() <= offered,
+        body.chapters.keys() | body.chapterNames.keys() <= offered,
         422,
         "chapters",
         "Use the offered chapter choices.",
@@ -486,6 +626,22 @@ def configuration(j, body):
         422,
         "running_matter",
         "This file has no repeated page headers to remove.",
+    )
+    check(
+        len(set(body.pages)) == len(body.pages)
+        and {*body.pages} <= {*info.get("pages", [])}
+        and body.pageText.keys() <= set(body.pages)
+        and set(body.pages) - {"title", "copyright"} <= body.pageText.keys()
+        and (not body.pages or body.mode == TEMPLATE),
+        422,
+        "pages",
+        "Choose a template and enter text for each selected section.",
+    )
+    check(
+        body.fonts is None or body.mode == TEMPLATE,
+        422,
+        "fonts",
+        "Choose a template to use Google Fonts.",
     )
     check(
         body.mode in info["modes"]
@@ -504,7 +660,14 @@ def configuration(j, body):
         "choices",
         "Use the offered settings and resolve all reviews.",
     )
-    return body.model_dump()
+    replace = sorted(set(body.pages) & info.get("existingPages", {}).keys())
+    check(
+        set(replace) <= body.pageText.keys(),
+        422,
+        "pages",
+        "Enter the replacement text.",
+    )
+    return {**body.model_dump(), "replacePages": replace}
 
 
 def submit(request, key, body, action):
@@ -619,12 +782,47 @@ def events(request: Request, key: Id):
     )
 
 
+@app.get("/api/fonts/{file}")
+def font(file: Literal[*google_fonts.FILES]):
+    """One bundled font file, for previews and for samples in Configure."""
+    return Response(
+        google_fonts.read(google_fonts.FILES[file], file),
+        media_type=google_fonts.MIME,
+        headers={
+            "Cache-Control": "public, max-age=86400",
+            # The sandboxed reader has no origin of its own.
+            "Access-Control-Allow-Origin": "*",
+        },
+    )
+
+
+def rendition(path):
+    return Response(
+        path.read_bytes(),
+        media_type="text/html",
+        headers={
+            "Content-Security-Policy": "sandbox; default-src 'none'; img-src data:; font-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
+        },
+    )
+
+
 @app.get("/api/preview/{key}")
 def preview(
-    request: Request, key: Id, revision: int | None = None, source: bool = False
+    request: Request,
+    key: Id,
+    revision: int | None = None,
+    source: bool = False,
+    draft: bool = False,
+    own: bool = False,
 ):
     with store.lock(key):
         j = authorized(request, key)
+        if draft:
+            check(configurable(j) and j["baseline"])
+            name = "draft-own.html" if own else "draft.html"
+            path = store.root / key / j["baseline"] / name
+            check(path.is_file(), 404, "draft", "Preview unavailable.")
+            return rendition(path)
         check(j["state"] == "ready" and (revision is None or revision == j["revision"]))
         if source:
             config = j.get("config") or {}
@@ -658,13 +856,33 @@ def preview(
                     for sec in book.chapters()
                 ],
             }
-        return Response(
-            (store.root / key / j["published"] / "preview.html").read_bytes(),
-            media_type="text/html",
-            headers={
-                "Content-Security-Policy": "sandbox; default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
-            },
-        )
+        return rendition(store.root / key / j["published"] / "preview.html")
+
+
+@app.get("/api/style/{key}")
+def style(
+    request: Request,
+    key: Id,
+    template: Literal[*TEMPLATES],
+    title: Literal[*google_fonts.CATALOG] | None = None,
+    subtitle: Literal[*google_fonts.CATALOG] | None = None,
+    author: Literal[*google_fonts.CATALOG] | None = None,
+    headings: Literal[*google_fonts.CATALOG] | None = None,
+    body: Literal[*google_fonts.BODY] | None = None,
+):
+    """One design with the visitor's fonts, for the preview in Configure."""
+    j = authorized(request, key)
+    # A design depends on the source format only.
+    book = SimpleNamespace(source=SimpleNamespace(format=j["format"]))
+    fonts = {
+        "title": title,
+        "subtitle": subtitle,
+        "author": author,
+        "headings": headings,
+        "body": body,
+    }
+    rules = google_fonts.declare(epub.css(book, template, fonts=fonts))
+    return Response(epub.preview_css(template, rules), media_type="text/css")
 
 
 @app.post("/api/jobs/{key}/ticket")

@@ -1,0 +1,9 @@
+{
+  "id": "fantasy-atlas",
+  "version": 3,
+  "genre": "fantasy",
+  "name": "Atlas",
+  "description": "A compass rose sits below framed capitals like a map title.",
+  "dropCaps": false,
+  "indent": true
+}

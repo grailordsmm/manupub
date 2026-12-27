@@ -1,0 +1,9 @@
+{
+  "id": "horror-nightlight",
+  "version": 3,
+  "genre": "horror",
+  "name": "Nightlight",
+  "description": "An eclipse sits below a stark left-aligned heading.",
+  "dropCaps": true,
+  "indent": true
+}

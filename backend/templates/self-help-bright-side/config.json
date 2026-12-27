@@ -1,0 +1,9 @@
+{
+  "id": "self-help-bright-side",
+  "version": 3,
+  "genre": "self-help",
+  "name": "Bright Side",
+  "description": "A sunrise sits beneath light, simple capitals.",
+  "dropCaps": false,
+  "indent": true
+}

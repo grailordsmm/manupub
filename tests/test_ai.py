@@ -173,7 +173,7 @@ def test_scopes():
             Response.model_validate(
                 {"task": "reading_order", "decisions": rows}
             ).checked(order)
-    for task, label in [("recommend_template", "elegant"), ("map_style", "s4")]:
+    for task, label in [("recommend_template", "fiction-saga"), ("map_style", "s4")]:
         req = Request(
             task=task, samples=[SAMPLE], styles=["s4"] if task == "map_style" else []
         )
@@ -229,7 +229,7 @@ def test_cli(manuscript, tmp_path, monkeypatch, capsys):
             "--language",
             "en",
             "--design",
-            "modern",
+            "fiction-side-a",
             "--ai",
             "local",
             "--apply-headings",
@@ -255,7 +255,7 @@ def test_verse_template(tmp_path):
     doc.save(tmp_path / "poem.docx")
     book = extract(tmp_path / "poem.docx", language="en")
     result, report = analyze(book, Session(Local(), LIMIT), apply=True)
-    assert result is book and report["template"] == "elegant"
+    assert result is book and report["template"] == "fiction-saga"
     assert report["review"] == ["b1", "b2"]
 
 

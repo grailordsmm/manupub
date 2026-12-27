@@ -68,7 +68,7 @@ def limited(rows):
     return result
 
 
-def outline(book):
+def outline(book, review=None):
     """Chapter starts and likely misses when the source structure is kept."""
     if any(s.sections for s in book.sections):
         return []
@@ -81,6 +81,12 @@ def outline(book):
                 continue
             if block.type == "heading" and not i and block.id in labels:
                 rows.append(entry(block.id, labels[block.id], True))
+            elif review and block.id in review:
+                rows.append(
+                    {**entry(block.id, value, False), "reviewReason": review[block.id]}
+                )
+            elif book.source.format == "pdf" and block.wordRole not in OTHERS:
+                continue
             elif (
                 block.type == "heading"
                 or block.type == "paragraph"
@@ -100,6 +106,15 @@ def word_outline(rows, toc):
             continue
         if row["id"] in labels and row["role"] in STARTS:
             result.append(entry(row["id"], labels[row["id"]], True))
+            if row.get("candidate", {}).get("action") == "apply_review":
+                result[-1]["reviewReason"] = row["candidate"]["reason"]
+        elif row.get("candidate", {}).get("action") == "suggest":
+            result.append(
+                {
+                    **entry(row["id"], row["excerpt"], False),
+                    "reviewReason": row["candidate"]["reason"],
+                }
+            )
         elif row["role"] in OTHERS and titled(row["excerpt"]):
             result.append(entry(row["id"], row["excerpt"], False))
     return limited(result)
@@ -132,6 +147,20 @@ def word_overrides(rows, changes):
     return result
 
 
+def rename_chapters(book, names):
+    """Rename contents entries on a copy. The heading in the text stays as written."""
+    if not names:
+        return book
+    book = book.model_copy(deep=True)
+    book._files = dict(book._files)
+    pending = list(book.toc)
+    while pending:
+        node = pending.pop()
+        node.label = names.get(node.target, node.label)
+        pending.extend(node.children)
+    return book
+
+
 def apply_outline(book, changes):
     """Move chapter starts on a copy. Text, order and styling stay as they are."""
     if not changes:
@@ -156,12 +185,27 @@ def apply_outline(book, changes):
             starts = not i
             if choice is True:
                 block.type, block.level = "heading", 1
+                if book.source.format == "pdf":
+                    block.wordRole = "chapter-title"
+                    labels[block.id] = text_of(block)
                 labels.setdefault(block.id, text_of(block))
                 starts = True
             elif choice is False:
                 block.type, block.level = "paragraph", None
+                if book.source.format == "pdf":
+                    block.wordRole = "body-paragraph"
                 labels.pop(block.id, None)
                 starts = not sections
+            if (
+                book.source.format == "pdf"
+                and choice is not None
+                and i + 1 < len(old.blocks)
+            ):
+                following = old.blocks[i + 1]
+                if following.wordRole in ("body-paragraph", "opening-paragraph"):
+                    following.wordRole = (
+                        "opening-paragraph" if choice else "body-paragraph"
+                    )
             if starts:
                 heading = block.type == "heading"
                 role = old.role if not i and choice is None else None

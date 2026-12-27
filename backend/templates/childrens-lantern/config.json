@@ -1,0 +1,9 @@
+{
+  "id": "childrens-lantern",
+  "version": 3,
+  "genre": "childrens",
+  "name": "Lantern",
+  "description": "A lantern sits below small capitals.",
+  "dropCaps": true,
+  "indent": true
+}

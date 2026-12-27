@@ -3,22 +3,8 @@
 import re
 from collections import Counter
 
-SPECIAL = {
-    "half title": "half-title",
-    "half-title": "half-title",
-    "isbn": "isbn",
-    "part number": "part-number",
-    "section heading": "section-title",
-    "subheading": "subheading",
-    "opening paragraph": "opening-paragraph",
-    "dialogue": "dialogue",
-    "block quotation": "quote",
-    "image caption": "caption",
-    "scene break": "scene-break",
-    "toc heading": "contents-title",
-    "footnote text": "footnotes",
-    "endnote text": "endnotes",
-}
+from .word_styles import SPECIAL
+
 NAMED = {
     "acknowledgements": "acknowledgments",
     "about the author": "about-the-author",
@@ -32,6 +18,18 @@ NAMED = {
 }
 CONTENTS = {"contents", "table of contents"}
 ENTRY = re.compile(r"(?:\t|\.{2,}|…+| {2,})\s*(?:\d+|[ivxlcdm]+)$", re.IGNORECASE)
+MONTHS = "january|february|march|april|may|june|july|august|september|october|november|december"
+DAYS = "monday|tuesday|wednesday|thursday|friday|saturday|sunday"
+# A date, time or dated place set under a chapter title, such as Naples, June 1987.
+DATELINE = re.compile(
+    rf"(?:.{{1,40}}[,—–-]\s*)?(?:"
+    rf"(?:{MONTHS})\s+\d{{1,4}}(?:st|nd|rd|th)?(?:,?\s+\d{{4}})?"
+    rf"|\d{{1,2}}(?:st|nd|rd|th)?\s+(?:{MONTHS})(?:,?\s+\d{{4}})?"
+    rf"|(?:{DAYS})(?:\s+(?:morning|afternoon|evening|night))?"
+    rf"|\d{{1,2}}(?::\d{{2}})?\s*[ap]\.?m\.?"
+    rf"|\d{{4}})(?:[,—–-].{{1,40}})?",
+    re.IGNORECASE,
+)
 PRESS = re.compile(
     r"^(?:published by\s+.+|.{1,60}\s+(?:press|publishing|publishers|books))$",
     re.IGNORECASE,
@@ -133,7 +131,17 @@ def opening_roles(
 
 
 def body_roles(
-    blocks, text, styles, visible, roles, starts, labels, english, short, separated
+    blocks,
+    text,
+    styles,
+    visible,
+    roles,
+    starts,
+    labels,
+    english,
+    short,
+    separated,
+    citations,
 ):
     opening = False
     references = {
@@ -151,6 +159,13 @@ def body_roles(
         nxt = visible[pos + 1] if pos + 1 < len(visible) else None
         if i in starts:
             in_endnotes = roles.get(i) == "endnotes"
+        if (
+            roles.get(i) == "subtitle"
+            and prev is not None
+            and (starts.get(prev) == "chapter" or roles.get(prev) == "chapter-title")
+            and not separated(i)
+        ):
+            roles[i] = "chapter-subtitle"
         if starts.get(i) == "part" and re.fullmatch(
             r"part\s+[\w]+", value, re.IGNORECASE
         ):
@@ -184,7 +199,12 @@ def body_roles(
                 "sceneBreak": "scene-break",
                 "note": "endnotes" if "endnotes.xml" in b.sourceRef else "footnotes",
             }.get(b.type, b.type)
-        if b.type == "paragraph" and i not in roles and not b.level:
+        if (
+            b.type == "paragraph"
+            and i not in roles
+            and not b.level
+            and i not in citations
+        ):
             marks = [r.marks for r in b.runs if r.text and r.text.strip()]
             italic = bool(marks) and all("italic" in m for m in marks)
             bold = bool(marks) and all("bold" in m for m in marks)
@@ -238,8 +258,13 @@ def body_roles(
                 and (
                     roles.get(prev) == "chapter-title" or starts.get(prev) == "chapter"
                 )
-                and short(value)
-                and (italic or centered)
+                and (
+                    short(value)
+                    and (italic or centered)
+                    or english
+                    and len(value.split()) <= 8
+                    and DATELINE.fullmatch(value)
+                )
                 and not separated(i)
             ):
                 roles[i] = "chapter-subtitle"
@@ -268,7 +293,7 @@ def body_roles(
                 )
             ):
                 roles[i] = "quote"
-            elif re.match(r'^(?:[“"].+[”"]|—\s*\w)', value):
+            elif not opening and re.match(r'^(?:[“"].+[”"]|—\s*\w)', value):
                 roles[i] = "dialogue"
             if i in roles:
                 starts.pop(i, None)

@@ -1,0 +1,20 @@
+body { font-family: "Gelasio", Georgia, "Times New Roman", Times, serif; }
+.half-title, .book-title, .part-number, .part-title, .chapter-number, .contents-title, h1, .chapter-title { font-family: "Oswald", Arial, Helvetica, sans-serif; }
+h1, .chapter-title { font-size: 1.5em; font-weight: normal; text-transform: uppercase; margin: 2.6em 0 .5em; }
+.chapter-number { font-family: "Montserrat", Verdana, Arial, sans-serif; font-size: .8em; font-weight: bold; letter-spacing: .1em; text-transform: uppercase; margin-bottom: 1.4em; }
+.chapter-subtitle { font-style: italic; margin: 0 0 2.2em; }
+h1 + .opening-paragraph::first-letter, .chapter-title + .opening-paragraph::first-letter, .chapter-subtitle + .opening-paragraph::first-letter, h1 + p.paragraph::first-letter { float: left; font-size: 3.4em; line-height: .85; padding: .06em .08em 0 0; font-family: "Oswald", Arial, Helvetica, sans-serif; }
+h1 + .opening-paragraph::first-line, .chapter-title + .opening-paragraph::first-line, .chapter-subtitle + .opening-paragraph::first-line, h1 + p.paragraph::first-line { font-family: "Montserrat", Verdana, Arial, sans-serif; font-size: .85em; letter-spacing: .06em; text-transform: uppercase; font-weight: bold; }
+.scene-break + .opening-paragraph::first-line, .scene-break + p.paragraph::first-line { font-family: "Montserrat", Verdana, Arial, sans-serif; font-size: .85em; letter-spacing: .06em; text-transform: uppercase; font-weight: bold; }
+h1 + .opening-paragraph, .chapter-title + .opening-paragraph, h1 + p.paragraph { margin-top: 2.2em; }
+/* Title, front and back matter */
+.half-title { font-size: 1.4em; text-transform: uppercase; letter-spacing: .02em; font-weight: 400; }
+.book-title { font-size: 2.6em; line-height: 1.15; text-transform: uppercase; letter-spacing: .02em; font-weight: 400; }
+.subtitle { font-size: 1.1em; font-style: italic; }
+.author-name { font-family: "Montserrat", Verdana, Arial, sans-serif; font-size: 1.15em; letter-spacing: .08em; }
+.publisher { font-family: "Montserrat", Verdana, Arial, sans-serif; font-size: .75em; letter-spacing: .14em; text-transform: uppercase; }
+.dedication { font-family: "Montserrat", Verdana, Arial, sans-serif; font-size: .85em; font-style: normal; letter-spacing: .1em; text-transform: uppercase; }
+.contents-title, p.contents-title { font-size: 1.3em; text-transform: uppercase; letter-spacing: .02em; font-weight: 400; }
+.part-number { font-family: "Montserrat", Verdana, Arial, sans-serif; font-size: .95em; letter-spacing: .16em; text-transform: uppercase; }
+.part-title { font-size: 1.7em; text-transform: uppercase; letter-spacing: .02em; font-weight: 400; }
+h2, h2.section-title, p.section-title { font-family: "Montserrat", Verdana, Arial, sans-serif; }

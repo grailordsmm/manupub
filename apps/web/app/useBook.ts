@@ -6,6 +6,7 @@ import {
   keepsPackage,
   reading,
   request,
+  selectedPages,
   stages,
   upload,
   type Analysis,
@@ -14,6 +15,7 @@ import {
   type Report,
   type Settings,
 } from "./api";
+import type { Question } from "@/components/confirm";
 
 export function useBook() {
   const [caps, setCaps] = useState<Caps | null>(null),
@@ -27,23 +29,58 @@ export function useBook() {
     [report, setReport] = useState<Report | null>(null);
   const [settings, setSettings] = useState<Settings | null>(null),
     [cover, setCover] = useState<File | null>(null),
-    [expired, setExpired] = useState(false),
+    [gone, setGone] = useState(false),
     [offline, setOffline] = useState(false);
   const [language, setLanguage] = useState(""),
     [adjusting, setAdjusting] = useState(false);
   const [proof, setProof] = useState("");
   const [challenge, setChallenge] = useState(0);
+  const [question, setQuestion] = useState<Question | null>(null);
+  const [notice, setNotice] = useState("");
+  // The picture the server already has, so it is sent only once.
+  const stored = useRef<File | null>(null);
+  const sending = useRef<AbortController | null>(null);
   const generation = useRef(0);
-  const active = job && stages[job.state];
+  const native = !!(info && settings && keepsPackage(info, settings));
+  const stageName = (state: string) =>
+    native && state === "generating" ? "Preparing the File" : stages[state];
+  const active = job && stageName(job.state);
+  const [reportError, setReportError] = useState(false);
+  const [customFonts, setCustomFonts] = useState<Settings["fonts"]>(null);
+  const [coverError, setCoverError] = useState("");
+  /* Resolves once the visitor answers. A closed dialog counts as no. */
+  function ask(q: Omit<Question, "answer">) {
+    if (q.offerDownload) {
+      setError("");
+      setNotice("");
+    }
+    return new Promise<boolean>((resolve) =>
+      setQuestion({
+        ...q,
+        answer: (yes) => {
+          if (q.offerDownload) {
+            setError("");
+            setNotice("");
+          }
+          setQuestion(null);
+          resolve(yes);
+        },
+      }),
+    );
+  }
   function receive(j: Job) {
     setJob((old) =>
       old && (old.id !== j.id || old.sequence >= j.sequence) ? old : j,
     );
   }
-  function clear(timeout = false) {
+  function clear(missing = false) {
     generation.current++;
+    question?.answer(false);
     setJob(null);
     setInfo(null);
+    setCustomFonts(null);
+    setCoverError("");
+    setReportError(false);
     setSettings(null);
     setReport(null);
     setCover(null);
@@ -51,7 +88,7 @@ export function useBook() {
     go(1);
     setProgress(null);
     setError("");
-    setExpired(timeout);
+    setGone(missing);
     setOffline(false);
     setBusy(false);
     setProof("");
@@ -60,26 +97,35 @@ export function useBook() {
   }
   function adopt(a: Analysis) {
     setInfo(a);
+    // A repaired EPUB was converted without metadata, which a template needs.
+    // Details left empty come back as null, while fields hold text.
+    const found = a.lastConfig?.metadata || a.metadata;
     const metadata = {
-      title: a.metadata.title || "",
-      author: a.metadata.author || "",
-      language: a.metadata.language || "en",
-      publisher: a.metadata.publisher || "",
-      isbn: a.metadata.isbn || "",
+      title: found.title || "",
+      author: found.author || "",
+      language: found.language || "en",
+      publisher: found.publisher || "",
+      isbn: found.isbn || "",
     };
     setSettings((prev) => {
       if (prev) return prev;
-      // A repaired EPUB was converted without metadata, which a template needs.
-      if (a.lastConfig)
-        return { ...a.lastConfig, metadata: a.lastConfig.metadata || metadata };
+      if (a.lastConfig) return { ...a.lastConfig, metadata };
       return {
-        mode: a.recommendedMode,
-        template: a.template || null,
+        // Templates come first, unless the pages themselves are the design.
+        mode:
+          a.recommendedMode !== "preserve_layout" &&
+          a.modes.includes("apply_template")
+            ? "apply_template"
+            : a.recommendedMode,
+        template: a.template || "fiction-hearth",
         metadata,
         toc: a.toc,
         coverId: null,
         removeRunning: !!a.runningMatter,
         chapters: {},
+        chapterNames: {},
+        pages: [],
+        fonts: null,
       };
     });
   }
@@ -89,7 +135,9 @@ export function useBook() {
       return;
     }
     setError(
-      e instanceof Error ? e.message : "Something went wrong. Try again.",
+      e instanceof Failure
+        ? e.message
+        : "We couldn’t complete this request. Check your connection and try again.",
     );
   }
   async function perform(fn: () => Promise<void>) {
@@ -115,14 +163,6 @@ export function useBook() {
   useEffect(() => {
     void perform(restore);
   }, []);
-  useEffect(() => {
-    if (!job) return;
-    const timer = setTimeout(
-      () => clear(true),
-      Math.max(0, Date.parse(job.expiresAt) - Date.now()),
-    );
-    return () => clearTimeout(timer);
-  }, [job?.expiresAt]);
   useEffect(() => {
     if (!job || !active) return;
     let closed = false,
@@ -168,7 +208,7 @@ export function useBook() {
     let gone = false;
     async function sync() {
       if (j.state === "uploaded") {
-        go(2);
+        go(1);
         const updated = await request<Job>(
           "analyze",
           { id: j.id, revision: j.revision, language: language || null },
@@ -177,20 +217,28 @@ export function useBook() {
         );
         if (!gone) receive(updated);
       } else if (stages[j.state]) {
-        go(reading.includes(j.state) ? 2 : 5);
+        go(reading.includes(j.state) ? 1 : 4);
       } else if (["cancelled", "failed"].includes(j.state)) {
-        go(j.error && reading.includes(j.error.stage) ? 2 : 5);
+        const unread = j.error
+          ? reading.includes(j.error.stage)
+          : !info && j.revision === 0;
+        go(unread ? 1 : 4);
       } else if (j.state === "awaiting_configuration" || j.state === "ready") {
         const a = await request<Analysis>("analysis/" + j.id);
         if (gone) return;
         adopt(a);
         if (j.state === "ready") {
-          go(6);
-          const result = await artifact(j, "report");
-          const qa = JSON.parse(await result.text());
-          if (!gone) setReport(qa);
+          go(5);
+          setReportError(false);
+          try {
+            const result = await artifact(j, "report");
+            const qa = JSON.parse(await result.text());
+            if (!gone) setReport(qa);
+          } catch {
+            if (!gone) setReportError(true);
+          }
         } else
-          go(a.reviewItems.some((i) => i.issueId === "epub_review") ? 4 : 2);
+          go(a.reviewItems.some((i) => i.issueId === "epub_review") ? 3 : 2);
       }
     }
     sync().catch((e) => {
@@ -202,24 +250,32 @@ export function useBook() {
   }, [job?.id, job?.sequence]);
   function select(files: FileList) {
     if (busy || !(caps?.browserToken || caps?.siteKey)) return;
-    setExpired(false);
+    setGone(false);
     setError("");
     const f = files[0],
       ext = f?.name.toLowerCase().split(".").pop() || "";
-    if (files.length !== 1 || !f.size)
-      return setError("Select one nonempty manuscript.");
+    if (!f) return;
+    if (files.length > 1) return setError("Choose one file at a time.");
     if (!caps.inputs.includes(ext))
       return setError(
-        "Unsupported file. Choose a supported manuscript format.",
+        `Choose a supported file type. We accept ${new Intl.ListFormat("en", { type: "disjunction" }).format(caps.inputs.map((i) => i.toUpperCase()))}.`,
+      );
+    if (!f.size)
+      return setError(
+        "This file is empty. Save a new copy with your text or pictures, then select it.",
       );
     if (f.size > caps.maxBytes)
       return setError(
-        "This file exceeds the " + caps.maxBytes / 1e6 + " MB limit.",
+        `This file is over ${caps.maxBytes / 1e6} MB. Compress large pictures or choose a smaller file.`,
       );
+    setNotice("");
     setFile(f);
+    // Only a PDF or a verification leaves something to decide first.
+    if (ext !== "pdf" && !caps.siteKey) start(f);
   }
-  function start() {
-    if (!caps || !file) return;
+  function start(chosen = file) {
+    if (!caps || !chosen) return;
+    const stop = (sending.current = new AbortController());
     void perform(async () => {
       setProgress(0);
       try {
@@ -227,12 +283,13 @@ export function useBook() {
         receive(
           live.currentJob ||
             (await upload(
-              file,
+              chosen,
               {
                 ...live,
                 browserToken: live.siteKey ? proof : live.browserToken,
               },
               setProgress,
+              stop.signal,
             )),
         );
       } finally {
@@ -251,15 +308,27 @@ export function useBook() {
   function convert() {
     if (!settings || !job || !info) return;
     void perform(async () => {
-      let coverId = settings.coverId;
-      if (cover) {
+      const editable =
+        !keepsPackage(info, settings) && settings.mode !== "preserve_layout";
+      let coverId = editable ? settings.coverId : null;
+      if (editable && cover && !(cover === stored.current && coverId)) {
         const form = new FormData();
         form.append("file", cover);
         form.append("revision", String(job.revision));
-        coverId = (await request<{ coverId: string }>("cover/" + job.id, form))
-          .coverId;
+        try {
+          coverId = (
+            await request<{ coverId: string }>("cover/" + job.id, form)
+          ).coverId;
+        } catch (e) {
+          if (e instanceof Failure && e.status === 422) {
+            setCoverError(e.message);
+            document.querySelector<HTMLInputElement>(".cover input")?.focus();
+            return;
+          }
+          throw e;
+        }
+        stored.current = cover;
         change({ coverId });
-        setCover(null);
       }
       const meta = keepsPackage(info, settings) ? null : settings.metadata;
       const cfg = {
@@ -274,23 +343,49 @@ export function useBook() {
               isbn: meta.isbn || null,
             }
           : null,
+        fonts:
+          settings.mode === "apply_template" ? settings.fonts || null : null,
         outputs: ["epub"],
+        decisions: info.reviewItems
+          .filter((i) => i.issueId === "epub_review")
+          .map((i) => ({ issueId: i.issueId, optionId: "recheck" })),
         toc: settings.toc,
         coverId,
+        ...selectedPages(settings, info),
         removeRunning:
           !!info.runningMatter &&
           settings.mode !== "preserve_layout" &&
           (settings.removeRunning ?? true),
         chapters: Object.fromEntries(
           (info.chapters?.[settings.mode] || [])
-            .filter((r) => r.detected && settings.chapters?.[r.id] === false)
-            .map((r) => [r.id, false]),
+            .filter(
+              (r) =>
+                (r.detected || r.reviewReason) &&
+                (settings.chapters?.[r.id] ?? r.detected) !== r.detected,
+            )
+            .map((r) => [r.id, !r.detected]),
+        ),
+        chapterNames: Object.fromEntries(
+          (info.chapters?.[settings.mode] || [])
+            .filter((r) => {
+              const name = settings.chapterNames?.[r.id]?.trim();
+              return (
+                (r.detected || r.reviewReason) &&
+                (settings.chapters?.[r.id] ?? r.detected) &&
+                name &&
+                name !== r.label
+              );
+            })
+            .map((r) => [r.id, settings.chapterNames![r.id].trim()]),
         ),
       };
-      const bytes = await crypto.subtle.digest(
-        "SHA-256",
-        new TextEncoder().encode(JSON.stringify(cfg)),
-      );
+      const payload = new TextEncoder().encode(JSON.stringify(cfg));
+      if (payload.length > 65536)
+        throw new Failure(
+          413,
+          "These edits are too large to submit together. Save a copy of your new text, then shorten your added pages or chapter names.",
+        );
+      const bytes = await crypto.subtle.digest("SHA-256", payload);
       const key = Array.from(new Uint8Array(bytes), (b) =>
         b.toString(16).padStart(2, "0"),
       ).join("");
@@ -300,15 +395,14 @@ export function useBook() {
       receive(updated);
     });
   }
+  /* Ends an upload that is still on its way. Nothing was stored yet. */
+  function stopUpload() {
+    sending.current?.abort();
+    clear();
+    setNotice("Upload canceled. Choose a file when you’re ready.");
+  }
   function control(action: "cancel" | "retry") {
-    if (
-      !job ||
-      (action === "cancel" &&
-        !confirm(
-          "Cancel the current operation? You can retry before the session expires.",
-        ))
-    )
-      return;
+    if (!job) return;
     void perform(async () =>
       receive(
         await request<Job>(
@@ -325,32 +419,37 @@ export function useBook() {
     void perform(async () => {
       adopt(await request<Analysis>("analysis/" + job.id));
       setAdjusting(true);
-      go(3);
+      go(2);
     });
   }
-  function reset() {
-    if (
-      active &&
-      !confirm("Stop processing and permanently delete this session?")
-    )
-      return;
+  function reset(done = "") {
     void perform(async () => {
       if (job) await request("session/" + job.id, undefined, "DELETE");
       clear();
+      setNotice(done);
     });
   }
   function download() {
     if (!job) return;
     void perform(async () => {
-      const blob = await artifact(job, "epub");
+      const blob = await artifact(job, "epub").catch((e) => {
+        throw e instanceof Failure
+          ? e
+          : new Failure(
+              503,
+              "We couldn’t start the download. Choose Download EPUB to try again.",
+            );
+      });
       const link = document.createElement("a");
       link.href = URL.createObjectURL(blob);
-      const kept = !settings || !info || keepsPackage(info, settings);
       link.download = fileName(
-        (kept ? null : settings.metadata?.title) || info?.metadata.title,
+        info?.lastConfig?.metadata?.title || info?.metadata.title,
       );
       link.click();
       setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+      setNotice(
+        `Download requested for ${link.download}. Check your browser’s downloads.`,
+      );
     });
   }
   return {
@@ -365,21 +464,36 @@ export function useBook() {
     file,
     job,
     step,
-    go,
+    go: (next: number) => {
+      setNotice("");
+      go(next);
+    },
     info,
     settings,
     report,
     busy,
     progress,
     active,
-    expired,
+    gone,
     offline,
     error,
     setError,
+    question,
+    ask,
+    notice,
+    setNotice,
+    stopUpload,
+    native,
+    stageName,
+    reportError,
+    customFonts,
+    setCustomFonts,
+    coverError,
+    setCoverError,
     retryConnection: () => perform(restore),
     dismiss: () => {
       setError("");
-      setExpired(false);
+      setGone(false);
     },
     select,
     start,

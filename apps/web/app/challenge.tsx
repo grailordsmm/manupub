@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 type Widget = {
   render: (node: HTMLElement, options: Record<string, unknown>) => string;
@@ -17,6 +17,9 @@ export function Challenge({
   siteKey: string;
   onToken: (value: string) => void;
 }) {
+  const [hint, setHint] = useState(
+    "Complete verification to upload your file.",
+  );
   const node = useRef<HTMLDivElement>(null);
   useEffect(() => {
     let id: string | undefined;
@@ -28,9 +31,18 @@ export function Challenge({
         sitekey: siteKey,
         action: "upload",
         size: "flexible",
-        callback: onToken,
-        "expired-callback": reset,
-        "error-callback": reset,
+        callback: (token: string) => {
+          setHint("");
+          onToken(token);
+        },
+        "expired-callback": () => {
+          reset();
+          setHint("Verification expired. Complete it again to upload.");
+        },
+        "error-callback": () => {
+          reset();
+          setHint("Verification failed. Complete it again to upload.");
+        },
       });
     };
     if (window.turnstile) render();
@@ -39,9 +51,9 @@ export function Challenge({
         "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
       script.onload = render;
       script.onerror = () => {
-        if (node.current)
-          node.current.textContent =
-            "Verification unavailable. Reload to try again.";
+        setHint(
+          "We couldn’t load verification. Reload the page, then select your file again.",
+        );
       };
       document.head.append(script);
     }
@@ -52,5 +64,10 @@ export function Challenge({
       reset();
     };
   }, [siteKey, onToken]);
-  return <div ref={node} aria-live="polite" />;
+  return (
+    <>
+      <p role="status">{hint}</p>
+      <div ref={node} />
+    </>
+  );
 }

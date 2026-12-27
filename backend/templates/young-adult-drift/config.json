@@ -1,0 +1,9 @@
+{
+  "id": "young-adult-drift",
+  "version": 3,
+  "genre": "young-adult",
+  "name": "Drift",
+  "description": "A paper plane sits beneath rounded, left-aligned headings.",
+  "dropCaps": false,
+  "indent": true
+}

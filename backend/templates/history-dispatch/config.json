@@ -1,0 +1,9 @@
+{
+  "id": "history-dispatch",
+  "version": 3,
+  "genre": "history",
+  "name": "Dispatch",
+  "description": "A star sits below heavy capitals. Places and dates appear in bold when present.",
+  "dropCaps": true,
+  "indent": true
+}

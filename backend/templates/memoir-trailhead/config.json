@@ -1,0 +1,9 @@
+{
+  "id": "memoir-trailhead",
+  "version": 3,
+  "genre": "memoir",
+  "name": "Trailhead",
+  "description": "A trail marker sits below sturdy capitals.",
+  "dropCaps": false,
+  "indent": true
+}

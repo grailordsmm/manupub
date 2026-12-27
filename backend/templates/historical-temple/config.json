@@ -1,0 +1,9 @@
+{
+  "id": "historical-temple",
+  "version": 3,
+  "genre": "historical",
+  "name": "Temple",
+  "description": "A laurel sprig pairs with letters that look carved in stone.",
+  "dropCaps": false,
+  "indent": true
+}

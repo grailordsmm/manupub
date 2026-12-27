@@ -1,0 +1,9 @@
+{
+  "id": "memoir-front-porch",
+  "version": 3,
+  "genre": "memoir",
+  "name": "Front Porch",
+  "description": "A window motif echoes the frame around the book title.",
+  "dropCaps": false,
+  "indent": true
+}

@@ -1,0 +1,9 @@
+{
+  "id": "self-help-keystone",
+  "version": 3,
+  "genre": "self-help",
+  "name": "Keystone",
+  "description": "A keystone sits below a simple heading.",
+  "dropCaps": false,
+  "indent": true
+}

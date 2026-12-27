@@ -20,12 +20,12 @@ Run the sample generator once. Use a new output filename for each run. The outpu
 
 ```powershell
 python examples/manuscript.py
-python -m backend out/sample.docx out/book.epub --language en --design classic
+python -m backend out/sample.docx out/book.epub --language en --design fiction-hearth
 python -m backend tests/fixtures/styled.doc out/legacy.epub --language en --design preserve --title Harbour --author Lee
 python -m backend out/book.epub out/checked.epub
 ```
 
-Word accepts classic, modern, elegant or preserve. Supply --title and --author when missing. Optional --publisher, --isbn and --cover add metadata or a local PNG, JPEG or GIF cover. The recommendation is advisory. Use --no-repair to disable safe fixes. Existing EPUBs keep their version and design unless you pass --design classic, modern or elegant, which builds a restyled EPUB 3. Never overwrite the source.
+Word accepts preserve or any [genre design](specs/FORMATTING-ENGINE.md#genre-designs-version-2), such as fiction-hearth or fantasy-atlas. Supply --title and --author when missing. Optional --publisher, --isbn and --cover add metadata or a local PNG, JPEG or GIF cover. The recommendation is advisory. Use --no-repair to disable safe fixes. Existing EPUBs keep their version and design unless you pass --design with a genre design, which builds a restyled EPUB 3. Never overwrite the source.
 
 The command prints a JSON report on standard output. Check inferred headings, substitutions and validation messages. An unresolved validation error returns a nonzero status and no output EPUB. Use only trusted local files until the public worker sandbox is implemented. No office software or printer integration is used.
 
@@ -42,7 +42,7 @@ $env:HF_HUB_OFFLINE = "1"
 
 Inspect `analysis.layoutReview` for column pages. A disagreement can reflect omitted margins or a different reading order. Review warnings against the source. Model output never replaces extracted text.
 
-Choose a layout explicitly. Reflowable output uses a Word design and lets readers resize text. Fixed layout preserves each page as an image, losing text search, selection and interactive links. Pages of a reflowable PDF that cannot be read reliably are kept as pictures with a warning. Both require a language. Supply `--title` and `--author` if the PDF lacks usable metadata.
+Choose a layout explicitly. Reflowable output lets readers resize text. Any number of complex pages can stay as pictures alongside flowing text within the image budget. Fixed layout keeps every page as a picture and includes native page text for search where available. It loses interactive links and adjustable text size. Both require a language. Supply `--title` and `--author` if the PDF lacks usable metadata.
 
 Install the English OCR data for scanned or mixed reflow. The installer verifies the download and conversion runs locally. These examples use the QA sample generator.
 
@@ -50,12 +50,16 @@ Install the English OCR data for scanned or mixed reflow. The installer verifies
 python -m pip install -r requirements-qa.txt
 python tools/install_ocr.py
 python -m examples.pdf_samples
-python -m backend out/pdf/novel.pdf out/novel.epub --layout reflowable --language en --design classic --remove-running-matter
+python -m backend out/pdf/novel.pdf out/novel.epub --layout reflowable --language en --design fiction-hearth --remove-running-matter
 python -m backend out/pdf/mixed.pdf out/mixed.epub --layout reflowable --language en --design preserve
 python -m backend out/pdf/illustrated.pdf out/illustrated.epub --layout fixed --language en
 ```
 
 Review the reported reading order and OCR against the original. In the CLI, repeated headers and footers stay unless you request removal. The web app offers to leave them out when they clearly repeat. See [PDF limits and results](specs/QUALIFICATION.md#phase-8--pdf).
+
+For both plain and typeset manuscripts, BookHiiv reconstructs flowing text directly from the PDF. It checks visible headings against usable tags, bookmarks and printed contents. Chapter suggestions are optional. Renaming changes the contents label and leaves the printed heading intact. The converter keeps distinct repeated passages, uncertain hyphens and unclear paragraph boundaries. See [PDF reconstruction](specs/CONVERSION-PIPELINES.md#pdf-page-text).
+
+If reconstructed text, emphasis, web links or pictures fail comparison, BookHiiv rebuilds from the original extracted lines and checks again. With automatic repair enabled, an unverifiable reflow can still produce a checked fixed-layout EPUB from the original PDF. Look for `layout` and `recovery` in the report. This fallback retains book metadata but cannot include a replacement cover, chapter edits, added pages or a new design. Use `--no-repair` to prevent an automatic change of layout in the CLI.
 
 ## Local web app
 
@@ -68,7 +72,7 @@ npm.cmd --prefix apps/web run check
 python -m examples.local_web
 ```
 
-Open [BookHiiv](http://localhost:8012) in Chromium. Use the exact localhost address so the browser accepts the session cookies. The launcher starts its own temporary Redis instance, API, standard and heavy workers and cleanup process. Stop the stack with Ctrl+C or run `New-Item -ItemType File -Force out/stop-local-web` from the repository root. Stopping discards temporary sessions. Rebuild after frontend edits.
+Open [BookHiiv](http://localhost:8012) in Chromium. Use the exact localhost address so the browser accepts the session cookies. The launcher starts its own Redis instance, API, standard and heavy workers and cleanup process. Stop the stack with Ctrl+C or run `New-Item -ItemType File -Force out/stop-local-web` from the repository root. Uploads stay in out/local-web across restarts until you start over in the browser. Delete that folder while the stack is stopped to clear everything. Rebuild after frontend edits.
 
 Use trusted files only. Keep this development server on loopback. The 50 MB upload limit applies to DOC, DOCX, PDF and EPUB. Each conversion produces a checked EPUB. Its QA report is available through the API.
 
@@ -86,7 +90,7 @@ python -m examples.qualify_jobs
 
 Both commands start disposable loopback Redis instances. Qualification starts the API over HTTPS with a temporary certificate, runs the standard worker and cleanup service, and writes out/jobs-qualification/report.json. It exits after verifying deletion. The tests also exercise the heavy queue. See [results and limits](specs/QUALIFICATION.md#phase-11--backend-orchestration).
 
-For a persistent local development session use trusted files only. Set BOOKHIIV_REDIS to a dedicated private Redis URL with persistence disabled and BOOKHIIV_STORAGE to an absolute private directory reserved for these jobs. Use identical values and the same checkout for every process. Set BOOKHIIV_ORIGIN to the exact HTTPS origin, default https://localhost:8000. Set BOOKHIIV_LOCAL_TOKEN to a fresh random secret in the API process and supply it in the development upload form. Keep it out of client bundles. Start the following in separate terminals using your local TLS key and certificate paths.
+For a persistent local development session use trusted files only. Set BOOKHIIV_REDIS to a dedicated private Redis URL with append-only persistence enabled and BOOKHIIV_STORAGE to an absolute private directory reserved for these jobs. Use identical values and the same checkout for every process. Set BOOKHIIV_ORIGIN to the exact HTTPS origin, default https://localhost:8000. Set BOOKHIIV_LOCAL_TOKEN to a fresh random secret in the API process and supply it in the development upload form. Keep it out of client bundles. Start the following in separate terminals using your local TLS key and certificate paths.
 
 ```powershell
 python -m backend.workers.runner standard
@@ -115,9 +119,13 @@ Install POI and set EPUBCHECK_JAR before running the full integration suite. The
 
 Supported DOC files are converted to temporary DOCX files automatically. This runs locally without Word or a printer. Tables, images, lists and links are kept. DOC files with footnotes or endnotes need a DOCX copy saved in your editor.
 
-Analyze shows a short summary and a recommendation. Preserve formatting keeps source styles and explicit page boundaries while letting text flow across screens. Classic, Modern and Elegant apply [42 categories of book elements](specs/FORMATTING-ENGINE.md#fixed-word-presets-version-3). Both paths keep a chapter number and its adjacent heading together with a single contents entry. A standalone empty Contents page can receive linked chapter entries.
+After the upload, BookHiiv analyzes the file and opens Format with a template selected when the book supports one. Picture books, comics and illustrated cookbooks in PDF start with Keep the Page Layout instead, as explained in [flowing text or fixed pages](specs/CONVERSION-PIPELINES.md#flowing-text-or-fixed-pages). Keep My Formatting keeps source styles and explicit page boundaries while letting text flow across screens. Every genre design covers [43 categories of book elements](specs/FORMATTING-ENGINE.md#genre-designs-version-2). Both paths keep a chapter number and its adjacent heading together with a single contents entry. A standalone empty Contents page can receive linked chapter entries.
 
-Check the suggested title, author and language, and optionally add a cover. BookHiiv handles structure checks and safe repairs automatically. Use Preview to check the reading order before downloading. Printed page numbers may change, and Word headers and footers are excluded.
+Check the suggested title, author and language. Optionally add a cover, a title page or a copyright page. A live preview shows each change. BookHiiv handles structure checks and safe repairs automatically. Use Preview to check the reading order before downloading. Printed page numbers may change, and Word headers and footers are excluded.
+
+## Word chapter review
+
+BookHiiv compares repeated heading styles with nearby prose and checks the manuscript against its original contents. For Word templates, review flagged chapter starts in Configure. Tick an unchecked suggestion to include it, or clear a detected chapter to remove that boundary. Renaming changes the navigation label and keeps the text as written. These checks run locally. See the [Word benchmark](specs/WORD-BENCHMARK.md) for measured results, limitations and commands.
 
 ## Optional Word analysis
 
@@ -125,8 +133,8 @@ AI is off by default. The built-in English classifier works offline and requires
 
 ```powershell
 python -m examples.ai_proof
-python -m backend out/ai-proof/evaluation.docx out/advice.epub --language en --design classic --ai local
-python -m backend out/ai-proof/evaluation.docx out/chapters.epub --language en --design classic --ai local --apply-headings
+python -m backend out/ai-proof/evaluation.docx out/advice.epub --language en --design fiction-hearth --ai local
+python -m backend out/ai-proof/evaluation.docx out/chapters.epub --language en --design fiction-hearth --ai local --apply-headings
 ```
 
 The first command reports AI suggestions only. The second permits additional AI-assisted chapter splits. Automatic preset rules run independently of AI. Check analysis.applied and analysis.review in the JSON report. The original file stays intact. See [AI settings and privacy](specs/AI-ENGINE.md) for external processing and budget requirements.
@@ -161,7 +169,7 @@ The first sandbox startup can take several minutes on a new runtime. The runner 
 Use authorized local files and fresh output names. Keep reference editions separate from conversion inputs. The read-only comparison reports counts and normalized matches by spine position. It checks readable XHTML only and never decrypts resources. Inspect typography, spacing, images and every reported mismatch separately. See [the audit](specs/OUTPUT-AUDIT.md).
 
 ```powershell
-python -m backend out/input.pdf out/reflow.epub --layout reflowable --design classic --language en --title "Book title" --author "Author" --remove-running-matter
+python -m backend out/input.pdf out/reflow.epub --layout reflowable --design fiction-hearth --language en --title "Book title" --author "Author" --remove-running-matter
 python -m backend out/input.pdf out/pages.epub --layout fixed --fixed-dpi 108 --language en --title "Book title" --author "Author"
 python -m examples.audit_outputs out/reference.epub out/reflow.epub
 ```

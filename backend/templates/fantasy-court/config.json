@@ -1,0 +1,9 @@
+{
+  "id": "fantasy-court",
+  "version": 3,
+  "genre": "fantasy",
+  "name": "Court",
+  "description": "An engraved crown pairs with a tall, delicate opening letter.",
+  "dropCaps": true,
+  "indent": true
+}

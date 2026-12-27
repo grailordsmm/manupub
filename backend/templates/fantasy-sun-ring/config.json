@@ -1,0 +1,9 @@
+{
+  "id": "fantasy-sun-ring",
+  "version": 3,
+  "genre": "fantasy",
+  "name": "Sun Ring",
+  "description": "A sun emblem sits below the title. Standalone chapter numbers appear in a ring.",
+  "dropCaps": true,
+  "indent": true
+}

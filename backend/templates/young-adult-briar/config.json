@@ -1,0 +1,9 @@
+{
+  "id": "young-adult-briar",
+  "version": 3,
+  "genre": "young-adult",
+  "name": "Briar",
+  "description": "A blossom between thorns pairs with a tall opening letter.",
+  "dropCaps": true,
+  "indent": true
+}

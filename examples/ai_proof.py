@@ -93,7 +93,7 @@ def main():
 
             with TemporaryDirectory() as temp:
                 path = Path(temp) / "assisted.epub"
-                report["validation"] = convert(result, "classic", path)
+                report["validation"] = convert(result, "fiction-hearth", path)
                 (out / "assisted.epub").write_bytes(path.read_bytes())
         print(name, report["baseline"], report["assisted"])
     (out / "results.json").write_text(json.dumps(reports, indent=2), encoding="utf-8")

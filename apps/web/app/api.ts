@@ -3,7 +3,6 @@ export type Job = {
   revision: number;
   sequence: number;
   state: string;
-  expiresAt: string;
   artifacts: { kind: string; sizeBytes: number }[];
   warnings: WarningItem[];
   error?: { message: string; stage: string; retryable: boolean };
@@ -13,7 +12,7 @@ type WarningItem = { code: string; message: string; sourceRef?: string };
 export type Caps = {
   inputs: string[];
   maxBytes: number;
-  expiresIn: number;
+  retentionSeconds: number;
   csrfToken: string;
   browserToken?: string | null;
   siteKey?: string | null;
@@ -26,6 +25,33 @@ export type Meta = {
   publisher: string;
   isbn: string;
 };
+export const markTags = {
+  bold: "strong",
+  italic: "em",
+  underline: "u",
+  strike: "s",
+};
+export type PageMark = keyof typeof markTags;
+export type PageLine = {
+  kind: "paragraph" | "bullet" | "ordered" | "quote" | "rule";
+  align: "left" | "center" | "right" | null;
+  runs: { text: string; marks: PageMark[]; href?: string | null }[];
+};
+export type PageBody = string | PageLine[];
+export function pageLines(body: PageBody): PageLine[] {
+  return typeof body === "string"
+    ? body.split(/\r\n|[\r\n\u0085\u2028\u2029]/).map((text) => ({
+        kind: "paragraph",
+        align: null,
+        runs: text ? [{ text, marks: [] }] : [],
+      }))
+    : body;
+}
+export function hasText(body: PageBody) {
+  return typeof body === "string"
+    ? !!body.trim()
+    : body.some((line) => line.runs.some((run) => run.text.trim()));
+}
 export type Settings = {
   mode: string;
   template: string | null;
@@ -34,9 +60,39 @@ export type Settings = {
   coverId: string | null;
   removeRunning?: boolean;
   chapters?: Record<string, boolean>;
+  chapterNames?: Record<string, string>;
+  /* Pages a template adds because the file has none. */
+  pages?: string[];
+  pageText?: Record<string, PageBody>;
+  /* Null keeps the template's own fonts. */
+  fonts?: Fonts | null;
 };
-export type Chapter = { id: string; label: string; detected: boolean };
+export type Fonts = Partial<
+  Record<"title" | "subtitle" | "author" | "headings" | "body", string | null>
+>;
+export type Layout = {
+  kind: "text" | "pictures" | "cookbook" | "designed";
+  fixed: boolean;
+  pages: number;
+  picturePages: number;
+};
+export type Chapter = {
+  id: string;
+  label: string;
+  detected: boolean;
+  reviewReason?: string;
+};
 export type Analysis = {
+  existingPages?: Record<
+    string,
+    {
+      section: number;
+      start: number;
+      count: number;
+      text: string;
+      rich?: PageBody;
+    }
+  >;
   format: string;
   counts: Record<string, number>;
   toc: string;
@@ -45,10 +101,15 @@ export type Analysis = {
   chapters?: Record<string, Chapter[]>;
   modelVersion?: number;
   cover: boolean;
+  /* The file already shows a cover, which a new one replaces. */
+  hasCover?: boolean;
+  /* The usual pages this file lacks. */
+  pages?: string[];
   metadata: Partial<Meta>;
   modes: string[];
   recommendedMode: string;
   reason: string;
+  layout?: Layout | null;
   templates: string[];
   template?: string;
   reviewItems: { issueId: string; options: string[]; message: string }[];
@@ -56,13 +117,53 @@ export type Analysis = {
   lastConfig: Settings | null;
 };
 export type Report = {
+  layout?: "fixed" | "reflowable";
   epubcheck: string;
   checks: { messages: { severity: string; message?: string; ID?: string }[] }[];
   repairs: string[];
   sections?: number;
   assets?: number;
   pages?: number;
+  hasCover?: boolean;
 };
+function problem(code: string, path: string, status: number) {
+  const messages: Record<string, string> = {
+    csrf: "We couldn’t verify this session. Copy any unsaved text, then reload the page.",
+    conflict:
+      "This book has changed. Copy any unsaved edits, then reload to open the latest version.",
+    checkpoint:
+      "We can’t use the stored copy. Upload your original file again.",
+    challenge: "We couldn’t verify the upload. Complete verification again.",
+    rate: "You’ve made several requests. Wait a minute, then try again.",
+    attempts:
+      "This book has reached its attempt limit. Save any available EPUB before starting over.",
+    tickets: "Too many downloads are pending. Wait a minute and try again.",
+    capacity: "We’re busy. Try again in a moment.",
+    unavailable: "We couldn’t connect. Try again in a moment.",
+  };
+  if (path.startsWith("session/") && status !== 410)
+    return "We couldn’t confirm deletion. Check your connection and try again.";
+  if (Object.hasOwn(messages, code)) return messages[code];
+  if (status === 429 || status === 503)
+    return "We’re busy. Try again in a moment.";
+  if (path === "capabilities")
+    return "We couldn’t connect. Try again in a moment.";
+  if (path === "upload")
+    return code === "signature"
+      ? "The file contents don’t match its extension. Export a new copy in a supported format."
+      : "We couldn’t upload this file. Check its format and size, then try again.";
+  if (path.startsWith("cover/"))
+    return "We couldn’t open this cover. Choose a still JPG or PNG up to 10 MB and 60 megapixels.";
+  if (path === "convert")
+    return "We couldn’t apply these settings. Review your details and selected pages, then try again.";
+  if (path.endsWith("/ticket"))
+    return "We couldn’t start the download. Choose Download EPUB to try again.";
+  if (path.endsWith("/cancel"))
+    return "We couldn’t stop this task. Check its progress and try again.";
+  if (path.endsWith("/retry"))
+    return "We couldn’t restart this task. Try again in a moment.";
+  return "We couldn’t open this book. Reload the page to try again.";
+}
 export class Failure extends Error {
   constructor(
     public status: number,
@@ -83,7 +184,12 @@ export async function request<T>(
   if (body && !(body instanceof FormData))
     headers["Content-Type"] = "application/json";
   const unavailable = () =>
-    new Failure(503, "Couldn’t connect to BookHiiv. Try again.");
+    new Failure(
+      503,
+      path.startsWith("session/")
+        ? problem("", path, 0)
+        : "We couldn’t connect. Check your connection and try again.",
+    );
   const r = await fetch("/api/" + path, {
     method,
     headers,
@@ -97,11 +203,16 @@ export async function request<T>(
     throw unavailable();
   });
   if (!r.ok)
-    throw new Failure(r.status, result.error?.message || "Please try again.");
+    throw new Failure(r.status, problem(result.error?.code, path, r.status));
   if (path === "capabilities") csrf = result.csrfToken;
   return result;
 }
-export function upload(file: File, caps: Caps, progress: (n: number) => void) {
+export function upload(
+  file: File,
+  caps: Caps,
+  progress: (n: number) => void,
+  signal: AbortSignal,
+) {
   const form = new FormData();
   form.append("file", file);
   form.append("turnstileToken", caps.browserToken || "");
@@ -120,11 +231,19 @@ export function upload(file: File, caps: Caps, progress: (n: number) => void) {
         : reject(
             new Failure(
               xhr.status,
-              xhr.response?.error?.message || "Upload failed. Try again.",
+              problem(xhr.response?.error?.code, "upload", xhr.status),
             ),
           );
     xhr.onerror = () =>
-      reject(new Error("Upload interrupted. Check your connection and retry."));
+      reject(
+        new Error(
+          "The upload stopped. Check your connection and choose Retry Upload.",
+        ),
+      );
+    signal.addEventListener("abort", () => {
+      xhr.abort();
+      reject(signal.reason);
+    });
     xhr.send(form);
   });
 }
@@ -139,7 +258,7 @@ export async function artifact(job: Job, kind: string) {
   if (!r.ok)
     throw new Failure(
       r.status,
-      "This download is unavailable. Refresh the session.",
+      "We couldn’t start the download. Choose Download EPUB to try again.",
     );
   return r.blob();
 }
@@ -149,9 +268,9 @@ export function bytes(n: number) {
     : Math.max(1, Math.ceil(n / 1000)) + " KB";
 }
 export const labels: Record<string, string> = {
-  apply_template: "Apply a template",
-  preserve_formatting: "Preserve formatting",
-  preserve_layout: "Preserve layout",
+  apply_template: "Apply a Template",
+  preserve_formatting: "Keep My Formatting",
+  preserve_layout: "Keep the Page Layout",
 };
 // An EPUB that keeps its own package has no book settings to change.
 export function keepsPackage(info: Analysis, settings: Settings) {
@@ -159,15 +278,43 @@ export function keepsPackage(info: Analysis, settings: Settings) {
 }
 export const reading = ["validating", "extracting", "analyzing"];
 export const stages: Record<string, string> = {
-  validating: "Checking the file",
-  extracting: "Reading the manuscript",
-  analyzing: "Analyzing the structure",
-  formatting: "Applying your settings",
+  validating: "Checking the File",
+  extracting: "Reading Text and Images",
+  analyzing: "Checking the Book’s Structure",
+  formatting: "Applying Your Choices",
   generating: "Building the EPUB",
-  validating_epub: "Running EPUBCheck",
-  repairing: "Repairing the EPUB",
-  quality_checking: "Checking the finished book",
+  validating_epub: "Checking the EPUB",
+  repairing: "Fixing EPUB Errors",
+  quality_checking: "Verifying the Contents",
 };
+// A repair happens only when the test finds something, so it is not announced.
+export const converting = [
+  "formatting",
+  "generating",
+  "validating_epub",
+  "quality_checking",
+];
+export function plural(n: number, one: string, many = one + "s") {
+  return `${n.toLocaleString("en")} ${n === 1 ? one : many}`;
+}
+export function validIsbn(value: string) {
+  const s = value.replace(/^\s*(urn:)?isbn[:\s]*/i, "").replace(/[\s-]/g, "");
+  if (/^\d{9}[\dX]$/i.test(s))
+    return (
+      Array.from(s).reduce(
+        (sum, c, i) => sum + (10 - i) * (/x/i.test(c) ? 10 : Number(c)),
+        0,
+      ) %
+        11 ===
+      0
+    );
+  return (
+    /^97[89]\d{10}$/.test(s) &&
+    Array.from(s).reduce((sum, c, i) => sum + Number(c) * (i % 2 ? 3 : 1), 0) %
+      10 ===
+      0
+  );
+}
 const names = new Intl.DisplayNames(["en"], { type: "language" });
 export function languageName(code: string) {
   try {
@@ -185,14 +332,86 @@ export const languages = (
   .sort((a, b) => a[1].localeCompare(b[1]));
 // These describe normal steps, not something an author needs to act on.
 const routine = ["inferred_heading", "normalized", "blank_page"];
+export function material(code: string) {
+  return (
+    code.startsWith("changed_") ||
+    [
+      "image_link",
+      "link_removed",
+      "extra_details",
+      "page_list",
+      "contents_page",
+      "image_review",
+      "image_pages",
+      "links_removed",
+      "rules_omitted",
+      "ocr_review",
+      "columns",
+      "layout_review",
+    ].includes(code)
+  );
+}
 export function notices(items: WarningItem[], hidden: string[] = []) {
   return Array.from(
     new Set(
       items
         .filter((v) => ![...routine, ...hidden].includes(v.code))
-        .map((v) => v.message),
+        .map((v) => {
+          const page = /^page(\d+)$/.exec(v.sourceRef || "")?.[1];
+          const msg = v.message.replace(
+            /^(?:To keep all your content, )?BookHiiv /,
+            "We ",
+          );
+          if (v.code === "layout_review" || v.code === "columns")
+            return page
+              ? "Check the reading order of the columns on PDF page " +
+                  page +
+                  "."
+              : "Check the reading order of pages with columns.";
+          if (v.code === "ocr_review" && page)
+            return (
+              "We read text from a scan. Check names, numbers and accents against PDF page " +
+              page +
+              "."
+            );
+          return msg;
+        }),
     ),
   );
+}
+export const pageLabels: Record<string, string> = {
+  title: "Title Page",
+  copyright: "Copyright",
+  dedication: "Dedication",
+  preface: "Preface",
+  acknowledgments: "Acknowledgements",
+  "about-the-author": "About the Author",
+};
+
+export function pageValue(s: Settings, key: string, a: Analysis) {
+  const value =
+    s.pageText?.[key] ??
+    a.existingPages?.[key]?.rich ??
+    a.existingPages?.[key]?.text;
+  if (value !== undefined) return value;
+  if (key !== "copyright") return "";
+  const author = s.metadata?.author.trim();
+  const notice = `© ${new Date().getUTCFullYear()}${author ? " " + author : ""}`;
+  return /^en\b/i.test(s.metadata?.language || "")
+    ? notice + ". All rights reserved."
+    : notice;
+}
+
+/* Keep disabled drafts in the form only. */
+export function selectedPages(s: Settings, a: Analysis) {
+  const pages =
+    s.mode === "apply_template"
+      ? (s.pages || []).filter((id) => a.pages?.includes(id))
+      : [];
+  const pageText: Record<string, PageBody> = Object.fromEntries(
+    pages.filter((id) => id !== "title").map((id) => [id, pageValue(s, id, a)]),
+  );
+  return { pages, pageText };
 }
 export function fileName(title?: string | null) {
   const clean = (title || "")

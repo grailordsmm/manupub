@@ -1,0 +1,9 @@
+{
+  "id": "sci-fi-dossier",
+  "version": 3,
+  "genre": "science-fiction",
+  "name": "Dossier",
+  "description": "Narrow headings and a data strip give each chapter the look of a case file.",
+  "dropCaps": true,
+  "indent": true
+}

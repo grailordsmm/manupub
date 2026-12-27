@@ -1,0 +1,17 @@
+body { font-family: "Crimson Text", "Times New Roman", Times, serif; }
+.half-title, .book-title, .part-number, .part-title, .chapter-number, .contents-title, h1, .chapter-title { font-family: "Playfair Display", Georgia, serif; }
+h1, .chapter-title { font-size: 1.35em; font-weight: bold; letter-spacing: .055em; margin: 3em 0 .5em; font-variant: small-caps; }
+.chapter-number { font-size: .95em; letter-spacing: .14em; text-transform: uppercase; }
+.chapter-subtitle { font-size: .9em; letter-spacing: .1em; text-transform: uppercase; margin: 0 0 2em; }
+h1 + .opening-paragraph, .chapter-title + .opening-paragraph, h1 + p.paragraph { margin-top: 2em; }
+/* Title, front and back matter */
+.half-title { font-size: 1.4em; text-transform: uppercase; font-weight: 700; }
+.book-title { font-size: 2.4em; line-height: 1.15; text-transform: uppercase; font-weight: 700; }
+.subtitle { font-family: "Jost", Tahoma, Verdana, Arial, sans-serif; font-size: .85em; font-style: normal; letter-spacing: .12em; text-transform: uppercase; }
+.author-name { font-family: "Playfair Display", Georgia, serif; font-size: 1.15em; letter-spacing: .08em; }
+.publisher { font-family: "Jost", Tahoma, Verdana, Arial, sans-serif; font-size: .75em; letter-spacing: .14em; text-transform: uppercase; }
+.dedication { font-style: italic; }
+.contents-title, p.contents-title { font-size: 1.15em; text-transform: uppercase; font-weight: 700; }
+.part-number { font-family: "Jost", Tahoma, Verdana, Arial, sans-serif; font-size: .95em; letter-spacing: .16em; text-transform: uppercase; }
+.part-title { font-size: 1.4em; text-transform: uppercase; font-weight: 700; }
+h2, h2.section-title, p.section-title { font-family: "Playfair Display", Georgia, serif; }

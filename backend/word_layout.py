@@ -81,7 +81,7 @@ def inspect_margins(package, layout, warnings):
             {
                 "code": "print_margins",
                 "sourceRef": "word/document.xml",
-                "message": "Print headers and footers are excluded from reflow. Check that they contain no book content.",
+                "message": "Page headers and footers were left out, because eBooks have no fixed pages.",
             }
         )
 
@@ -150,6 +150,8 @@ def positioned(doc, layout, ancestry, first):
                 layout.breakBefore += 1
         for part, segment in enumerate(segments(obj) if para else [obj]):
             if part:
+                if boundary == "manual":
+                    layout.extraBreaks += 1
                 layout.manualBreaks += 1
                 boundary = "manual"
             empty = False

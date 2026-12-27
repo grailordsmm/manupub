@@ -1,0 +1,374 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Book preview</title><style>body{max-width:42em;margin:auto;padding:1em;overflow-wrap:anywhere}img{max-width:100%}p{white-space:pre-wrap}@font-face {
+  font-family: "Literata";
+  font-style: italic;
+  font-weight: 700;
+  src: url("/api/fonts/literata-bold-italic.ttf");
+}
+
+@font-face {
+  font-family: "Literata";
+  font-style: normal;
+  font-weight: 700;
+  src: url("/api/fonts/literata-bold.ttf");
+}
+
+@font-face {
+  font-family: "Literata";
+  font-style: italic;
+  font-weight: 400;
+  src: url("/api/fonts/literata-italic.ttf");
+}
+
+@font-face {
+  font-family: "Literata";
+  font-style: normal;
+  font-weight: 400;
+  src: url("/api/fonts/literata.ttf");
+}
+
+@font-face {
+  font-family: "Cabin";
+  font-style: italic;
+  font-weight: 700;
+  src: url("/api/fonts/cabin-bold-italic.ttf");
+}
+
+@font-face {
+  font-family: "Cabin";
+  font-style: normal;
+  font-weight: 700;
+  src: url("/api/fonts/cabin-bold.ttf");
+}
+
+@font-face {
+  font-family: "Cabin";
+  font-style: italic;
+  font-weight: 400;
+  src: url("/api/fonts/cabin-italic.ttf");
+}
+
+@font-face {
+  font-family: "Cabin";
+  font-style: normal;
+  font-weight: 400;
+  src: url("/api/fonts/cabin.ttf");
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.2;
+  overflow-wrap: break-word;
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+}
+
+table {
+  border-collapse: collapse;
+}
+
+td,
+th {
+  border: 1px solid;
+  padding: .3em;
+}
+
+li p,
+td p {
+  text-indent: 0;
+}
+
+li p[class],
+td p[class],
+th p[class] {
+  margin-left: 0;
+  margin-right: 0;
+  text-indent: 0;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+.book-title,
+.chapter-title,
+.chapter-number {
+  break-after: avoid;
+  page-break-after: avoid;
+  line-height: 1.2;
+  overflow-wrap: break-word;
+}
+
+h4,
+h5,
+h6 {
+  font-size: 1em;
+  margin: 1em 0 .4em;
+}
+
+h2,
+h3,
+h4,
+h5,
+h6 {
+  text-align: left;
+}
+
+li p,
+td p,
+th p {
+  margin: 0;
+  text-align: left;
+}
+
+p {
+  font-size: 1em;
+  orphans: 2;
+  widows: 2;
+  margin: 0;
+  text-indent: 1.3em;
+}
+
+h1 + p,
+.scene-break + p {
+  text-indent: 0;
+}
+
+h1 + p {
+  margin-top: 2em;
+}
+
+.book-title,
+.subtitle,
+.author-name,
+.dedication,
+.chapter-number,
+.chapter-subtitle {
+  text-align: center;
+  text-indent: 0;
+}
+
+.copyright {
+  font-size: .75em;
+  line-height: 1.45;
+  margin: 0 10% .9em;
+  text-align: center;
+  text-indent: 0;
+  overflow-wrap: anywhere;
+}
+
+.dedication + .dedication {
+  margin-top: 0;
+}
+
+.copyright:first-child {
+  margin-top: 5em;
+}
+
+.chapter-number + .chapter-title {
+  break-before: avoid;
+  page-break-before: avoid;
+  margin-top: 0;
+}
+
+h1::after,
+.chapter-title::after,
+.book-title::after {
+  content: "";
+  display: block;
+  width: 7.5rem;
+  max-width: 90%;
+  height: 1.5rem;
+  margin: .65rem auto 0;
+  background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxODAiIGhlaWdodD0iMzYiIHZpZXdCb3g9Ii05MCAtMTggMTgwIDM2IiBmaWxsPSJub25lIiBzdHJva2U9IiM2NDY0NjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLXdpZHRoPSIxLjQ1Ij4KICA8cGF0aCBkPSJNMjQgMEg3OSIgc3Ryb2tlLXdpZHRoPSIxLjMiIGZpbGw9Im5vbmUiLz4KICA8ZyB0cmFuc2Zvcm09InNjYWxlKC0xIDEpIj4KICAgIDxwYXRoIGQ9Ik0yNCAwSDc5IiBzdHJva2Utd2lkdGg9IjEuMyIgZmlsbD0ibm9uZSIvPgogIDwvZz4KICA8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg3IDQpIHJvdGF0ZSgwKSBzY2FsZSgwLjkpIj4KICAgIDxwYXRoIGQ9Ik0wIDBRLTMgLTExIC0xNSAtMTBRLTEyIC0xIDAgMFoiIHN0cm9rZS13aWR0aD0iMC44IiBmaWxsPSIjNjQ2NDY0Ii8+CiAgPC9nPgo8L3N2Zz4K");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+}
+
+.book-title::after {
+  margin-top: 1rem;
+}
+
+@media (max-width: 24em) {
+  body .book-title {
+    font-size: 1.65em;
+    letter-spacing: .04em;
+    margin-left: 0;
+    margin-right: 0;
+  }
+
+  body .chapter-title {
+    letter-spacing: .04em;
+    margin-left: 0;
+    margin-right: 0;
+  }
+}
+
+h3 {
+  font-size: 1.1em;
+  font-weight: bold;
+  margin: 1.4em 0 .5em;
+  text-align: left;
+  text-indent: 0;
+  break-after: avoid;
+}
+
+.opening-paragraph {
+  margin: 0;
+  text-align: justify;
+  text-indent: 0;
+}
+
+.body-paragraph,
+.dialogue {
+  margin: 0;
+  text-align: justify;
+  text-indent: 1.3em;
+}
+
+body {
+  margin: 5%;
+  font-size: 1em;
+  line-height: 1.5;
+  text-align: justify;
+  font-family: "Literata", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+}
+
+.book-title,
+.chapter-number,
+h1,
+.chapter-title {
+  font-family: "Cabin", "Trebuchet MS", Tahoma, Arial, sans-serif;
+}
+
+h1,
+.chapter-title {
+  font-weight: normal;
+  line-height: 1.2;
+  text-align: center;
+  font-size: 1.15em;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  margin: 3em 0 .5em;
+}
+
+.chapter-number {
+  margin: 3.5em 0 .5em;
+  font-size: 1.3em;
+  margin-bottom: 1em;
+}
+
+h1 + .opening-paragraph::first-letter,
+.chapter-title + .opening-paragraph::first-letter,
+.chapter-subtitle + .opening-paragraph::first-letter {
+  float: left;
+  font-size: 2.8em;
+  line-height: 0.8;
+  padding: .06em .08em 0 0;
+}
+
+h1 + .opening-paragraph,
+.chapter-title + .opening-paragraph {
+  margin-top: 2.99em;
+}
+
+.chapter-subtitle {
+  break-after: avoid;
+  font-size: .9em;
+  font-style: italic;
+  margin: 0 0 2.39em;
+}
+
+h1::after,
+.chapter-title::after {
+  width: 6rem;
+  height: 1.2rem;
+}
+
+.book-title {
+  margin: 2.2em 0 .5em;
+  font-size: 2em;
+  line-height: 1.15;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  font-weight: 400;
+}
+
+.subtitle {
+  margin: 0 0 1.6em;
+  font-family: "Cabin", "Trebuchet MS", Tahoma, Arial, sans-serif;
+  font-size: 1.1em;
+  font-style: normal;
+}
+
+.author-name {
+  margin: 2.4em 0 .6em;
+  font-family: "Cabin", "Trebuchet MS", Tahoma, Arial, sans-serif;
+  font-size: 1.15em;
+  letter-spacing: .08em;
+}
+
+.dedication {
+  line-height: 1.6;
+  margin: 6em 15% 1em;
+  font-style: italic;
+}
+
+h2 {
+  font-size: 1.25em;
+  font-weight: bold;
+  margin: 1.8em 0 .7em;
+  text-align: center;
+  text-indent: 0;
+  font-family: "Cabin", "Trebuchet MS", Tahoma, Arial, sans-serif;
+}
+
+p,
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  white-space: pre-wrap;
+}
+
+p:empty {
+  min-height: 1em;
+}
+
+.scene-break {
+  font-size: 1em;
+  margin: 1.5em auto;
+  text-align: center;
+  text-indent: 0;
+}
+</style><body><section data-spine="A House Near Water">
+    <p class="book-title">A House Near Water</p>
+    <p class="subtitle">A Novel</p>
+    <p class="author-name">Clara Wren</p>
+  </section><section data-spine="Copyright">
+    <p class="copyright">Copyright © 2026 Clara Wren</p>
+    <p class="copyright">All rights reserved.</p>
+    <p class="copyright">This is a work of fiction. Names, places and events are imagined.</p>
+    <p class="copyright">First edition</p>
+  </section><section data-spine="Dedication">
+    <p class="dedication">For Ruth, and for the garden</p>
+  </section><section data-spine="1 — Inheritance">
+    <p class="chapter-number">1</p>
+    <h1 class="chapter-title">Inheritance</h1>
+    <p class="chapter-subtitle">Maine, October 1987</p>
+    <p class="opening-paragraph">Our mother left the house to all three of us, which was her way of making sure we would have to speak.</p>
+    <p class="body-paragraph">My brother came with a tape measure. My sister came with a cake. <em class="">Well</em>, she said to the empty hall, and nobody finished the sentence.</p>
+    <p class="dialogue">“It’s smaller,” said Tom, though he had not yet measured anything.</p>
+    <p class="body-paragraph">The kitchen clock had stopped at ten past four. We each decided, separately, to leave it alone.</p>
+    <p class="scene-break">* * *</p>
+    <p class="opening-paragraph">In the morning the lake was so still that the pines seemed to go down as far as they went up.</p>
+    <p class="body-paragraph">I made coffee for three in our mother’s dented pot and waited to see who would come down first.</p>
+  </section></body></html>

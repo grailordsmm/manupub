@@ -1,0 +1,9 @@
+{
+  "id": "childrens-looking-glass",
+  "version": 3,
+  "genre": "childrens",
+  "name": "Looking Glass",
+  "description": "A mirror pairs with playful chapter numbers and bold titles.",
+  "dropCaps": true,
+  "indent": true
+}

@@ -1,4 +1,5 @@
 import os
+import re
 from pathlib import Path
 from zipfile import ZIP_STORED, ZipFile
 
@@ -16,6 +17,7 @@ from backend.epub import build, compare, convert, recommend
 from backend.model import Book
 from backend.quality import ReviewRequired, qualify
 from backend.word import extract
+from backend.word_structure import prepare
 
 java = pytest.mark.skipif(not os.getenv("EPUBCHECK_JAR"), reason="Requires EPUBCheck")
 
@@ -89,7 +91,7 @@ def rich(folder):
 def test_rich(tmp_path):
     b = rich(tmp_path)
     assert Book.model_validate_json(b.model_dump_json()).model_dump() == b.model_dump()
-    assert recommend(b) == "elegant"
+    assert recommend(b) == "fiction-saga"
     assert [x.label for x in b.toc] == ["First", "Last"]
     assert b.toc[0].children[0].label == "A smaller tide"
     assert [
@@ -110,7 +112,7 @@ def test_rich(tmp_path):
         "Sunset",
         "Low tide",
     ]
-    for mode in ("classic", "modern", "elegant", "preserve"):
+    for mode in ("fiction-hearth", "fiction-side-a", "fiction-saga", "preserve"):
         path = tmp_path / (mode + ".epub")
         build(b, mode, path)
         compare(b, path, mode)
@@ -182,7 +184,7 @@ def test_native(tmp_path, version):
         epub2(source)
     else:
         base = tmp_path / "base.epub"
-        build(rich(tmp_path), "modern", base)
+        build(rich(tmp_path), "fiction-side-a", base)
 
         def corrupt(f):
             f.pop("mimetype")
@@ -245,7 +247,7 @@ def test_missing_image_entry(tmp_path):
     from backend.quality import archive, repair
 
     path = tmp_path / "original.epub"
-    build(rich(tmp_path), "classic", path)
+    build(rich(tmp_path), "fiction-hearth", path)
     data, opf, _ = archive(path)
     xml = ET.fromstring(data[opf])
     entry = xml.find(".//{*}item[@media-type='image/png']")
@@ -269,8 +271,8 @@ def test_archive_boundary(tmp_path):
 def test_asset_roundtrip(tmp_path):
     b = rich(tmp_path)
     restored = Book.restore(b.model_dump_json(), b._files)
-    build(restored, "modern", tmp_path / "roundtrip.epub")
-    compare(b, tmp_path / "roundtrip.epub", "modern")
+    build(restored, "fiction-side-a", tmp_path / "roundtrip.epub")
+    compare(b, tmp_path / "roundtrip.epub", "fiction-side-a")
     with pytest.raises(ValueError, match="resource"):
         Book.restore(b.model_dump_json(), {})
 
@@ -278,9 +280,21 @@ def test_asset_roundtrip(tmp_path):
 def test_template_baselines():
     import json
 
+    from backend.workers.engine import TEMPLATES
+
     folder = Path("backend/templates")
-    for template in ("classic", "modern", "elegant"):
+    dividers = set()
+    for template in TEMPLATES:
         directory = folder / template
+        art = (directory / "divider.svg").read_bytes()
+        svg = ET.fromstring(art)
+        assert svg.tag == "{http://www.w3.org/2000/svg}svg"
+        assert all(
+            ET.QName(el).localname in {"svg", "g", "path", "circle", "ellipse"}
+            for el in svg.iter()
+        )
+        assert art not in dividers
+        dividers.add(art)
         assert (
             json.loads((directory / "config.json").read_text(encoding="utf-8-sig"))[
                 "id"
@@ -289,6 +303,71 @@ def test_template_baselines():
         )
         with Image.open(directory / "preview.png") as image:
             assert image.width == 420
+
+
+def test_template_samples_are_current():
+    import json
+    from base64 import b64encode
+
+    from backend.epub import divider
+    from backend.workers.engine import TEMPLATES
+    from examples.template_samples import CATALOG, FOLDER, catalog, samples
+
+    found = samples()
+    assert set(found) == set(TEMPLATES)
+    assert json.loads(CATALOG.read_text(encoding="utf8")) == catalog()
+    for template, html in found.items():
+        saved = (FOLDER / f"{template}.html").read_text(encoding="utf8")
+        assert saved == html, "Run python -m examples.template_samples"
+        data = b64encode(divider(template)).decode("ascii")
+        assert html.count(f'url("data:image/svg+xml;base64,{data}")') == 1
+
+
+def test_six_designs_for_each_genre():
+    from collections import Counter
+
+    from backend.epub import DESIGNS, GENRES
+
+    counts = Counter(c["genre"] for c in DESIGNS.values())
+    assert counts == dict.fromkeys(GENRES, 6)
+    for c in DESIGNS.values():
+        rules = Path(f"backend/templates/{c['id']}/stylesheet.css").read_text()
+        # Fixed black or white text vanishes in a reader's light or dark theme.
+        assert not re.search(r"#000|#fff|black|white(?!-)", rules)
+        assert not re.search(r"margin[^;]*[: ]-", rules)
+
+
+@pytest.mark.parametrize("heading", ["Chapter One", "1"])
+def test_genre_designs_keep_the_text(heading, tmp_path):
+    """Books without a separate title or date line still build in every design."""
+    from backend.epub import DESIGNS
+
+    d = Document()
+    d.add_heading(heading, 1)
+    for line in ("“Quoted opening,” she said, and went on.", "Then more.", "* * *"):
+        d.add_paragraph(line)
+    d.add_paragraph("A new scene begins here.")
+    d.save(tmp_path / "plain.docx")
+    book = extract(tmp_path / "plain.docx", title="Plain", author="Lee", language="en")
+    book, _ = prepare(book)
+    for design in DESIGNS:
+        path = tmp_path / f"{design}.epub"
+        build(book, design, path)
+        compare(book, path, design)
+        with ZipFile(path) as z:
+            assert (
+                z.read("EPUB/divider.svg")
+                == Path(f"backend/templates/{design}/divider.svg").read_bytes()
+            )
+            assert b'url("divider.svg")' in z.read("EPUB/style.css")
+            package = ET.fromstring(z.read("EPUB/content.opf"))
+            item = package.find(".//{*}item[@href='divider.svg']")
+            assert item is not None and item.get("media-type") == "image/svg+xml"
+    path = tmp_path / "preserve.epub"
+    build(book, "preserve", path)
+    with ZipFile(path) as z:
+        assert "EPUB/divider.svg" not in z.namelist()
+        assert b"divider.svg" not in z.read("EPUB/style.css")
 
 
 def test_bookmark_link(tmp_path):

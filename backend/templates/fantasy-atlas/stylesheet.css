@@ -1,0 +1,21 @@
+body { font-family: "Literata", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; }
+.half-title, .book-title, .part-number, .part-title, .chapter-number, .contents-title, h1, .chapter-title { font-family: "Cinzel", Georgia, "Times New Roman", Times, serif; }
+h1, .chapter-title { font-size: 1.4em; font-variant: small-caps; border: 3px double #888; padding: .65em .25em; margin: 2.5em 5% .5em; }
+.chapter-number { letter-spacing: .1em; margin-bottom: .8em; }
+.chapter-subtitle { font-style: italic; }
+h1 + .opening-paragraph::first-line, .chapter-title + .opening-paragraph::first-line, .chapter-subtitle + .opening-paragraph::first-line, h1 + p.paragraph::first-line { font-variant: small-caps; letter-spacing: .06em; }
+.scene-break + .opening-paragraph::first-line, .scene-break + p.paragraph::first-line { font-variant: small-caps; letter-spacing: .06em; }
+h1 + .opening-paragraph, .chapter-title + .opening-paragraph, h1 + p.paragraph { margin-top: 2.52em; }
+.chapter-subtitle { margin: 0 0 2.02em; }
+/* Title, front and back matter */
+.half-title { font-size: 1.4em; font-variant: small-caps; font-weight: 400; }
+.book-title { font-size: 2em; line-height: 1.15; font-variant: small-caps; font-weight: 400; border: 3px double #888; padding: 1em .6em; margin: 2em 8% .9em; }
+.subtitle { font-size: 1.1em; font-style: normal; font-variant: small-caps; letter-spacing: .06em; }
+.author-name { font-family: "Cinzel", Georgia, "Times New Roman", Times, serif; font-size: 1.15em; letter-spacing: .08em; }
+.publisher { font-size: .75em; letter-spacing: .14em; text-transform: uppercase; }
+.dedication { font-style: italic; }
+.contents-title, p.contents-title { font-size: 1.3em; font-variant: small-caps; font-weight: 400; }
+.toc-entry { font-variant: small-caps; letter-spacing: .04em; }
+.part-number { font-size: .95em; letter-spacing: .16em; text-transform: uppercase; }
+.part-title { font-size: 1.5em; font-variant: small-caps; font-weight: 400; border: 3px double #888; padding: 1em .6em; margin: 3em 8% 1.5em; }
+h2, h2.section-title, p.section-title { font-family: "Cinzel", Georgia, "Times New Roman", Times, serif; }

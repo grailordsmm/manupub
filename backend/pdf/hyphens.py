@@ -37,7 +37,12 @@ class Joiner:
         self.common, self.total = dictionary(self.language)
         self.book = Counter()
         for word in words:
-            word = word.casefold().strip("\"'“”‘’()[]{}.,;:!?…—–")
+            word = (
+                word.casefold()
+                .strip("\"'“”‘’()[]{}.,;:!?…—–")
+                .replace("\u2010", "-")
+                .replace("\u2011", "-")
+            )
             if word and word[-1] not in HYPHENS:
                 self.book[re.sub(r"['’]s$", "", word)] += 1
 
@@ -61,7 +66,7 @@ class Joiner:
         )
 
     def decide(self, left, right):
-        """Return 'join' to drop the hyphen, 'keep' to close up, or None for a space."""
+        """Keep the printed hyphen when neither spelling can be confirmed."""
         if len(left) < 2 or left[-1] not in HYPHENS or not left[-2].isalnum():
             return None
         if left[-1] == "\u00ad":
@@ -83,4 +88,6 @@ class Joiner:
             return "join"
         if re.search(r"\w[-\u2010]\w", left[:-1]):
             return "keep"
-        return "keep" if self.usual(a) and self.usual(b) else "join"
+        if self.usual(a) and self.usual(b):
+            return "keep"
+        return "uncertain"

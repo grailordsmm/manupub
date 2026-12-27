@@ -1,0 +1,9 @@
+{
+  "id": "fiction-orchard",
+  "version": 3,
+  "genre": "fiction",
+  "name": "Orchard",
+  "description": "A leaf rests on a thin line below delicate capitals.",
+  "dropCaps": true,
+  "indent": true
+}

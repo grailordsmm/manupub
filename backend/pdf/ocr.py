@@ -36,6 +36,7 @@ def recognize(image, origin, scale, language):
         )
     x, y = origin
     words = []
+    rows = {}
     with PyTessBaseAPI(path=str(folder), lang=lang, psm=PSM.AUTO) as api:
         api.SetImage(image)
         if not api.Recognize(timeout=30000):
@@ -44,9 +45,16 @@ def recognize(image, origin, scale, language):
             )
         for row in api.GetTSVText(0).splitlines():
             parts = row.split("\t", 11)
-            if len(parts) != 12 or parts[0] != "5" or not parts[-1].strip():
+            if len(parts) != 12:
                 continue
             left, top, w, h = (int(n) / scale for n in parts[6:10])
+            if parts[0] == "4":
+                rows[tuple(parts[2:5])] = top, h
+            if parts[0] != "5" or not parts[-1].strip():
+                continue
+            # Letters with tails sit lower than the rest, so a word box alone
+            # cannot tell which words share a line. The recognized line can.
+            top, h = rows.get(tuple(parts[2:5]), (top, h))
             words.append(
                 Word(
                     parts[-1],

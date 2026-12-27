@@ -1,0 +1,9 @@
+{
+  "id": "history-docket",
+  "version": 3,
+  "genre": "history",
+  "name": "Docket",
+  "description": "A filing tab pairs with a narrow, bold title.",
+  "dropCaps": true,
+  "indent": true
+}

@@ -29,8 +29,8 @@ def benchmark(folder):
     start = time.perf_counter()
     book = extract(folder / "large.docx", language="en")
     dest = folder / "large.epub"
-    build(book, "modern", dest)
-    compare(book, dest, "modern")
+    build(book, "fiction-side-a", dest)
+    compare(book, dest, "fiction-side-a")
     seconds = time.perf_counter() - start
     peak = tracemalloc.get_traced_memory()[1]
     tracemalloc.stop()
@@ -54,7 +54,7 @@ def main():
         browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"))
         page = browser.new_page(viewport={"width": 420, "height": 560})
         page.route("http**", lambda route: route.abort())
-        for mode in ("classic", "modern", "elegant", "preserve"):
+        for mode in ("fiction-hearth", "fiction-side-a", "fiction-saga", "preserve"):
             dest = folder / (mode + ".epub")
             start = time.perf_counter()
             report = convert(book, mode, dest)
@@ -63,7 +63,12 @@ def main():
             assert [item.title for item in parsed.toc] == [n.label for n in book.toc]
             assert len(parsed.spine) == 2
             with ZipFile(dest) as z:
-                for file in ("style.css", "chapter-1.xhtml", "chapter-2.xhtml", "nav.xhtml"):
+                for file in (
+                    "style.css",
+                    "chapter-1.xhtml",
+                    "chapter-2.xhtml",
+                    "nav.xhtml",
+                ):
                     (folder / file).write_bytes(z.read("EPUB/" + file))
             page.goto((folder / "nav.xhtml").as_uri())
             page.locator("a").first.click()

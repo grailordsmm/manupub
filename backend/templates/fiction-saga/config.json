@@ -1,0 +1,9 @@
+{
+  "id": "fiction-saga",
+  "version": 3,
+  "genre": "fiction",
+  "name": "Saga",
+  "description": "A floral ornament sits beneath stately capitals.",
+  "dropCaps": true,
+  "indent": true
+}

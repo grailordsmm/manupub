@@ -6,7 +6,7 @@ Cloudflare fronts Caddy on one Linux host. Caddy serves Next.js at / and routes 
 |---|---|---|
 | apps/web | Single-page steps, form state, SSE client and isolated preview | Sends choices and renders server results. Never parses the original as active content. |
 | backend/api | Session capability checks, admission, typed requests, status, events and file delivery | Validates options against current server capabilities. Returns quickly for background work. |
-| backend/jobs | State machine, revision checks, leases, deadlines and recovery | Sole authority for transitions. Redis holds temporary records and event cursors. RQ transports job identifiers. |
+| backend/jobs | State machine, revision checks, leases, deadlines and recovery | Sole authority for transitions. Redis holds job records and event cursors. RQ transports job identifiers. |
 | backend/workers | Standard Word/EPUB work, separate resource-limited PDF/OCR queue and gated output workers | Workers read only assigned files. External conversion processes run isolated from control services. |
 | backend/engines | Source adapters, analysis, models, formatting, packaging, QA, repair and reports | Each stage consumes a versioned artifact and emits a new artifact or typed failure. |
 | AI service | Budget checks, provider adapter and structured suggestions | Only service permitted to contact an external model. Receives minimal approved samples. |

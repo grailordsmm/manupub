@@ -1,0 +1,9 @@
+{
+  "id": "romance-postcard",
+  "version": 3,
+  "genre": "romance",
+  "name": "Postcard",
+  "description": "A sealed envelope sits below a left-aligned title. Places and dates appear in smaller type when present.",
+  "dropCaps": true,
+  "indent": true
+}

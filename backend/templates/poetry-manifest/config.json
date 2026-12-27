@@ -1,0 +1,9 @@
+{
+  "id": "poetry-manifest",
+  "version": 3,
+  "genre": "poetry",
+  "name": "Manifest",
+  "description": "A ripple separates the uppercase title from left-aligned verse.",
+  "dropCaps": false,
+  "indent": true
+}

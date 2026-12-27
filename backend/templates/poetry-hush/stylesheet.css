@@ -1,0 +1,22 @@
+body { font-family: "EB Garamond", "Times New Roman", Times, serif; }
+.half-title, .book-title, .part-number, .part-title, .chapter-number, .contents-title, h1, .chapter-title { font-family: "EB Garamond", "Times New Roman", Times, serif; }
+h1, .chapter-title { font-size: 1.05em; font-weight: bold; letter-spacing: .03em; text-align: left; margin: 2em 0 .5em; }
+.chapter-number { font-size: 1em; text-align: left; color: #777; }
+.chapter-subtitle { font-size: .95em; font-style: italic; text-align: left; margin: 0 0 1.4em; }
+h1 + .opening-paragraph, .chapter-title + .opening-paragraph, h1 + p.paragraph { margin-top: 1.4em; }
+.verse { margin: 0 0 .5em; line-height: 1.5; overflow-wrap: break-word; }
+.contents-title, p.contents-title { text-align: left; }
+h1::after, .chapter-title::after { margin-left: 0; }
+.contents-title::after { margin-left: 0; }
+h1::after, .chapter-title::after { width: 5.5rem; height: 1.1rem; }
+/* Title, front and back matter */
+.half-title { font-family: "Jost", Tahoma, Verdana, Arial, sans-serif; font-size: 1.4em; text-transform: uppercase; letter-spacing: .12em; font-weight: 400; }
+.book-title { font-family: "Jost", Tahoma, Verdana, Arial, sans-serif; font-size: 1.7em; line-height: 1.15; text-transform: uppercase; letter-spacing: .12em; font-weight: 400; }
+.subtitle { font-size: 1.1em; font-style: italic; }
+.author-name { font-family: "EB Garamond", "Times New Roman", Times, serif; font-size: 1.15em; font-style: italic; }
+.publisher { font-size: .75em; letter-spacing: .14em; text-transform: uppercase; }
+.dedication { font-style: italic; }
+.contents-title, p.contents-title { font-size: 1.05em; text-transform: uppercase; letter-spacing: .12em; font-weight: 400; }
+.part-number { font-size: .95em; letter-spacing: .16em; text-transform: uppercase; }
+.part-title { font-size: 1.3em; text-transform: uppercase; letter-spacing: .12em; font-weight: 400; }
+h2, h2.section-title, p.section-title { font-family: "EB Garamond", "Times New Roman", Times, serif; }

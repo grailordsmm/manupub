@@ -1,0 +1,9 @@
+{
+  "id": "historical-corsair",
+  "version": 3,
+  "genre": "historical",
+  "name": "Corsair",
+  "description": "A mariner’s star sits under engraved capitals.",
+  "dropCaps": true,
+  "indent": true
+}

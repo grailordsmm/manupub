@@ -6,6 +6,7 @@ from collections import Counter
 from ..epub import recommend
 from ..model import Book, Node, Section
 from ..numbers import ENGLISH
+from ..word_styles import WORD_ROLES, reference_only
 from .contracts import Request, Sample
 from .local import Local
 from .session import Session
@@ -32,6 +33,12 @@ def candidates(book):
             if not value or len(value) > 96:
                 continue
             style = book.styles[b.style]
+            if (
+                style.word_name in WORD_ROLES
+                or style.word_name == "list paragraph"
+                or reference_only(book.styles, b.runs)
+            ):
+                continue
             centered = style.alignment == "center"
             bold = all("bold" in r.marks for r in b.runs if r.text)
             large = any(
@@ -101,18 +108,49 @@ def promote(book, targets):
     return restored
 
 
+def styling(book, samples=None):
+    """How much of the structure the author formatted, not what was inferred.
+
+    A line that only reads like a chapter heading is no evidence of formatting.
+    """
+    samples = list(candidates(book)) if samples is None else samples
+    styled = inferred = shown = prose = shaped = 0
+    named = set()
+    for b in (b for s in book.chapters() for b in s.blocks):
+        style = book.styles.get(b.style)
+        if not style:
+            continue
+        if re.fullmatch(r"heading [1-6]", style.word_name):
+            styled += b.type == "heading"
+        elif b.type == "heading":
+            inferred += 1
+            shown += (
+                style.alignment == "center"
+                or any(
+                    (book.styles[r.style].sizePt or 0) >= 15 for r in b.runs if r.style
+                )
+                or all("bold" in r.marks for r in b.runs if (r.text or "").strip())
+            )
+        elif style.word_name in WORD_ROLES or b.type in ("quote", "caption", "verse"):
+            named.add(style.word_name)
+        elif len(text(b)) > 120:
+            prose += 1
+            shaped += bool(style.indentPt) or style.alignment == "justify"
+    if styled:
+        return "partially_formatted" if inferred else "formatted"
+    marked = shown + sum(s.centered or s.bold or s.large for s in samples)
+    return (
+        "partially_formatted"
+        if marked >= 2 or len(named) >= 2 or shaped > prose / 2
+        else "raw"
+    )
+
+
 def analyze(book: Book, session: Session | None = None, *, apply=False):
     samples = list(candidates(book))
     blocks = list(book.blocks())
     structured = any(b.type == "heading" for b in blocks)
-    document = (
-        "partially_formatted"
-        if samples
-        and (structured or any(s.centered or s.bold or s.large for s in samples))
-        else "formatted"
-        if structured
-        else "raw"
-    )
+    document = styling(book, samples)
     report = {
         "document": document,
         "template": recommend(book),
@@ -208,7 +246,7 @@ def analyze(book: Book, session: Session | None = None, *, apply=False):
                     }
                 )
     if chosen["verse"] >= 2 and not session.stopped:
-        report["template"] = "elegant"
+        report["template"] = "fiction-saga"
     report.update(
         status=session.stopped or ("review" if report["review"] else "applied"),
         usage=session.used.model_dump(),

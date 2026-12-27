@@ -1,0 +1,9 @@
+{
+  "id": "fiction-side-a",
+  "version": 3,
+  "genre": "fiction",
+  "name": "Side A",
+  "description": "Two lines separate a left-aligned heading from an italic opening.",
+  "dropCaps": false,
+  "indent": true
+}

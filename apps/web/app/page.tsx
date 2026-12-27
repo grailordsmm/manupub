@@ -1,84 +1,86 @@
 "use client";
 import { useEffect, useRef } from "react";
-import { Check, X } from "lucide-react";
-import { Button } from "../components/ui/button";
-import { Details, Drop, Features, Formats } from "./landing";
+import { Check, Download } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Confirm } from "@/components/confirm";
+import { Notice } from "@/components/notice";
+import { Frame } from "@/components/frame";
+import { Details, Drop, Features, Showcase } from "./landing";
 import { Steps } from "./steps";
 import { useBook } from "./useBook";
-const steps = [
-  "Upload",
-  "Analyze",
-  "Format",
-  "Configure",
-  "Convert",
-  "Download",
-];
-// Stays in view, because the control that caused it may be far down the page.
-const alert =
-  "mx-auto mt-4 flex w-fit max-w-full flex-wrap items-center justify-center gap-2 rounded-lg border border-accent/30 bg-tint px-4 py-2 text-accent-dark";
-function Stepper({ step }: { step: number }) {
+const steps = ["Upload", "Format", "Details", "Convert", "Download"];
+function Stepper({
+  step,
+  open,
+}: {
+  step: number;
+  /* Reopens an earlier step. Missing while there is nothing to reopen. */
+  open?: (step: number) => void;
+}) {
   return (
-    <div className="border-b border-line px-5 py-4 sm:px-6 sm:py-5">
-      <div className="mobile-step sm:hidden" aria-hidden="true">
-        <div className="flex justify-between font-semibold">
-          {steps[step - 1]}
-          <span className="font-normal text-soft">{step} of 6</span>
-        </div>
-        <div className="mt-3 flex gap-1.5">
+    <div>
+      <div className="mobile-step p-4 sm:hidden" aria-hidden="true">
+        <div className="flex gap-1.5">
           {steps.map((label, i) => (
             <span
               key={label}
               className={
-                "h-1.5 flex-1 rounded-full " +
-                (i < step ? "bg-accent" : "bg-line")
+                "h-0.5 flex-1 " + (i < step ? "bg-primary" : "bg-border-hover")
               }
             />
           ))}
         </div>
+        <div className="mt-3 flex justify-between text-sm font-medium">
+          {steps[step - 1]}
+          <span className="font-normal text-muted-foreground tabular-nums">
+            Step {step} of {steps.length}
+          </span>
+        </div>
       </div>
-      <ol className="flex max-sm:sr-only" aria-label="Conversion steps">
+      <ol
+        className="grid grid-cols-5 divide-x divide-border max-sm:sr-only"
+        aria-label="Conversion steps"
+      >
         {steps.map((label, i) => {
           const current = i === step - 1;
           const done = i < step - 1;
+          // The upload is over, and a conversion starts from Configure.
+          const reopen = done && open && (i === 1 || i === 2);
           return (
             <li
               key={label}
               aria-current={current ? "step" : undefined}
               className={
-                "relative flex-1 text-center text-[15px] " +
-                (current ? "font-semibold" : "text-soft")
+                "relative flex h-14 min-w-0 items-center gap-2 px-3 text-sm transition-colors md:gap-3 md:px-4 lg:px-6 " +
+                (current
+                  ? "bg-card font-medium before:absolute before:inset-x-0 before:-bottom-px before:h-0.5 before:bg-primary"
+                  : "text-muted-foreground") +
+                (reopen ? " hover:bg-accent" : "")
               }
             >
-              {i > 0 && (
-                <span
-                  aria-hidden="true"
-                  className={
-                    "absolute top-[17px] right-[calc(50%+26px)] left-[calc(-50%+26px)] h-0.5 rounded-full " +
-                    (i < step ? "bg-accent" : "bg-line")
-                  }
+              <span
+                aria-hidden="true"
+                className="font-normal text-ordinal tabular-nums max-md:hidden"
+              >
+                0{i + 1}
+              </span>
+              {reopen ? (
+                <button
+                  type="button"
+                  className="before:absolute before:inset-0 hover:text-foreground"
+                  onClick={() => open(i + 1)}
+                >
+                  {label}
+                </button>
+              ) : (
+                label
+              )}
+              {done && (
+                <Check
+                  className="ml-auto size-4 shrink-0"
+                  aria-label="Completed"
                 />
               )}
-              <span
-                className={
-                  "mx-auto mb-1.5 grid size-9 place-items-center rounded-full font-semibold " +
-                  (current
-                    ? "bg-accent text-white"
-                    : done
-                      ? "bg-tint text-accent-dark"
-                      : "bg-wash text-soft")
-                }
-              >
-                {done ? (
-                  <Check
-                    className="size-5"
-                    strokeWidth={2.5}
-                    aria-label="Completed"
-                  />
-                ) : (
-                  i + 1
-                )}
-              </span>
-              {label}
             </li>
           );
         })}
@@ -91,8 +93,40 @@ export default function Home() {
   const main = useRef<HTMLElement>(null);
   const started = !!w.file || !!w.job;
   const available = !!(w.caps?.siteKey || w.caps?.browserToken);
+  const missing = !started && w.gone;
+  const inDialog = w.question?.offerDownload;
+  const error =
+    w.error ||
+    (missing
+      ? "We can’t reopen this book in this browser. Select your file to start again."
+      : "");
+  // Cover the whole document, including dialogs rendered outside the main panel.
   useEffect(() => {
-    if (started || w.expired) {
+    const root = document.documentElement;
+    const pointer = () => root.setAttribute("data-pointer", "");
+    const keyboard = () => root.removeAttribute("data-pointer");
+    window.addEventListener("pointerdown", pointer, true);
+    window.addEventListener("keydown", keyboard, true);
+    return () => {
+      window.removeEventListener("pointerdown", pointer, true);
+      window.removeEventListener("keydown", keyboard, true);
+      keyboard();
+    };
+  }, []);
+  // A file that misses the drop area must not replace the page.
+  useEffect(() => {
+    const block = (e: DragEvent) => {
+      if (e.dataTransfer?.types.includes("Files")) e.preventDefault();
+    };
+    window.addEventListener("dragover", block);
+    window.addEventListener("drop", block);
+    return () => {
+      window.removeEventListener("dragover", block);
+      window.removeEventListener("drop", block);
+    };
+  }, []);
+  useEffect(() => {
+    if (started || w.gone) {
       main.current?.querySelector("h1")?.focus({ preventScroll: true });
       window.scrollTo(0, 0);
     } else if (available) {
@@ -103,7 +137,7 @@ export default function Home() {
   }, [
     w.step,
     started,
-    w.expired,
+    w.gone,
     w.info,
     w.job?.state === "cancelled",
     w.job?.state === "failed",
@@ -125,104 +159,111 @@ export default function Home() {
           }}
         />
         {!started ? (
-          <section className="hero pt-10 text-center sm:pt-16">
-            <h1
-              tabIndex={-1}
-              className="text-3xl sm:text-[42px] sm:leading-[1.2]"
-            >
-              Convert to eBook
-            </h1>
-            <p className="mt-2 text-lg text-soft sm:text-xl">
-              Turn a manuscript into an EPUB, or repair and restyle one you
-              have.
-            </p>
-            {(w.expired || w.error) && (
-              <div role="alert" className={alert}>
-                {w.error ||
-                  "Your session expired. Select your file to start again."}
-                {available ? (
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label="Dismiss"
-                    onClick={() => {
-                      w.dismiss();
-                      main.current
-                        ?.querySelector<HTMLButtonElement>(".pick")
-                        ?.focus();
-                    }}
-                  >
-                    <X />
-                  </Button>
-                ) : (
-                  <Button
-                    variant="ghost"
-                    size="small"
-                    disabled={w.busy}
-                    onClick={w.retryConnection}
-                  >
-                    Try again
-                  </Button>
-                )}
+          <Frame>
+            <section className="hero grid divide-y divide-border md:grid-cols-[1fr_21rem] md:divide-x md:divide-y-0 lg:grid-cols-[1fr_24rem]">
+              <div className="min-w-0 px-4 py-8 sm:px-8 sm:py-10 lg:py-14">
+                <h1 tabIndex={-1} className="display-40 lg:display-56">
+                  Turn Your Manuscript Into an eBook
+                </h1>
+                <p className="mt-4 max-w-[34rem] copy-18 text-muted-foreground lg:mt-5">
+                  {!w.caps
+                    ? "Preview your book and download a checked EPUB."
+                    : w.caps.siteKey
+                      ? "Convert a sample DOCX file to EPUB or check a sample EPUB."
+                      : w.caps.inputs.includes("pdf")
+                        ? "Convert a Word file or PDF to EPUB, or check an existing EPUB."
+                        : "Convert a Word file to EPUB or check an existing EPUB."}
+                </p>
+                <Drop
+                  retry={w.retryConnection}
+                  busy={w.busy}
+                  caps={w.caps}
+                  select={w.select}
+                />
               </div>
-            )}
-            {w.caps && <Formats staging={!!w.caps.siteKey} />}
-            <Drop caps={w.caps} select={w.select} />
-          </section>
-        ) : (
-          <div className="pt-4 sm:pt-12">
-            <section className="overflow-hidden rounded-xl border border-line bg-white shadow-panel">
-              <Stepper step={w.step} />
-              <div className="p-5 sm:p-8 lg:px-12 lg:py-10">
-                <div className="sr-only" aria-live="polite">
-                  Step {w.step} of 6. {steps[w.step - 1]}
-                </div>
-                <Steps w={w} />
-              </div>
+              <Showcase />
             </section>
-            {w.job && (
-              <div className="mt-3 flex min-h-11 items-center justify-between px-1 text-sm text-soft">
-                <span>
-                  Files expire{" "}
-                  {new Date(w.job.expiresAt).toLocaleTimeString([], {
-                    hour: "numeric",
-                    minute: "2-digit",
-                  })}
-                </span>
-                {w.step !== 6 && (
-                  <Button
-                    variant="ghost"
-                    size="small"
-                    disabled={w.busy}
-                    onClick={w.reset}
-                  >
-                    Start over
-                  </Button>
-                )}
-              </div>
+            {w.caps && (
+              <>
+                <Features />
+                <Details caps={w.caps} />
+              </>
             )}
-          </div>
-        )}
-        {started && w.error && (
-          <div role="alert" className={alert + " sticky bottom-4 shadow-panel"}>
-            {w.error}{" "}
-            {(!w.caps || w.job) && (
-              <Button
-                variant="ghost"
-                size="small"
-                onClick={() => location.reload()}
-              >
-                Reconnect
-              </Button>
-            )}
-          </div>
-        )}
-        {!started && w.caps && (
+          </Frame>
+        ) : (
           <>
-            <Features />
-            <Details caps={w.caps} />
+            <div className="sr-only" aria-live="polite">
+              Step {w.step} of {steps.length}. {steps[w.step - 1]}
+            </div>
+            <Frame className="sm:mt-8">
+              <Stepper
+                step={w.step}
+                open={
+                  w.info &&
+                  w.settings &&
+                  !w.busy &&
+                  (w.adjusting ||
+                    ["awaiting_configuration", "ready"].includes(
+                      w.job?.state || "",
+                    ))
+                    ? w.go
+                    : undefined
+                }
+              />
+              <Steps w={w} />
+            </Frame>
           </>
         )}
+        <Notice
+          error
+          raised={started && (w.step === 2 || w.step === 3)}
+          text={inDialog ? "" : error}
+          onClose={() => {
+            w.dismiss();
+            if (!started)
+              main.current?.querySelector<HTMLButtonElement>(".pick")?.focus();
+          }}
+        >
+          {w.job && !w.info && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="shrink-0"
+              onClick={() => location.reload()}
+            >
+              Reload Page
+            </Button>
+          )}
+        </Notice>
+        {!error && (
+          <Notice
+            raised={started && (w.step === 2 || w.step === 3)}
+            text={inDialog ? "" : w.notice}
+            onClose={() => w.setNotice("")}
+          />
+        )}
+        <Confirm question={w.question} busy={w.busy}>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="mt-2 justify-self-start"
+            disabled={w.busy}
+            onClick={w.download}
+          >
+            <Download />
+            Download Current EPUB
+          </Button>
+          {error ? (
+            <p role="alert" className="text-sm text-destructive">
+              {error}
+            </p>
+          ) : (
+            <p role="status" className="text-sm wrap-anywhere empty:hidden">
+              {inDialog && w.busy ? "Requesting download…" : w.notice}
+            </p>
+          )}
+        </Confirm>
       </main>
     </div>
   );

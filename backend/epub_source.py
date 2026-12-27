@@ -136,6 +136,7 @@ FRONT = {
     "book-title",
     "half-title",
     "subtitle",
+    "tagline",
     "author-name",
     "publisher",
     "copyright",
@@ -895,7 +896,7 @@ class Reader:
         ):
             self.warn(
                 "extra_details",
-                "If you apply a template, details such as the description, subjects and contributors are left out of the new file.",
+                "Applying a template can leave out details such as the description, subjects or contributors.",
             )
         return Metadata(
             title=next(iter(values("title")), None),

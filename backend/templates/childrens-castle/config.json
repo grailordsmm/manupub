@@ -1,0 +1,9 @@
+{
+  "id": "childrens-castle",
+  "version": 3,
+  "genre": "childrens",
+  "name": "Castle",
+  "description": "A turret sits below bold storybook lettering.",
+  "dropCaps": true,
+  "indent": true
+}

@@ -1,0 +1,20 @@
+body { font-family: "Cormorant Garamond", "Times New Roman", Times, serif; }
+.half-title, .book-title, .part-number, .part-title, .chapter-number, .contents-title, h1, .chapter-title { font-family: "Cormorant Garamond", "Times New Roman", Times, serif; }
+h1, .chapter-title { font-size: 1.15em; font-weight: bold; letter-spacing: .14em; text-transform: uppercase; margin: 3.2em 0 .6em; }
+.chapter-number { font-size: 1em; letter-spacing: .1em; }
+.chapter-subtitle { font-size: .9em; letter-spacing: .08em; text-transform: uppercase; margin: 0 0 2.6em; }
+h1 + .opening-paragraph::first-letter, .chapter-title + .opening-paragraph::first-letter, .chapter-subtitle + .opening-paragraph::first-letter, h1 + p.paragraph::first-letter { float: left; font-size: 3em; line-height: .8; padding: .06em .08em 0 0; }
+h1 + .opening-paragraph, .chapter-title + .opening-paragraph, h1 + p.paragraph { margin-top: 2.6em; }
+.list, .quote { line-height: 1.55; margin-top: 1.1em; margin-bottom: 1.1em; }
+h1::after, .chapter-title::after { width: 6.5rem; height: 1.3rem; }
+/* Title, front and back matter */
+.half-title { font-size: 1.4em; text-transform: uppercase; letter-spacing: .28em; font-weight: 400; }
+.book-title { font-size: 1.95em; line-height: 1.15; text-transform: uppercase; letter-spacing: .14em; font-weight: 400; }
+.subtitle { font-size: .85em; font-style: normal; letter-spacing: .12em; text-transform: uppercase; }
+.author-name { font-family: "Cormorant Garamond", "Times New Roman", Times, serif; font-size: 1em; letter-spacing: .18em; text-transform: uppercase; }
+.publisher { font-size: .75em; letter-spacing: .14em; text-transform: uppercase; }
+.dedication { font-style: italic; }
+.contents-title, p.contents-title { font-size: 1.1em; text-transform: uppercase; letter-spacing: .28em; font-weight: 400; }
+.part-number { font-size: .95em; letter-spacing: .16em; text-transform: uppercase; }
+.part-title { font-size: 1.4em; text-transform: uppercase; letter-spacing: .28em; font-weight: 400; }
+h2, h2.section-title, p.section-title { font-family: "Cormorant Garamond", "Times New Roman", Times, serif; }

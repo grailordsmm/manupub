@@ -1,0 +1,9 @@
+{
+  "id": "sci-fi-airlock",
+  "version": 3,
+  "genre": "science-fiction",
+  "name": "Airlock",
+  "description": "A hatch symbol sits below widely spaced capital letters.",
+  "dropCaps": true,
+  "indent": true
+}

@@ -41,7 +41,7 @@ def test_hyphens_and_page_breaks(tmp_path):
     c.showPage()
     prose(c, ["and stopped there.", "", "“Listen,” she said."])
     c.showPage()
-    prose(c, ["A new paragraph starts here."])
+    prose(c, ["A new paragraph about Harringbourne starts here."])
     c.save()
     book, stats = read(path)
     assert texts(book) == [
@@ -51,7 +51,7 @@ def test_hyphens_and_page_breaks(tmp_path):
             "stopped there."
         ),
         "“Listen,” she said.",
-        "A new paragraph starts here.",
+        "A new paragraph about Harringbourne starts here.",
     ]
     assert (stats["hyphens"], stats["joinedPages"]) == (2, 1)
 
@@ -65,6 +65,21 @@ def test_hyphen_across_pages(tmp_path):
     c.save()
     book, _ = read(path)
     assert texts(book) == ["The old photographs were gone."]
+
+
+def test_proven_word_over_an_indent(tmp_path):
+    path = tmp_path / "indent.pdf"
+    c = canvas(path)
+    prose(c, ["The old photo-"])
+    c.showPage()
+    c.drawString(52, 480, "graphs were gone from the house by the harbour")
+    c.drawString(35, 465, "when we came back.")
+    c.save()
+    book, stats = read(path)
+    assert stats["joinedPages"] == 1
+    assert texts(book)[0].startswith("The old photographs were gone")
+    assert Joiner("en", []).decide("Zorff-", "mixel") == "uncertain"
+    assert Joiner("en", ["photo\u2011graphs"]).decide("photo-", "graphs") == "keep"
 
 
 @pytest.mark.parametrize(
@@ -188,7 +203,7 @@ def test_ruled_table(tmp_path):
     assert not table.rows[1][0].header
     assert texts(book)[0] == "Before the table."
     assert texts(book)[-1] == "After the table."
-    for mode in ("preserve", "classic"):
+    for mode in ("preserve", "fiction-hearth"):
         build(book, mode, tmp_path / f"{mode}.epub")
         compare(book, tmp_path / f"{mode}.epub", mode)
 
@@ -224,7 +239,7 @@ def test_one_complex_page_becomes_a_picture(tmp_path, monkeypatch):
     assert "image_pages" in {w.code for w in book.warnings}
 
 
-def test_mostly_complex_book_is_refused(tmp_path):
+def test_mostly_complex_book_keeps_flowing_text(tmp_path):
     path = tmp_path / "all.pdf"
     c = canvas(path)
     for _ in range(4):
@@ -233,9 +248,11 @@ def test_mostly_complex_book_is_refused(tmp_path):
         c.showPage()
     prose(c, ["One page flows."])
     c.save()
-    with pytest.raises(Refusal) as stop:
-        read(path)
-    assert stop.value.code == "pdf_complex"
+    book, stats = read(path)
+    assert stats["imagePages"] == [1, 2, 3, 4]
+    assert [b.type for b in book.blocks()] == ["image"] * 4 + ["paragraph"]
+    assert texts(book)[-1] == "One page flows."
+    assert len({b.assetId for b in book.blocks() if b.assetId}) == 4
 
 
 def test_drawing_kept_as_picture(tmp_path):

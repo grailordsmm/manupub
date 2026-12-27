@@ -4,6 +4,8 @@ import itertools
 import re
 from collections import Counter
 
+from .word_patterns import estimate
+
 FRONT_HEADS = ["foreword", "preface", "introduction", "prologue", "author-note"]
 BACK_HEADS = [
     "epilogue",
@@ -32,6 +34,7 @@ OPTIONS = [
     "half-title",
     "book-title",
     "subtitle",
+    "tagline",
     "author-name",
     "publisher",
     "copyright",
@@ -66,6 +69,7 @@ def evidence(block, value, role, name, explicit):
         return "high", "Saved Word contents field."
     if (
         role == explicit
+        or (explicit == "subtitle" and role == "chapter-subtitle")
         or (
             name.startswith("heading ")
             and role in ("chapter-title", "section-title", "subheading")
@@ -100,6 +104,8 @@ def evidence(block, value, role, name, explicit):
         return "high", "Explicit chapter or part marker."
     if role == "book-title" or role == "half-title":
         return "medium", "Title-page position and surrounding lines."
+    if role == "tagline":
+        return "medium", "Short line between the subtitle and author."
     if role in (
         "subtitle",
         "author-name",
@@ -118,7 +124,9 @@ def evidence(block, value, role, name, explicit):
     return "medium", "Recognized text pattern or position."
 
 
-def review(blocks, text, roles, names, explicit, starts, labels, overrides, rows):
+def review(
+    blocks, text, roles, names, explicit, starts, labels, overrides, rows, signals
+):
     linked_captions = {b.captionId for b in blocks if b.captionId}
     edits = {}
     visible = []
@@ -146,9 +154,16 @@ def review(blocks, text, roles, names, explicit, starts, labels, overrides, rows
         }
         if rows is not None:
             pos = b.wordPosition
+            signal = signals.get(i, {})
+            if signal.get("action") in ("apply", "apply_review"):
+                row["confidence"] = "high" if signal["action"] == "apply" else "medium"
+                row["reason"] = signal["reason"]
+            score = estimate("roles", role + "/" + row["confidence"])
             rows.append(
                 {
                     **row,
+                    "score": score,
+                    **({"candidate": signal} if signal else {}),
                     "excerpt": " ".join(text[i].split())[:120],
                     "region": pos.region if pos else None,
                 }

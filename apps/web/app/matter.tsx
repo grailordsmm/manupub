@@ -1,0 +1,122 @@
+import { Section } from "@/components/section";
+import { Switch } from "@/components/ui/switch";
+import { PageEditor } from "./page-editor";
+import { hasText, pageLabels, pageValue } from "./api";
+import type { Workspace } from "./useBook";
+
+const row =
+  "flex min-h-14 items-center justify-between gap-4 text-sm font-medium";
+
+export function ExtraPages({ w, tried }: { w: Workspace; tried: boolean }) {
+  const s = w.settings!;
+  const missing = s.mode === "apply_template" ? w.info!.pages || [] : [];
+  const running = w.info!.runningMatter && s.mode !== "preserve_layout";
+  if (!missing.length && !running) return null;
+  const chosen = s.pages || [];
+  return (
+    <Section optional title="Book Pages" className="pages" flush>
+      <>
+        {missing.map((id) => {
+          const active = chosen.includes(id);
+          const value = pageValue(s, id, w.info!);
+          const invalid = tried && !hasText(value);
+          const field = id + "Text";
+          const existing = !!w.info!.existingPages?.[id];
+          const name =
+            id === "copyright"
+              ? "Copyright Page"
+              : id === "about-the-author"
+                ? "Author Bio"
+                : pageLabels[id];
+          const action = (existing ? "Edit " : "Add ") + name;
+          return (
+            <div key={id} className="px-(--pad)">
+              <div className={row}>
+                <span id={id + "Label"}>{action}</span>
+                <Switch
+                  id={id + "Page"}
+                  aria-labelledby={id + "Label"}
+                  aria-describedby={
+                    existing && active ? id + "Hint" : undefined
+                  }
+                  checked={active}
+                  aria-controls={active ? field : undefined}
+                  onCheckedChange={(on) =>
+                    w.change({
+                      pages: on
+                        ? [...chosen, id]
+                        : chosen.filter((p) => p !== id),
+                      ...(on &&
+                        id === "copyright" && {
+                          pageText: { ...s.pageText, copyright: value },
+                        }),
+                    })
+                  }
+                />
+              </div>
+              {existing && active && (
+                <p
+                  className="pb-2 text-sm text-muted-foreground"
+                  id={id + "Hint"}
+                >
+                  Your edits replace this page’s text in the EPUB. Turn this off
+                  to keep the original text.
+                </p>
+              )}
+              {active &&
+                (id === "title" ? (
+                  <p id={field} className="pb-3 text-sm text-muted-foreground">
+                    The title page uses the title, author and publisher from
+                    Book Details.
+                  </p>
+                ) : (
+                  <div className="pt-1 pb-4">
+                    {!existing && id === "copyright" && (
+                      <p className="text-sm mb-2">
+                        Check the year and name before converting. This notice
+                        won’t update if you change the author later.
+                      </p>
+                    )}
+                    <PageEditor
+                      id={field}
+                      label={pageLabels[id]}
+                      invalid={invalid}
+                      value={value}
+                      onChange={(body) =>
+                        w.change({
+                          pageText: { ...s.pageText, [id]: body },
+                        })
+                      }
+                    />
+                    {invalid && (
+                      <p
+                        id={field + "Error"}
+                        className="mt-2 text-sm text-destructive"
+                      >
+                        Enter text or turn off this section.
+                      </p>
+                    )}
+                  </div>
+                ))}
+            </div>
+          );
+        })}
+        {running && (
+          <div className="px-(--pad)">
+            <div className={row}>
+              <span id="removeRunningLabel">
+                Remove Repeated Headers, Footers and Page Numbers
+              </span>
+              <Switch
+                id="removeRunning"
+                aria-labelledby="removeRunningLabel"
+                checked={s.removeRunning ?? true}
+                onCheckedChange={(removeRunning) => w.change({ removeRunning })}
+              />
+            </div>
+          </div>
+        )}
+      </>
+    </Section>
+  );
+}

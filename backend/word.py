@@ -10,6 +10,7 @@ from zipfile import BadZipFile, ZipFile
 
 from docx import Document
 from docx.enum.section import WD_SECTION
+from docx.enum.style import WD_STYLE_TYPE
 from docx.enum.text import WD_BREAK, WD_LINE_SPACING
 from docx.image.exceptions import UnexpectedEndOfFileError, UnrecognizedImageError
 from docx.oxml import OxmlElement, parse_xml
@@ -35,11 +36,49 @@ from .model import (
     WordLayout,
 )
 from .reasons import Refusal
-from .word_chapters import NUMBER, combine_headings
+from .word_chapters import chapter_line, combine_headings
 from .word_layout import cached_contents, inspect_margins, positioned, section_settings
 from .word_simplify import NOTICES, Simplifier, w
+from .word_styles import (
+    HEADING,
+    KINDS,
+    LIST_STYLE,
+    PARAGRAPH_NAMES,
+    PROTECTED,
+    reference_name,
+    reference_only,
+    resolved_name,
+)
 
-CHAPTER = re.compile(NUMBER.pattern + r"(?:\b.*)?", re.IGNORECASE)
+NUMBERED = re.compile(r"(\d{1,3})\s*[.):–—-]\s+(\S.*)")
+
+
+def numbered_titles(lines):
+    """Titles such as "1. The Keeper", when they run through the whole book.
+
+    A list counts up as well, so the numbers must start at 1, never skip, and
+    each have a stretch of prose below. Other chapter headings rule this out.
+    """
+    if any(heading or chapter_line(text) for text, heading in lines if text):
+        return frozenset()
+    found, words = [], []
+    for text, _ in lines:
+        match = NUMBERED.fullmatch(text)
+        if (
+            match
+            and len(text) <= 80
+            and match[2][0].isupper()
+            and text[-1] not in ".,;:"
+        ):
+            if int(match[1]) != len(found) + 1:
+                return frozenset()
+            found.append(text)
+            words.append(0)
+        elif found:
+            words[-1] += len(text.split())
+    if len(found) < 3 or min(words) < 60:
+        return frozenset()
+    return frozenset(found)
 
 
 LIST_FORMATS = {
@@ -130,13 +169,16 @@ def first(objects, key):
 
 
 def paragraph_style(p):
-    formats = [p.paragraph_format, *(s.paragraph_format for s in ancestry(p.style))]
+    chain = list(ancestry(p.style))
+    formats = [p.paragraph_format, *(s.paragraph_format for s in chain)]
+    name = (chain[0].name or "") if chain else ""
+    resolved = resolved_name(p, chain)
 
     def pt(key):
         v = first(formats, key)
         return v.pt if v is not None else None
 
-    for node in [p._p, *(s.element for s in ancestry(p.style))]:
+    for node in [p._p, *(s.element for s in chain)]:
         for jc in node.xpath("./w:pPr/w:jc"):
             value = jc.get(qn("w:val"))
             if value in ("start", "end"):
@@ -144,7 +186,7 @@ def paragraph_style(p):
                 jc.set(qn("w:val"), "right" if (value == "end") != rtl else "left")
     align = first(formats, "alignment")
     line = first(formats, "line_spacing")
-    fonts = [s.font for s in ancestry(p.style)]
+    fonts = [s.font for s in chain]
     size = first(fonts, "size")
     rule = first(formats, "line_spacing_rule")
     ratio = line if isinstance(line, float) else None
@@ -157,7 +199,8 @@ def paragraph_style(p):
     return Style(
         fontFamily=first(fonts, "name"),
         sizePt=size.pt if size else None,
-        sourceName=p.style.name,
+        sourceName=name,
+        wordStyle=resolved if resolved != name.strip().casefold() else None,
         alignment=align.name.lower() if align is not None else None,
         indentPt=pt("first_line_indent"),
         leftIndentPt=pt("left_indent"),
@@ -294,7 +337,17 @@ def normalize(path, directory):
         props.get_or_add_numId().val = key
 
     def fill(p, node):
-        p.style = styles.get(node.get("style", "").lower(), "Normal")
+        name = node.get("style", "").strip().casefold()
+        if (
+            name in PARAGRAPH_NAMES
+            and name not in styles
+            and name not in {s.name.casefold() for s in doc.styles}
+        ):
+            styles[name] = doc.styles.add_style(name, WD_STYLE_TYPE.PARAGRAPH).name
+        p.style = styles.get(name, "Normal")
+        outline = int(node.get("outline", "9"))
+        if 0 <= outline < 9 or (outline == 9 and HEADING.fullmatch(name)):
+            element("outlineLvl", p._p.get_or_add_pPr(), val=outline)
         fmt = p.paragraph_format
         fmt.page_break_before = node.get("pageBefore") == "true"
         for key, name in (
@@ -353,6 +406,11 @@ def normalize(path, directory):
         ):
             if child.get(key):
                 setattr(run.font, key, True)
+            elif key in ("bold", "italic", "underline", "small_caps") and getattr(
+                p.style.font, key
+            ):
+                # POI already resolved the style, including any direct cancellation.
+                setattr(run.font, key, False)
         if child.get("font"):
             run.font.name = child.get("font")
         if int(child.get("size")) > 0:
@@ -525,6 +583,21 @@ def extract(
 
     Simplifier(doc.part, "word/document.xml", changed).run(doc.element.body)
     saved_toc = cached_contents(doc)
+    style_cache = {}
+
+    def style_for(p):
+        ppr = p._p.pPr
+        signature = ET.tostring(ppr) if ppr is not None else None
+        if signature not in style_cache:
+            style_cache[signature] = paragraph_style(p)
+        return style_cache[signature]
+
+    counted = numbered_titles(
+        [
+            (p.text.strip(), bool(HEADING.fullmatch(style_for(p).word_name)))
+            for p in doc.paragraphs
+        ]
+    )
     check_children(doc.element.body, "p sectPr tbl")
     meta = Metadata(
         title=title or doc.core_properties.title or None,
@@ -539,7 +612,7 @@ def extract(
             {
                 "code": "saved_toc",
                 "sourceRef": "word/document.xml",
-                "message": "Review the saved contents page. Printed page numbers can change in reflow.",
+                "message": "Your contents page was kept as text. Its page numbers may no longer match, because eBooks have no fixed pages.",
             }
         )
     assets, files = [], {}
@@ -616,20 +689,16 @@ def extract(
         meta.coverAssetId = asset(Path(cover).read_bytes(), "cover", meta.title)
     index = 0
     pending = []
-    style_cache, mark_cache = {}, {}
+    mark_cache = {}
 
-    def paragraph(p, role=None, refbase="word/document.xml"):
+    def paragraph(p, role=None, refbase="word/document.xml", *, listed=False):
         nonlocal index
         index += 1
         ident = f"b{index}"
         ref = f"{refbase}#p{index}"
         style = f"s{index}"
-        ppr = p._p.pPr
-        signature = ET.tostring(ppr) if ppr is not None else None
-        if signature not in style_cache:
-            style_cache[signature] = paragraph_style(p)
-        styles[style] = style_cache[signature]
-        style_name = styles[style].sourceName
+        styles[style] = style_for(p)
+        style_name = styles[style].word_name
         text = p.text.strip()
         check_children(p._p, "pPr r bookmarkStart bookmarkEnd proofErr hyperlink")
         for mark in p._p.xpath("./w:bookmarkStart"):
@@ -650,42 +719,13 @@ def extract(
                     {
                         "code": "missing_alt",
                         "sourceRef": ref,
-                        "message": "Review image alternative text",
+                        "message": "Some pictures have no description for readers who can’t see them. You can add one in Word under Alt Text.",
                     }
                 )
             return Block(id=ident, sourceRef=ref, type="image", assetId=picture)
-        match = re.fullmatch(r"Heading ([1-6])", style_name, re.IGNORECASE)
-        level = int(match[1]) if match and text and not role else None
-        if (
-            not level
-            and not role
-            and p._p not in saved_toc
-            and len(text) < 100
-            and CHAPTER.fullmatch(text)
-            and not re.search(r"\s[a-zà-ÿ][^\s]*[.,;]$", text)
-            and not re.search(r"(?:\t|\.{2,}|…+)\s*\d+$", text)
-        ):
-            level = 1
-            warnings.append(
-                {
-                    "code": "inferred_heading",
-                    "sourceRef": ref,
-                    "message": "Review inferred chapter",
-                }
-            )
-        kind = role or (
-            "heading"
-            if level
-            else "sceneBreak"
-            if text in ("***", "* * *", "⁂")
-            else {
-                "quote": "quote",
-                "intense quote": "quote",
-                "verse": "verse",
-                "poetry": "verse",
-                "caption": "caption",
-            }.get(style_name.lower(), "paragraph")
-        )
+        match = HEADING.fullmatch(style_name)
+        contents = p._p in saved_toc or re.fullmatch(r"toc\s*\d+", style_name)
+        level = int(match[1]) if match and text and not role and not contents else None
         runs = []
         for child in p._p.xpath("./w:r|./w:hyperlink"):
             link = None
@@ -706,15 +746,13 @@ def extract(
                 r = WordRun(element, p)
                 # Identical run properties within the same paragraph style resolve alike.
                 run_key = (
-                    style_name,
+                    p._p.style,
                     ET.tostring(element.rPr) if element.rPr is not None else None,
                 )
                 if run_key not in mark_cache:
-                    fonts = [
-                        r.font,
-                        *(s.font for s in ancestry(r.style)),
-                        *(s.font for s in ancestry(p.style)),
-                    ]
+                    run_styles = list(ancestry(r.style))
+                    direct_fonts = [r.font, *(s.font for s in run_styles)]
+                    fonts = [*direct_fonts, *(s.font for s in ancestry(p.style))]
                     hidden = bool(first(fonts, "hidden"))
                     marks = [
                         name
@@ -732,28 +770,34 @@ def extract(
                     ]
                     if marks.count("strike") > 1:
                         marks.remove("strike")
-                    direct_fonts = [r.font, *(s.font for s in ancestry(r.style))]
-                    mark_cache[run_key] = (
-                        hidden,
-                        marks,
-                        text_color(direct_fonts),
-                        True if first(direct_fonts, "all_caps") else None,
-                    )
-                hidden, marks, color, caps = mark_cache[run_key]
+                    char_name = (run_styles[0].name or "") if run_styles else ""
+                    reference = reference_name(run_styles)
+                    family = first(direct_fonts, "name")
+                    size = first(direct_fonts, "size")
+                    color = text_color(direct_fonts)
+                    caps = first(direct_fonts, "all_caps")
+                    inline = None
+                    if size or family or color or caps or reference:
+                        inline = Style(
+                            sourceName=char_name,
+                            wordStyle=reference
+                            if reference != char_name.strip().casefold()
+                            else None,
+                            fontFamily=family,
+                            sizePt=size.pt if size else None,
+                            color=color,
+                            allCaps=caps or None,
+                        )
+                    mark_cache[run_key] = hidden, marks, inline
+                hidden, marks, inline = mark_cache[run_key]
                 if hidden:
                     if r.text:
                         changed("changed_hidden_text", ref)
                     continue
                 direct = None
-                if r.font.size or r.font.name or color or caps:
+                if inline:
                     direct = f"r{index}_{len(runs)}"
-                    styles[direct] = Style(
-                        sourceName=r.style.name,
-                        fontFamily=r.font.name,
-                        sizePt=r.font.size.pt if r.font.size else None,
-                        color=color,
-                        allCaps=caps,
-                    )
+                    styles[direct] = inline
                 for note in element.xpath("./w:footnoteReference|./w:endnoteReference"):
                     key = ET.QName(note).localname.removesuffix("Reference") + note.get(
                         qn("w:id")
@@ -771,6 +815,37 @@ def extract(
                         if bookmark:
                             unresolved.append((run, bookmark))
                         runs.append(run)
+        if (
+            not level
+            and not role
+            and not contents
+            and not listed
+            and style_name not in PROTECTED
+            and styles[style].wordStyle != "body text"
+            and len(text) < 100
+            and (chapter_line(text) or text in counted)
+            and not any(r.href or r.target or r.br or r.noteId for r in runs)
+            and not p._p.xpath("./w:hyperlink")
+            and not reference_only(styles, runs)
+            and not re.search(r"\s[a-zà-ÿ][^\s]*[.,;]$", text)
+            and not re.search(r"(?:\t|\.{2,}|…+)\s*\d+$", text)
+        ):
+            level = 1
+            warnings.append(
+                {
+                    "code": "inferred_heading",
+                    "sourceRef": ref,
+                    "message": "Review inferred chapter",
+                }
+            )
+        kind = role or (
+            "heading"
+            if level
+            else KINDS.get(
+                style_name,
+                "sceneBreak" if text in ("***", "* * *", "⁂") else "paragraph",
+            )
+        )
         return Block(
             id=ident, style=style, type=kind, level=level, sourceRef=ref, runs=runs
         )
@@ -852,12 +927,23 @@ def extract(
         None,
     )
 
+    inherited_numbers = {}
+
     def numbering(p, style_name):
         """Return the list level and marker format, or None for ordinary text."""
-        num = p.xpath("./w:pPr/w:numPr")
+        key = p._p.style
+        if key not in inherited_numbers:
+            inherited_numbers[key] = [
+                node
+                for s in ancestry(p.style)
+                for node in s.element.xpath("./w:pPr/w:numPr")
+            ]
+        direct = p._p.xpath("./w:pPr/w:numPr")
+        match = LIST_STYLE.fullmatch(style_name)
+        num = direct + inherited_numbers[key]
         if num:
-            levels = num[0].xpath("./w:ilvl/@w:val")
-            idents = num[0].xpath("./w:numId/@w:val")
+            levels = [v for node in num for v in node.xpath("./w:ilvl/@w:val")]
+            idents = [v for node in num for v in node.xpath("./w:numId/@w:val")]
             level = min(8, max(0, int(levels[0]))) if levels else 0
             if idents:
                 if idents[0] == "0":
@@ -868,10 +954,12 @@ def extract(
                 if fmt != "bullet" and fmt not in LIST_FORMATS:
                     changed("changed_list", "word/numbering.xml")
                     fmt = "decimal" if fmt else "bullet"
+                # Built-in List Number 2 etc. use separate single-level definitions.
+                if match and not direct and not levels:
+                    level = int(match[2] or 1) - 1
                 return level, fmt
-        match = re.match(r"List (Bullet|Number)(?: ([2-5]))?$", style_name)
         if match:
-            fmt = "bullet" if match[1] == "Bullet" else "decimal"
+            fmt = "bullet" if match[1] == "bullet" else "decimal"
             return int(match[2] or 1) - 1, fmt
         return None
 
@@ -922,9 +1010,9 @@ def extract(
                 sourceRef=f"word/document.xml#tbl{i}",
             )
         else:
-            block = paragraph(obj)
+            marker = numbering(obj, style_for(obj).word_name)
+            block = paragraph(obj, listed=marker is not None)
             position.contentsEntry = obj._p in saved_toc
-            marker = numbering(obj._p, styles[f"s{index}"].sourceName)
             if marker and block.level:
                 # Word generates this number. The heading text itself has none.
                 changed("changed_list", block.sourceRef)

@@ -32,7 +32,9 @@ def manuscript(request, tmp_path):
     return path
 
 
-@pytest.mark.parametrize("style", ["classic", "modern", "elegant", "preserve"])
+@pytest.mark.parametrize(
+    "style", ["fiction-hearth", "fiction-side-a", "fiction-saga", "preserve"]
+)
 def test_book(manuscript, style, tmp_path):
     source = manuscript.read_bytes()
     book = extract(manuscript, language="en")
@@ -65,7 +67,7 @@ def test_reject_unhandled_objects(tmp_path):
 def test_detect_content_loss(manuscript, tmp_path):
     book = extract(manuscript, language="en")
     path = tmp_path / "book.epub"
-    build(book, "classic", path)
+    build(book, "fiction-hearth", path)
     other = book.model_copy(deep=True)
     other.sections[0].blocks[1].runs[0].text = "B  "
     with pytest.raises(ValueError, match="mismatch"):
@@ -81,18 +83,40 @@ def test_detect_content_loss(manuscript, tmp_path):
 )
 def test_validate(manuscript, tmp_path):
     output = tmp_path / "checked.epub"
-    report = convert(extract(manuscript, language="en"), "classic", output)
+    report = convert(extract(manuscript, language="en"), "fiction-hearth", output)
     assert report["epubcheck"] == "passed"
     with pytest.raises(FileExistsError):
-        convert(extract(manuscript, language="en"), "classic", output)
+        convert(extract(manuscript, language="en"), "fiction-hearth", output)
 
 
 @pytest.mark.parametrize(
     "mode,font,title,heading,leading,indent,gap,align,top,bottom",
     [
-        ("classic", "Georgia", 2.2, 1.8, 1.5, 1.2, 0, "center", 3, 2),
-        ("modern", "Arial", 2.4, 1.8, 1.6, 0, 0.8, "left", 1, 1),
-        ("elegant", "Garamond", 2.5, 2, 1.5, 1.2, 0, "center", 3.5, 2),
+        (
+            "fiction-hearth",
+            '"EB Garamond"',
+            2.4,
+            1.15,
+            1.5,
+            1.3,
+            0,
+            "center",
+            3,
+            0.5,
+        ),
+        (
+            "fiction-side-a",
+            "Literata",
+            2.4,
+            1.1,
+            1.5,
+            1.3,
+            0,
+            "left",
+            4,
+            0.5,
+        ),
+        ("fiction-saga", '"EB Garamond"', 2.4, 1.2, 1.5, 1.3, 0, "center", 3, 0.5),
     ],
 )
 def test_word_preset(

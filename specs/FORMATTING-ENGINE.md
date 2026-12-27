@@ -18,50 +18,191 @@ Each backend/templates/{id}/ module supplies config.json, stylesheet.css and an 
 
 ### Automatic Word structure
 
-Recommend Preserve for consistently styled documents or at least two chapters with explicit page starts. Keep a standalone chapter number and following first-level heading in one spine item when no page boundary or content intervenes. Retain both blocks and link to the number. Presets style the pair separately and discourage breaks between them. Fill a standalone empty Contents page before the chapters with links while retaining populated contents. A name-like centered subtitle on an isolated two-line title page can supply an editable author suggestion. Role adjustments below are for explicit API clients.
+Use the same [style resolver](../backend/word_styles.py) for uploaded DOCX and normalized DOC. Keep original text and source style names. Resolve paragraph styles by name, built-in ID and base style. Direct outline levels override inherited levels. Word values 0–8 map to EPUB headings 1–6, with deeper headings kept at 6. Value 9 cancels an inherited outline. Keep saved contents entries out of chapter navigation.
 
-[Review evidence](../backend/word_review.py) assigns qualitative confidence before edits. High covers explicit Word styles, native structures, cached contents and strong text markers. Medium reflects contextual evidence such as boundaries or ordinary prose. Low identifies ambiguous lines and weakly inferred roles. These labels describe rules, without statistical calibration or external model calls.
+| Word evidence | Treatment |
+|---|---|
+| Normal, No Spacing, Body Text | Check wording and nearby prose. Spacing alone does not establish a chapter. |
+| Title and Subtitle | Use title-page roles. The optional third display line between subtitle and author is a tagline. A Subtitle immediately below a chapter heading on the same page becomes a chapter subtitle in presets. |
+| Heading 1 and deeper headings | Start chapters at level 1. Nest lower headings in navigation. |
+| Quote and Intense Quote | Keep a quotation even when it reads “Chapter One”. |
+| List Paragraph | Read direct and inherited numbering, including cancellation with numId 0. Without numbering keep the paragraph without inventing a marker. |
+| Subtle Emphasis, Emphasis, Intense Emphasis, Strong | Read actual run properties and direct overrides. Preserve uses supported source fonts, sizes and colors. Presets retain inline marks. |
+| Subtle Reference, Intense Reference, Book Title | Treat these as character styles. A cited title in bold or small caps alone does not establish a heading. |
+
+Two distinct structural styles such as Title and Subtitle provide evidence of partial formatting even without headings. Recognize `Ch. 2 — The crossing` and check for prose following a sentence-case title below a separate chapter number. Keep adjacent bare numbers out of the chapter list. In presets, when no chapters have been found, repeated short, isolated sentence-case lines followed by prose can identify chapter starts. For example, `Under the old bridge` followed by `“Will we get there in time?”` can qualify when the pattern repeats. Keep inferred boundaries reviewable.
+
+Judge formatting by what the author did. Real heading styles make a book formatted, headings shown by bold, size or centering make it partially formatted, and lines that only read like chapter titles leave it raw. Recommend Preserve for consistently styled documents or at least two chapters with explicit page starts. Keep a standalone chapter number and following first-level heading in one spine item when no page boundary or content intervenes. Retain both blocks and link to the number. Presets style the pair separately and discourage breaks between them. Take lines such as 1. The Keeper as chapter titles only when they count up from 1 without gaps, number at least three and each have 60 or more words below, because lists count up too. Add a plain title line below a lone chapter number to its contents entry. Fill a standalone empty Contents page before the chapters with links while retaining populated contents. A name-like centered subtitle on an isolated two-line title page can supply an editable author suggestion. Role adjustments below are for explicit API clients.
+
+[Review evidence](../backend/word_review.py) assigns qualitative confidence before edits. High covers explicit Word styles, native structures, cached contents and strong text markers. Medium reflects contextual evidence such as boundaries or ordinary prose. Low identifies ambiguous lines and weakly inferred roles. Keep these labels separate from the observed success rates in the [synthetic benchmark](WORD-BENCHMARK.md). Run both locally.
+
+#### Patterns across a manuscript
+
+Before assigning body roles, [compare eligible lines across the book](../backend/word_patterns.py). Use the dominant font family, half-point size, bold and italic weighted by character count, then compare alignment, space above and below and first-line and left indents. A candidate needs a short plain line followed by prose. Respect existing assignments, nested headings, citations, links and object boundaries. Newly inferred chapters cannot provide evidence for other candidates in the same pass.
+
+* Compare distinctive lines with two matching established chapter starts. Allow one point of size drift or two points of spacing drift in a single property when at least three starts and 75% agree. Without anchors, look for at least three matching display lines distinct from prose. Weaken style-only evidence for spans with fewer than 20 words or a fifth of the typical chapter span.
+* Compare saved and typed contents entries with manuscript text and combined heading labels. Remove leaders and page numbers for comparison. Normalize case, Unicode, spaces and dashes. Exclude missing, ambiguous and subordinate TOC 2–9 matches from contents-based promotion. A reversed sequence disables the contents signal. Two matching established chapters support an ordered list. For example, between headings “South” and “North”, a unique “High Water .... 4” entry can identify the otherwise plain chapter “high water”.
+* For **additional** chapter starts, use the calibrated pattern score. At 95% or above, apply automatically. From 85% to below 95%, apply and flag for review. From 70% to below 85%, offer an unchecked suggestion. Otherwise leave the existing interpretation in place. Sparse patterns abstain. Never use the final role score to change explicit Word structure or override an author's choice.
+
+Report inconsistencies before user edits. Check repeated or skipped chapter numbers within parts, jumps in heading depth, unusual chapter styles or body indents, consecutive manual page breaks, author lines inside chapters and unusually short chapters. Require a 75% majority over at least four chapter headings or eight body indents. Flag indentation differences from 12 points. Flag a chapter shorter than a fifth of the median when there are at least four and the median is at least 100 words. Warnings never delete breaks, renumber chapters or rewrite paragraphs.
 
 Apply approved substitutions on the presentation copy before rebuilding navigation. Changing one line of a number and title pair must dissolve the old combined label. Recombine compatible adjacent pairs, retain page boundaries, and recompute opening paragraphs following a correction. Keep native lists, tables, linked captions and notes fixed. Confirmed metadata remains independent of classifications. Preserve order, block IDs and every original run. Each export starts from the stored baseline.
 
 
 Use the manuscript's most common font size weighted by text length, paragraph spacing, blank lines and alignment to interpret short lines. Treat manual breaks, inherited or direct page-break-before settings and new-page sections as boundaries. Coalesce adjacent breaks. Count saved layout wraps separately. Continuous sections and ordinary overflow do not start new chapters. Read section numbering changes as review evidence. Never calculate physical pages through a printer.
 
-Keep recognized standalone title, copyright, dedication and epigraph pages in separate reading-order entries. Apply a preset to the detected roles. Preserve formatting keeps explicit breaks as CSS page breaks inside the original structure. Exclude separate print headers and footers with a warning. Leave out unsupported DOCX margins with the same warning.
+Keep recognized standalone title, copyright, dedication and epigraph pages in separate reading-order entries. Apply a preset to the detected roles. Presets also keep an explicit break straight after the title page, including one typed on a blank line. Unheaded text there gets its own reading-order entry titled Front matter, without a contents entry. They leave out other explicit breaks inside a section. Preserve formatting keeps explicit breaks as CSS page breaks inside the original structure. Exclude separate print headers and footers with a warning. Leave out unsupported DOCX margins with the same warning.
 
-Authors can correct chapter starts for every reflowable mode. [apply_outline](../backend/chapters.py) moves section and contents entries on a copy. Text, order and styling stay unchanged.
+Authors can correct chapter starts for every reflowable mode. [apply_outline](../backend/chapters.py) moves section and contents entries on a copy. Text, order and styling stay unchanged. Authors can also rename a chapter. After structure detection, rename_chapters in the same module changes its contents entry and the page metadata derived from it. The heading in the text stays as written.
 
 Run [Word structure detection](../backend/word_structure.py) locally on a copy for analysis and for each Word preset conversion. Preserve formatting skips this pass. Respect explicit styles, nested headings, links, lists, tables, images, notes and verse. Never add missing sections or change manuscript text. Compare ordered block IDs and runs against the untouched source before packaging.
 
 Use metadata, adjacent title and author lines, legal notices, dedication phrases and credited quotations near the opening. Look for numbered markers, title lines, repeated heading patterns, nearby prose, alignment, type size and emphasis. Combine separate number and title lines into one navigation entry while retaining both source blocks. Recognize named introductory and closing sections. English wording rules are heuristic. Inspect the preview before accepting inferred boundaries.
 
-### Fixed Word presets (version 3)
+### Word elements
 
-[The Word classifier](../backend/word_elements.py) combines explicit styles, stored objects, nearby text and page boundaries. The [inventory test](../tests/test_word_elements.py) checks 42 categories. Lists and tables have separate output classes within one category.
+[The Word classifier](../backend/word_elements.py) combines explicit styles, stored objects, nearby text and page boundaries. The [inventory test](../tests/test_word_elements.py) checks 43 categories. Lists and tables have separate output classes within one category.
 
 | Group | Supported elements |
 |---|---|
-| Front | Half title, book title, subtitle, author, publisher, copyright, ISBN, dedication, epigraph, existing contents, foreword, preface, introduction and prologue |
+| Front | Half title, book title, subtitle, tagline, author, publisher, copyright, ISBN, dedication, epigraph, existing contents, foreword, preface, introduction and prologue |
 | Body | Part number, part title, chapter number, chapter title, chapter subtitle, section heading, subheading, opening paragraph, body paragraph, block quotation, dialogue, scene break, poetry and verse, image caption, lists and tables, footnotes |
 | Back | Epilogue, afterword, acknowledgments, about the author, other books, appendix, glossary, references, bibliography, endnotes, index and author contact |
 
 Look for a repeated isolated title before the complete title page, matched number and title pairs, shorter emphasized lines, verse line breaks, inset quotations and adjacent rows. Use native notes, lists and tables when available. A typed approximation receives presentation styling only. Preserve all runs. Recognize cached or typed contents entries and exclude them from generated chapter navigation. Leave printed page numbers intact and warn on imported cached fields.
 
-Class names follow the element names, such as book-title, author-name, contents-title and scene-break. Each preset supplies a CSS rule for every category in [Classic](../backend/templates/classic/word.css), [Modern](../backend/templates/modern/word.css) and [Elegant](../backend/templates/elegant/word.css).
+For a title page such as *The Quiet Coast / A journey home / Some journeys take a lifetime to finish. / Avery Stone*, retain four separate paragraphs. Center the short introductory line as a tagline below the subtitle. Use the byline alone for the author suggestion. Let text wrap on narrow screens. When two unstyled chapters repeat the same title, subtitle and prose pattern, check that pattern before suggesting an author.
 
-For DOC and DOCX, apply shared element rules in backend/templates/word.css followed by the chosen preset's word.css. Keep Preserve and PDF independent of these rules. Values below use em relative to the element's font size, with body size 1em. Font names are preferences with generic fallbacks. Reading systems can override typography.
+For *The Last Ferry / Before the first light / We left the harbour before the rain arrived.*, style the second line as a chapter subtitle and the third as the opening paragraph. Require supporting evidence such as a Word style, emphasis or a short title-like line followed by prose. A short ordinary sentence can start a chapter. Respect explicit boundaries and nested headings. Keep the tagline and subtitles out of navigation. Apply these presentation roles on the template copy only.
 
-| Property | Classic | Modern | Elegant |
+Class names follow the element names, such as book-title, author-name, contents-title and scene-break. [genre.css](../backend/templates/genre.css) supplies a rule for every category.
+
+For DOC, DOCX and EPUB, apply the shared element rules in backend/templates/word.css, then the design's own rules. Keep Preserve and PDF independent of word.css. Font names are preferences with generic fallbacks. Reading systems can override typography.
+
+### Genre designs (version 3)
+
+Thirteen genres hold six designs each, 78 in all. The first 30 replaced Classic, Modern and Elegant on 2026-12-24. Version 2 on 2026-12-26 added 48 in eight genres and gave every design its own front and back matter. The suggested design is Hearth, Side A for books with lists, tables, notes or nested contents, and Saga for books with verse. Each folder holds config.json with its genre, name and description, stylesheet.css, divider.svg and preview.png. [genre.css](../backend/templates/genre.css) covers every element category once. A design's stylesheet follows it and changes only what makes that design distinct. Both apply to Word, EPUB and PDF sources.
+
+They follow interior layout conventions seen in Penguin Random House's public previews on 2026-12-24 and 2026-12-26: heading position, capitals, drop caps, small-cap openings, datelines and rules. Do not copy those books' artwork, title lettering, maps, logos, text or fonts. Version 3 pairs each template with an original monochrome vector divider. The references below concern the original layout choices only. The decorative artwork, alignment and revised typography are BookHiiv’s own. Each design names bundled [Google Fonts](#google-fonts) first, then web-safe fonts. The EPUB embeds the ones it uses.
+
+| Genre | Design | Look | Layout reference |
 |---|---|---|---|
-| Preferred font | Georgia | Arial | Garamond |
-| Book title | 2.2 centered | 2.4 left | 2.5 centered |
-| Chapter title | 1.8 centered | 1.8 left | 2 centered small caps |
-| Space above / below chapter title | 3 / 2 | 1 / 1 | 3.5 / 2 |
-| Body alignment and line height | Justified 1.5 | Left 1.6 | Justified 1.5 |
-| Consecutive prose indent / paragraph gap | 1.2 / 0 | 0 / 0.8 | 1.2 / 0 |
-| Block quote | Inset | Inset with left rule | Inset italic |
+| Romance | Love Letter | Flowing script and a love knot, like a handwritten letter. | The Soul Mate |
+| Romance | Postcard | A sealed envelope under a left-aligned title, with a small place or date line. | Into the Blue |
+| Romance | Rom-Com | Two tilted hearts, a bold chapter name and a lighter narrator line. | Barbarian’s Choice |
+| Romance | Starlit | Paired stars beneath playful serif headings. | Just Like a Dream (Dell) |
+| Romance | Storybook | A rose on curling stems, small caps and a slim drop cap. | Fall for a Fairytale (Dell) |
+| Romance | Sweetheart | A heart between fine strokes and a softly shaded initial. | Lovestruck (Dell) |
+| Fantasy | Atlas | A compass rose under framed capitals, like the title on a map. | The Endless War (Del Rey) |
+| Fantasy | Court | An engraved crown and lettered capitals with a tall, light initial. | A Glimmer of Death |
+| Fantasy | Moonfall | A crescent and star beneath spaced capitals, with small-cap openings. | Defy the Dusk (Del Rey) |
+| Fantasy | Sun Ring | A solar seal below the title and a ring around a separate chapter number. | Warrior of the Shards (Ace) |
+| Fantasy | Thornwood | Thorny leaves, bold serif titles and a strong drop cap. | The Last Dragon Queen (Ace) |
+| Fantasy | Wingspan | A winged jewel beneath the heading and a tall chapter number. | God of Thieves (Ace) |
+| Science Fiction | Airlock | A sealed hatch and cut rails under spaced spacecraft labels. | The Forever Dead (Del Rey) |
+| Science Fiction | Dossier | A data strip, condensed file headings and small uppercase datelines. | Exhumation (Riverhead) |
+| Science Fiction | Quadrant | A four-corner sight beneath grid-like capitals and a bold opening letter. | Love Galaxy (DAW) |
+| Science Fiction | Signal | A waveform, a narrow chapter label and a right-aligned dateline. | Infinite Wisdom (Del Rey) |
+| Science Fiction | Star Chart | An orbit beneath broad chart lettering, with a sans-serif opening line. | Songs of the Sun Eater (DAW) |
+| Science Fiction | Transmission | A radio burst under left-aligned headings and distinct sans-serif quotes. | Detour |
+| Mystery and Thriller | Cold Case | A crosshair, a heavy case number and crisp capitals after scene breaks. | Revenge Prey |
+| Mystery and Thriller | Countdown | A clock and cut marks below the heading, with prominent timestamps. | Big Little Truths |
+| Mystery and Thriller | Evidence | An evidence tag, a compact file number and widely spaced capitals. | The Amateur (Doubleday) |
+| Mystery and Thriller | Stakeout | A right-aligned sight line and a sans-serif entrance to each scene. | Exit Strategy |
+| Mystery and Thriller | Undertow | A broken current beneath heavy condensed titles, with a tall grey initial. | Getting Away with Murder |
+| Mystery and Thriller | Verdict | Balanced scales, formal small capitals and a shaded drop cap. | The French Illusion (Doubleday) |
+| Gothic and Horror | Blackwood | Carved capitals, a dagger between thorns and a shadowed initial. | The Only One Left |
+| Gothic and Horror | Coven | A watchful eye and heavy curved letters for occult stories. | Witchcraft for Wayward Girls (Berkley) |
+| Gothic and Horror | Nightlight | An eclipse beneath stark left-aligned headings, with a quiet opening. | The Final Girl Support Group (Berkley) |
+| Gothic and Horror | Outbreak | A broken pulse, bold locations and left-aligned incident-report headings. | World War Z |
+| Gothic and Horror | Reliquary | A pointed gothic window, high capitals and a small-cap opening line. | Innamorata (Del Rey) |
+| Gothic and Horror | Vacancy | A motel keyhole beneath sign lettering, with a long pause before the text. | How to Sell a Haunted House (Berkley) |
+| General and Literary Fiction | Expedition | A north star, small capitals and a pale opening letter. | The Last of Earth |
+| General and Literary Fiction | Hearth | Spaced serif capitals, a small diamond and a large pale initial. | The Keeper |
+| General and Literary Fiction | Margin | A quiet dot and a small heading at the right edge, with small-cap openings. | Switzy |
+| General and Literary Fiction | Orchard | A leaf on a hairline beneath light capitals. | Under Story |
+| General and Literary Fiction | Saga | A printer’s flower under stately capitals for family chronicles. | The Pirate Queen (Doubleday), front matter only |
+| General and Literary Fiction | Side A | A left-aligned number and title, two strokes and an italic opening line. | Exit Party |
+| Historical Fiction | Corsair | A mariner’s star under engraved capitals, with small sans-serif labels. | The Pirate Queen |
+| Historical Fiction | Homestead | A sheaf of wheat, airy capitals and a double frame on the title page. | Land |
+| Historical Fiction | Jazz Age | A geometric fan beneath bold slanted lettering, like a period shop sign. | Cool Machine (Doubleday) |
+| Historical Fiction | Manor | An estate seal, stately serif capitals and a small place or date line. | Ruth (Modern Library) |
+| Historical Fiction | Riverboat | A paddle wheel under tall poster lettering on the left. | James (Vintage) |
+| Historical Fiction | Temple | A laurel sprig and tall inscription letters for myths and retellings. | I, Medusa (Random House) |
+| Young Adult | Briar | A blossom between thorns, plain capitals and a tall drop cap. | The Faraway Inn (Delacorte) |
+| Young Adult | Drift | A paper plane, rounded left-aligned headings and airy openings. | The Pools (Delacorte) |
+| Young Adult | Ember | A small flame under flared capitals, for epic adventures. | Empire (Putnam) |
+| Young Adult | Nightbloom | A moonflower beneath tall narrow letters for gothic stories. | The House of Gardenias (Dutton) |
+| Young Adult | Orbit | A satellite beneath a bold narrator name for stories with several voices. | Blightfall (Delacorte) |
+| Young Adult | Shoreline | An evening wave, soft left-aligned headings and sans-serif openings. | We Fell Apart (Delacorte) |
+| Children’s Fiction | Campfire | Rounded capitals, a little campfire and an open first line. | When Tomorrow Burns (Random House) |
+| Children’s Fiction | Castle | A turret under bold storybook capitals, with a sturdy initial. | The Poisoned King |
+| Children’s Fiction | Field Notes | An explorer’s compass, narrow lettering and a right-aligned date line. | The Library of Unruly Treasures (Yearling) |
+| Children’s Fiction | Lantern | A lantern beneath small capitals, with a slim drop cap. | The Neverfear (Knopf) |
+| Children’s Fiction | Looking Glass | A looking glass, a playful chapter number and a bold title. | Alice with a Why |
+| Children’s Fiction | Stardust | A shower of stars under brush-lettered chapter titles. | When You Trap a Tiger (Yearling) |
+| Biography and Memoir | Daybook | An open diary beneath spaced sans-serif headings. | My Book of Days |
+| Biography and Memoir | Front Porch | A window motif, a warm framed book title and small spaced labels. | Through Mom's Eyes (Putnam) |
+| Biography and Memoir | Ridgeline | A mountain outline beneath italic headings, with a grey initial. | All That's Unseen |
+| Biography and Memoir | Sketchbook | A pencil stroke beneath condensed capitals. | Work in Progress |
+| Biography and Memoir | Soapbox | Oversized headings and speech marks for an outspoken voice. | Ten Lives (Random House) |
+| Biography and Memoir | Trailhead | A trail marker beneath sturdy capitals, with small-cap openings. | American Rambler (Knopf) |
+| History and Politics | Archive | A small folio, centred capitals and calm serif text for long histories. | The Cauldron (Knopf) |
+| History and Politics | Dispatch | A dispatch star below slab capitals, with bold place and date lines. | Tidal Wave (Ballantine) |
+| History and Politics | Docket | A filing tab beneath a compact label and a narrow bold title. | Department of Fate (Crown) |
+| History and Politics | Ledger | Ruled columns, high-contrast lettering and a framed book title. | A Fabulous Debt |
+| History and Politics | Reckoning | Bold bars beneath left-aligned poster capitals for political argument. | America, U.S.A. (Crown) |
+| History and Politics | Testimony | A small seal beneath formal small caps and a light drop cap. | They Stole a City (Penguin Press) |
+| Self-Help and Business | Ascent | Rising steps, open capitals and generous space for reflection. | The Law of the Sublime (Viking) |
+| Self-Help and Business | Blueprint | A plan grid under a heavy condensed title, with clear subheadings. | Little Bosses Everywhere (Crown) |
+| Self-Help and Business | Bright Side | A sunrise beneath light sans-serif capitals. | Joyful, Anyway (Dial) |
+| Self-Help and Business | Compass | A compass needle under a gentle serif title and a small spaced label. | Why Am I Like This? |
+| Self-Help and Business | Dialogue | Opposing arrows, a display number and a firm sans-serif title. | How to Disagree Better |
+| Self-Help and Business | Keystone | A keystone under a calm heading, with sans-serif labels. | The Meaning of Your Life (Portfolio) |
+| Poetry | Cabaret | A stage light, bold condensed titles and centred performance verse. | Eat the World (Penguin Books) |
+| Poetry | Hush | A short pause mark and small left-aligned titles with open space. | Time Is a Mother (Penguin Books) |
+| Poetry | Manifest | A ripple beneath spare uppercase titles, with left-aligned verse. | Call Us What We Carry (Viking) |
+| Poetry | Meadow | A grass stem beneath airy titles, with a gentle verse inset. | Dog Songs (Penguin Books) |
+| Poetry | Tender | A petal beneath high-contrast capitals, with soft italic subtitles. | Remember Love |
+| Poetry | Wayfarer | A short path arrow beneath bold left-aligned titles. | Instructions for Traveling West (Dial) |
 
-Use flush opening paragraphs after headings and scene breaks. Keep original scene markers. Drop caps stay off. Map explicit Word paragraph styles such as Title, Subtitle, Author, Copyright, Dedication, Chapter Subtitle and Section Title to presentation classes. Existing Heading 1 chapter boundaries remain separate spine documents. Regenerate the sample PNGs from the synthetic Word qualification EPUBs when changing the presets.
+#### Chapter dividers
+
+Place one decorative divider beneath the heading, before any subtitle. Align it to the heading and keep it on the same page. The mark must survive both a single heading and a separate chapter number plus title. Avoid invented dates, speaker names and chapter labels. Keep the shape visible in grey, with no dependence on a particular font. Use compact rules and marks for poetry and literary fiction. Leave verses, author-supplied scene markers and reading order intact. For horror, science fiction and thrillers, differentiate scene transitions with spacing, short rules beside the existing marker and, where appropriate, a change to the first line.
+
+Use a CSS background on an empty pseudo-element. Package the selected design’s local divider.svg once as an image/svg+xml resource. For generated previews embed the same bytes as a data URL. Never read divider artwork from the manuscript. Keep it out of navigation, sample text and the author’s image count. Keep My Formatting adds no BookHiiv ornament. A reader that suppresses backgrounds still shows the complete text. Reduce tracking and title size on narrow screens.
+
+#### Pages around the chapters
+
+Use the same divider on the title, contents, parts and chapters. The half title echoes the lettering without the divider.
+
+| Page | Treatment |
+|---|---|
+| Title page | Title largest, then the motif, a small subtitle, the author at about half the title size and a small publisher line. The half title repeats the title smaller. |
+| Copyright | Small type in a narrow column, below the top of the page. Left-aligned designs keep it left. |
+| Dedication | No heading. Small text about a third of the way down, in italic, roman or small capitals as the design asks. |
+| Epigraph | Inset left. The last of several lines is the credit, set smaller and to the right. |
+| Contents and parts | The title's typeface and motif at a smaller size, with a spaced part label. |
+| Prologue, epilogue and other matter | The same heading, drop cap or small-cap opening as a chapter. |
+| Scene break | Preserve the author’s marker. Use the design’s spacing and opening-line treatment. |
+
+The previews hold opening pages only. Epilogue and back matter styles are inferred from how the same books set introductions and chapters.
+
+Drop caps use ::first-letter and small-cap openings use ::first-line, so no word is split in the reading order. A reader that ignores either shows a plain opening. Avoid black, white and negative margins. Hardware readers have not been checked.
+
+### Unformatted manuscripts
+
+For DOC and DOCX, clean_typing in [word structure](../backend/word_structure.py) works on a copy before a design is applied. It removes blank paragraphs and the tabs or spaces typed before a line. Judge spacing chapter by chapter when a chapter has at least four gaps, and by the whole book otherwise, so a chapter typed with blank lines looks like the others. When most paragraphs are separated by blank lines, a longer gap marks a pause and one blank line stays. When few are, each blank line stays. Verse, lists, tables and contents entries keep their spacing. A date, time or dated place directly under a chapter title becomes the chapter subtitle. Quoted speech that opens a chapter or scene takes the opening style. Preserve formatting skips all of this.
+
+### Added pages and corrected details
+
+[Added pages](../backend/pages.py) require an explicit choice and a template. Add only missing pages. For a recognized existing plain-text page, replace its body in place only when explicitly selected and changed. Keep the section, heading and first target ID. Preserve unchanged runs and restore the original when disabled. Exclude ambiguous matches and complex pages with linked content or non-text blocks from replacement. After the cover, place title, copyright, dedication and preface in that order. Append acknowledgements and then the author biography after the manuscript. Keep additions out of chapter navigation. The optional title page uses the title, author and publisher. For the other five sections, render each nonempty line as a paragraph. Keep inline marks and safe links, including edits that change only formatting. Group consecutive bullets or numbers into lists. Render quotes as blockquotes and user dividers as horizontal rules. Apply explicit alignment to the selected paragraphs. Treat markup typed by the user as literal text. Give the preface, acknowledgements and biography their own headings. An older request for copyright without custom text retains the generated notice.
+
+Book Details sets EPUB package metadata. Preserve the manuscript’s title, half-title, byline and other printed text, including their original runs. Only a new page the visitor explicitly adds may use these fields as visible text.
+
+### Paragraph rules
+
+Use flush opening paragraphs after headings and scene breaks. Keep original scene markers. Map explicit Word paragraph styles such as Title, Subtitle, Author, Copyright, Dedication, Chapter Subtitle and Section Title to presentation classes. Existing Heading 1 chapter boundaries remain separate spine documents. When changing the presets, regenerate each preview.png and run `python -m examples.template_samples` to refresh the sample pages and the catalog the Format step lists. Those pages come from the same extraction, structure and packaging code as a conversion.
 
 Use relative units in reflow. Keep heading ranks, emphasis, links, superscripts, footnote returns, table structure, image-caption associations, scene breaks and intentional poetry whitespace. Suppress automatic prose indentation in verse. Never apply drop caps where they split a word in the reading order. Use approved fallback families if a font is unavailable or embedding rights are unclear. Report substitutions.
 
@@ -69,9 +210,13 @@ Map intentional paragraph spacing, alignment, indentation and line height separa
 
 ## Print PDF openings
 
+Recognize separate title and byline pages, dedications, attributed epigraphs, printed contents, parts, chapters and named front and back matter from local evidence. A chapter number and a nearby left-aligned title can also form one heading. Reuse the shared manuscript rules for body elements, contents matching, typography and chapter anomalies. Keep uncertain starts as paragraphs with review suggestions. Apply the selected design to recognized roles. Preserve uses the PDF source styles. Both modes use the same author-approved chapter boundaries.
+
+Promote an isolated printed number when it fills exactly one gap between two explicit chapter openings. For example, “Chapter 1”, “Two”, “Chapter 3” can form three chapters. Keep the original labels. A complete printed contents list of at least two unique entries can confirm matching candidate page openings in the same order. Leave incomplete matches optional. Never supply missing text, renumber headings or require a chapter correction to finish conversion.
+
 Group an isolated centered part or chapter label with its display title for navigation. Render the label on its own line in the same heading. Keep title-page text centered and avoid template indents in publication details. Preserve mode uses inferred spacing and available fallback fonts. See [output audit](OUTPUT-AUDIT.md).
 
-For PDF reflow, reuse named styles by role, font family and relative size. Keep IDs for navigation and linked targets. Infer prose leading from repeated line spacing when enough samples exist. Allow unbroken text to wrap on small screens. Preserve retains scalable text and uses available reader fonts. Choose fixed layout for page geometry, print line endings and positioned artwork. Raster pages lose text selection and search.
+For PDF reflow, reuse named styles by role, font family and relative size. Keep IDs for navigation and linked targets. Infer prose leading from repeated line spacing when enough samples exist. Allow unbroken text to wrap on small screens. Preserve retains scalable text and uses available reader fonts. Center each recovered page image between page breaks and constrain its height and width to the viewport. Fixed layout keeps page geometry, print line endings and positioned artwork. Search depends on available native page text.
 
 ### Preserve typography for print prose
 
@@ -87,7 +232,30 @@ Accept editable or installable embedding flags (8 or 0). Keep the original permi
 
 Write only accepted faces into the Preserve EPUB, with local CSS font rules and manifest entries. Verify the font inventory and bytes when reopening the package. Report each decision in fontFaces and retain fontFallbacks for families with unavailable faces. The sandboxed web preview uses local fallback fonts. Inspect the EPUB in a reading system with publisher fonts enabled.
 
+### Google Fonts
+
+Every design uses the closest open match to the commercial font it was first drawn with. Embed the families the book's own rules name, and no others.
+
+| First drawn with | Google Font |
+|---|---|
+| Iowan Old Style, Palatino | Literata |
+| Garamond | EB Garamond |
+| Baskerville | Libre Baskerville |
+| Georgia | Gelasio |
+| Didot | Playfair Display |
+| Copperplate | Cinzel |
+| Snell Roundhand | Pinyon Script |
+| Gill Sans | Cabin |
+| Futura | Jost |
+| Avenir Next Condensed | Roboto Condensed |
+
+Visitors can replace these fonts. Offer one choice each for book title, subtitle, author name, headings and body text. A choice left at Template font keeps the design's own font. Headings cover chapter and part labels and titles, chapter subtitles, section headings, drop caps and headings such as dedication and prologue. Body text covers everything else, including the dedication itself, quotations and opening lines. Divider images remain independent of font choices.
+
+[The catalog](../backend/fonts/catalog.json) lists 48 families, 12 each for serif, sans serif, display and script. The 24 serif and sans serif families have regular, bold, italic and bold italic files and are available for body text. All use the SIL Open Font License, which is stored beside each family. Embed every file of each family unchanged, so readers never need a network connection. Characters a font lacks fall back to a web-safe font. Conversion checks each file against its SHA-256 digest and never downloads. To change the list, edit and run [update_fonts.py](../tools/update_fonts.py). Preserve and fixed layout refuse font choices.
+
 ## Generated files
+
+Reflowable books carry the contents list twice: the EPUB 3 navigation page and toc.ncx for older readers. Hidden landmarks point to the cover page and the first chapter. They never point to the navigation page, because it is outside the reading order and EPUBCheck rejects that.
 
 The [markup plan](../backend/markup.py) names everything once. The writer and the checker both use it.
 

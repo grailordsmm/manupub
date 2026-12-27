@@ -4,6 +4,7 @@ from typing import Literal, Protocol
 
 from pydantic import Field, model_validator
 
+from ..epub import DESIGNS
 from ..model import Id, Record
 
 Task = Literal["classify", "map_style", "recommend_template", "reading_order"]
@@ -19,7 +20,7 @@ ROLES = (
     "running_header",
     "footer",
 )
-TEMPLATES = ("classic", "modern", "elegant")
+TEMPLATES = tuple(DESIGNS)
 
 
 class Sample(Record):

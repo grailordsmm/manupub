@@ -6,12 +6,12 @@ import json
 import math
 from pathlib import Path
 
-DESIGNS = ("classic", "modern", "elegant", "preserve")
+DESIGNS = ("fiction-hearth", "fiction-side-a", "fiction-saga", "preserve")
 MATRIX = [
-    ["classic"],
+    ["fiction-hearth"],
     ["native3"],
-    ["modern", "repair2", "preserve", "repair3"],
-    ["large-docx", "large-epub", "elegant", "repeat3"],
+    ["fiction-side-a", "repair2", "preserve", "repair3"],
+    ["large-docx", "large-epub", "fiction-saga", "repeat3"],
     ["word-" + design for design in DESIGNS],
     [f"native-{i}" for i in range(4)],
 ]

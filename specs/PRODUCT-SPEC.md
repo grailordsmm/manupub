@@ -1,6 +1,6 @@
 # Product scope
 
-An author or publisher visits one page, submits a manuscript, reviews its detected structure, chooses how to preserve or restyle it, and downloads a checked eBook with a report. Access is free and requires no registration. Sessions are temporary. Exclude installed clients, accounts, saved projects, permanent libraries, dashboards and manuscript rewriting.
+An author or publisher visits one page, submits a manuscript, reviews its detected structure, chooses how to preserve or restyle it, and downloads a checked eBook with a report. Access is free and requires no registration. Each browser keeps one current book until the visitor starts over. Exclude installed clients, accounts, saved projects, permanent libraries, dashboards and manuscript rewriting.
 
 ## Delivery boundaries
 
@@ -14,8 +14,8 @@ This release grouping is a development default based on the priorities in the di
 
 ## Product invariants
 
-- Recommend an eligible mode after inspection. Visitors decide. Smart Format is a recommendation within the three modes in [formatting](FORMATTING-ENGINE.md).
+- Select Apply a Template by default when the book supports it. When the pages are the design, as in picture books, comics and illustrated cookbooks, select the fixed layout instead. Visitors decide. The API still reports the mode the analysis recommends within the three modes in [formatting](FORMATTING-ENGINE.md).
 - Preserve the author's words, reading order and meaningful formatting. Explain reflow limitations before conversion. Surface uncertain decisions for review.
 - Deliver a checked EPUB. Avoid guarantees of retailer acceptance or exact appearance across readers.
-- Expose only enabled capabilities and actual results. A user can change the design without uploading again during the session, delete files immediately or let them expire.
+- Expose only enabled capabilities and actual results. A user can change the design without uploading again, return later in the same browser, or delete the files by starting over.
 - A successful journey ends with an accessible preview, a downloadable EPUB and an accurate validation summary. See [acceptance tests](TESTING.md).

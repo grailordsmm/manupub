@@ -1,0 +1,9 @@
+{
+  "id": "childrens-campfire",
+  "version": 3,
+  "genre": "childrens",
+  "name": "Campfire",
+  "description": "A small campfire pairs with rounded capitals.",
+  "dropCaps": false,
+  "indent": true
+}

@@ -48,7 +48,7 @@ def convert(tmp_path, *paragraphs):
 
 def checked(path, tmp_path):
     book = extract(path, title="Tide", author="Lee", language="en")
-    for template in ("preserve", "classic"):
+    for template in ("preserve", "fiction-hearth"):
         out = tmp_path / f"{template}.epub"
         build(book, template, out)
         compare(book, out)

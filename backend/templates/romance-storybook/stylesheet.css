@@ -1,0 +1,21 @@
+body { font-family: "EB Garamond", "Times New Roman", Times, serif; }
+.half-title, .book-title, .part-number, .part-title, .chapter-number, .contents-title, h1, .chapter-title { font-family: "Playfair Display", Georgia, "Times New Roman", Times, serif; }
+h1, .chapter-title { font-size: 1.5em; margin: 3em 0 .5em; }
+.chapter-number { letter-spacing: .15em; text-transform: uppercase; }
+.chapter-subtitle { font-style: italic; }
+h1 + .opening-paragraph::first-letter, .chapter-title + .opening-paragraph::first-letter, .chapter-subtitle + .opening-paragraph::first-letter, h1 + p.paragraph::first-letter { float: left; font-size: 3em; line-height: 0.8; padding: .06em .08em 0 0; }
+h1 + .opening-paragraph::first-line, .chapter-title + .opening-paragraph::first-line, .chapter-subtitle + .opening-paragraph::first-line, h1 + p.paragraph::first-line { font-variant: small-caps; letter-spacing: .06em; }
+.scene-break + .opening-paragraph::first-line, .scene-break + p.paragraph::first-line { font-variant: small-caps; letter-spacing: .06em; }
+h1 + .opening-paragraph, .chapter-title + .opening-paragraph, h1 + p.paragraph { margin-top: 2.4em; }
+.chapter-subtitle { margin: 0 0 1.92em; }
+/* Title, front and back matter */
+.half-title { font-size: 1.4em; font-weight: 400; }
+.book-title { font-size: 2.5em; line-height: 1.15; font-weight: 400; }
+.subtitle { font-size: 1.1em; font-style: italic; }
+.author-name { font-family: "Playfair Display", Georgia, "Times New Roman", Times, serif; font-size: 1.15em; letter-spacing: .08em; }
+.publisher { font-size: .75em; letter-spacing: .14em; text-transform: uppercase; }
+.dedication { font-style: italic; }
+.contents-title, p.contents-title { font-size: 1.3em; font-weight: 400; }
+.part-number { font-size: .95em; letter-spacing: .16em; text-transform: uppercase; }
+.part-title { font-size: 1.7em; font-weight: 400; }
+h2, h2.section-title, p.section-title { font-family: "Playfair Display", Georgia, "Times New Roman", Times, serif; }

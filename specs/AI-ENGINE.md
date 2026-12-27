@@ -2,6 +2,8 @@
 
 Rules and local recognition run first. The conversion service must work with external AI disabled. Only the separate AI service may contact one configured provider through a typed adapter.
 
+The [Word pattern rules](FORMATTING-ENGINE.md#patterns-across-a-manuscript) and their synthetic frequency table run offline even with AI disabled. They use no model, provider budget or cross-upload manuscript history. Their scores do not authorize provider decisions.
+
 | Evidence | Next action |
 |---|---|
 | Consistent Word styles, deterministic navigation or known EPUB errors | Use rules. Skip model calls. |
@@ -20,7 +22,7 @@ Example response for a classification request
 {"task":"classify","decisions":[{"target":"b1","label":"chapter_heading","confidence":0.98,"evidence":["s1"]}]}
 ```
 
-Validate with strict Pydantic types. Require exactly task and decisions. Each decision needs a unique in-scope target, an allowed label for that task, finite confidence from 0 to 1 and known evidence IDs. For classify allow chapter_heading, heading, body, quote, verse, caption, note, scene_break, running_header and footer. For map_style restrict labels to supplied style IDs. For recommend_template use the three template IDs. For reading_order use the ordered decisions as a full permutation of candidate IDs with label position. Reject additional fields, unknown IDs, duplicate assignments, code or replacement text.
+Validate with strict Pydantic types. Require exactly task and decisions. Each decision needs a unique in-scope target, an allowed label for that task, finite confidence from 0 to 1 and known evidence IDs. For classify allow chapter_heading, heading, body, quote, verse, caption, note, scene_break, running_header and footer. For map_style restrict labels to supplied style IDs. For recommend_template use the genre design IDs. For reading_order use the ordered decisions as a full permutation of candidate IDs with label position. Reject additional fields, unknown IDs, duplicate assignments, code or replacement text.
 
 Only accept suggestions corroborated by source evidence and meeting a task-specific threshold calibrated on [fixtures](TESTING.md). Without calibration, show as advice only. Reading-order changes and possible omissions require review. Never authorize rewriting, deletion, HTML, CSS, packaging, validation overrides or tool execution through model output.
 
@@ -30,7 +32,7 @@ Reserve estimated usage against per-job call, token, image and cost caps before 
 
 [Word analysis](../backend/ai/engine.py) runs between extraction and formatting. Default off. Each CLI invocation is a new job. Reuse the same [Session](../backend/ai/session.py) across calls within a job. Its in-memory cache and counters are discarded when the job ends. The later backend must persist that boundary across worker restarts before enabling public use.
 
-- Word evidence includes existing headings, explicit emphasis, font size, alignment, preceding space, image adjacency and line breaks. Only ambiguous short paragraphs are candidates. Skip recognized structures and linked runs. Group identical excerpts and layout evidence. The report lists IDs, scores, review items, existing style suggestions and the recommended template. User-selected design remains authoritative.
+- Word evidence includes resolved Word headings, explicit emphasis, font size, alignment, preceding space, image adjacency and line breaks. Only ambiguous short paragraphs are candidates. Skip recognized structures, title-page styles, List Paragraph, standalone reference runs and linked runs. Group identical excerpts and layout evidence. The report lists IDs, scores, review items, existing style suggestions and the recommended template. User-selected design remains authoritative.
 - The [local classifier](../backend/ai/local.py) uses Bernoulli naive Bayes trained on synthetic English examples. Local limits are 12 batches, 4,096 whitespace-delimited words, zero images and zero external spend. Each batch has at most six candidates. Non-English local requests return review items without inference.
 - Only explicit --apply-headings with --ai local may promote a candidate. Require a score of at least 0.94, a unique chapter-like marker, spacing or isolation, a supporting layout cue, and one unstructured source section. An existing heading, repeated marker, nearby preceding image or failed batch blocks the corresponding change. Rebuild chapter navigation on a copy and compare ordered block IDs and runs with the baseline. All other labels are advisory. Scores are model outputs, not measured probabilities of correctness.
 - Suggestions are limited to roles, existing styles and templates. Only classification uses inference in the Word path. The other response contracts are validated separately. There is no PDF or image inference in this milestone.

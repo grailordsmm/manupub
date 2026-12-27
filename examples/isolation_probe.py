@@ -65,7 +65,7 @@ source = work / "startup.docx"
 doc.save(source)
 book = word.extract(source, language="en", title="Probe", author="BookHiiv")
 output = work / "startup.epub"
-engine.epub.build(book, "classic", output)
+engine.epub.build(book, "fiction-hearth", output)
 built = time.perf_counter()
 if not engine.quality.validate(output, work)["passed"]:
     raise RuntimeError("Sandbox EPUBCheck failed")

@@ -5,7 +5,9 @@ from dataclasses import dataclass, replace
 from itertools import groupby
 
 from .numbers import ENGLISH, TEENS, TENS, UNITS
-from .word_structure import WORD_ROLES
+from .pages import LABELS
+from .word_chapters import PREFIX
+from .word_styles import WORD_ROLES
 
 SANS = {"Montserrat", "HelveticaLT", "Oswald", "Helvetica", "Arial"}
 PDF_FAMILIES = {
@@ -52,7 +54,7 @@ FILES = {
 }
 ROMAN = r"(?=[ivxlc])(?:c?(?:xc|xl|l?x{0,3})(?:ix|iv|v?i{0,3}))"
 NUMBERED = re.compile(
-    rf"(?:(?P<word>chapter\s+)|)(?P<n>\d{{1,3}}|{ENGLISH}|{ROMAN})"
+    rf"(?:(?P<word>{PREFIX})|)(?P<n>\d{{1,3}}|{ENGLISH}|{ROMAN})"
     r"(?=$|\s*[:.—–-]|(?(word)\s|(?!)))",
     re.IGNORECASE,
 )
@@ -90,7 +92,7 @@ def opening_role(book, block):
     """The detected role, or the one its Word style names."""
     if block.wordRole or not block.style:
         return block.wordRole
-    return WORD_ROLES.get(book.styles[block.style].sourceName.strip().casefold())
+    return WORD_ROLES.get(book.styles[block.style].word_name)
 
 
 def file_names(book, labels, reserved):
@@ -264,6 +266,7 @@ class Markup:
     def __init__(self, book, mode, cover_page, reserved=()):
         self.book = book
         self.pdf = book.source.format == "pdf"
+        self.pdf_preserve = self.pdf and mode == "preserve"
         blocks = {}
         for section in book.chapters():
             for root in section.blocks:
@@ -276,6 +279,15 @@ class Markup:
             labels.setdefault(blocks[node.target], node.label)
             targets.add(node.target)
             pending.extend(reversed(node.children))
+        if book.source.format in ("doc", "docx"):
+            for s in book.chapters():
+                if s.role == "front":
+                    labels.setdefault(s.id, "Front matter")
+        for s in book.chapters():
+            if s.sourceRef == "bookhiiv" and s.blocks:
+                key = s.blocks[0].id.removeprefix("added-")
+                if key in LABELS:
+                    labels[s.id] = LABELS[key]
         self.labels = labels
         self.files = file_names(
             book, labels, {"nav", *(["cover"] if cover_page else [])}
@@ -364,8 +376,7 @@ class Markup:
         titles = {
             b.style
             for b in self.book.blocks()
-            if b.level
-            or (b.style and styles[b.style].sourceName.casefold() in WORD_ROLES)
+            if b.level or (b.style and styles[b.style].word_name in WORD_ROLES)
         }
         rules = []
         if self.pdf:
@@ -445,14 +456,14 @@ class Markup:
 
     def block_class(self, block):
         """Classes the stylesheet uses. Anything else would only add noise."""
-        role = block.wordRole or (
+        role = (None if self.pdf_preserve else block.wordRole) or (
             "scene-break" if block.type == "sceneBreak" else block.type
         )
         names = []
         if block.style:
-            source = self.book.styles[block.style].sourceName
+            source = self.book.styles[block.style].word_name
             if not self.pdf and not block.wordRole and block.type == "paragraph":
-                role = WORD_ROLES.get(source.strip().casefold(), role)
+                role = WORD_ROLES.get(source, role)
             if self.pdf:
                 base = block.style.rsplit("-", 1)
                 if len(base) == 2 and base[1].isdigit():
@@ -461,9 +472,11 @@ class Markup:
             else:
                 names.append(self.classes.get(block.id))
         names.append(role)
+        if block.pageAlign:
+            names.append("page-" + block.pageAlign)
         if block.wordPosition and block.wordPosition.boundary:
             names.append("word-break")
-        return " ".join(n for n in names if n in self.known) or None
+        return " ".join(n for n in dict.fromkeys(names) if n in self.known) or None
 
     def span_class(self, block, i):
         run = block.runs[i]

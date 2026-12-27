@@ -1,0 +1,23 @@
+body { font-family: "Crimson Text", "Times New Roman", Times, serif; }
+.half-title, .book-title, .part-number, .part-title, .chapter-number, .contents-title, h1, .chapter-title { font-family: "Oswald", Arial, Helvetica, sans-serif; }
+h1, .chapter-title { font-size: 1.5em; font-weight: bold; text-align: left; text-transform: uppercase; margin: 2.6em 0 .4em; }
+.chapter-number { font-family: "Crimson Text", "Times New Roman", Times, serif; font-size: 1.1em; text-align: left; }
+.chapter-subtitle { font-size: .8em; letter-spacing: .24em; text-align: left; text-transform: uppercase; margin: 0 0 2.2em; }
+h1 + .opening-paragraph, .chapter-title + .opening-paragraph, h1 + p.paragraph { margin-top: 2.2em; }
+h1::after, .chapter-title::after { margin-left: 0; }
+.book-title::after { margin-left: 0; }
+.part-title::after { margin-left: 0; }
+.contents-title::after { margin-left: 0; }
+/* Title, front and back matter */
+.half-title { font-size: 1.4em; text-transform: uppercase; font-weight: 700; text-align: left; }
+.book-title { font-size: 3em; line-height: 1.15; text-transform: uppercase; font-weight: 700; text-align: left; }
+.subtitle { font-size: .85em; font-style: normal; letter-spacing: .12em; text-transform: uppercase; text-align: left; }
+.author-name { font-family: "Crimson Text", "Times New Roman", Times, serif; font-size: 1.3em; text-align: left; }
+.publisher { font-size: .75em; letter-spacing: .14em; text-transform: uppercase; text-align: left; }
+.copyright, .isbn { margin: 0 12% .7em 0; text-align: left; }
+.dedication { font-style: italic; margin: 6em 25% 1em 0; text-align: left; }
+.epigraph { margin: 0 20% .6em 0; }
+.contents-title, p.contents-title { font-size: 1.3em; text-transform: uppercase; font-weight: 700; text-align: left; }
+.part-number { font-size: .95em; letter-spacing: .16em; text-transform: uppercase; text-align: left; }
+.part-title { font-size: 2em; text-transform: uppercase; font-weight: 700; text-align: left; }
+h2, h2.section-title, p.section-title { font-family: "Oswald", Arial, Helvetica, sans-serif; text-align: left; }

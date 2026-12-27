@@ -1,52 +1,69 @@
 import {
   ArrowRight,
-  Check,
-  ChevronDown,
-  CloudUpload,
+  BookOpen,
+  Clock,
   File,
-  Zap,
-  Layers,
+  Palette,
   ShieldCheck,
 } from "lucide-react";
-import { Button } from "../components/ui/button";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
+import { Button } from "@/components/ui/button";
+import { BookPage } from "@/components/book-page";
+import { tag } from "@/components/tag";
 import type { Caps } from "./api";
 import { useState } from "react";
+import genres from "./templates.json";
 export function Formats({ staging = false }: { staging?: boolean }) {
   return (
     <div
-      className="formats my-7 flex items-center justify-center gap-6 sm:my-9 sm:gap-9"
+      className="formats flex items-center justify-center gap-3"
       aria-hidden="true"
     >
       {[
-        [staging ? "DOCX" : "DOC", "W", "#2366e6"],
-        ["PDF", "PDF", "#ee344b"],
-        ["EPUB", "", "#75b32e"],
+        [staging ? "DOCX" : "DOC", "W", false],
+        ["PDF", "PDF", false],
+        ["EPUB", "", true],
       ]
         .filter(([name]) => !staging || name !== "PDF")
-        .map(([name, letter, color]) => (
-          <div className="flex items-center gap-6 sm:gap-9" key={name}>
+        .map(([name, letter, filled]) => (
+          <div className="flex items-center gap-3" key={String(name)}>
             {name === "EPUB" && (
-              <ArrowRight size={36} strokeWidth={1.7} className="text-soft" />
+              <ArrowRight
+                size={16}
+                strokeWidth={1.5}
+                className="text-muted-foreground"
+              />
             )}
             <div>
               <svg
-                width="54"
-                height="58"
+                width="39"
+                height="42"
                 viewBox="0 0 54 58"
                 aria-hidden="true"
+                className={filled ? "text-foreground" : "text-card"}
               >
                 <path
-                  fill={color}
+                  fill="currentColor"
+                  stroke={filled ? "var(--foreground)" : "var(--border-hover)"}
                   d="M8 1H36L52 17V50Q52 57 45 57H8Q2 57 2 50V8Q2 1 8 1"
                 />
-                <path fill="#fff" opacity=".5" d="M36 1V14Q36 17 39 17H52Z" />
+                <path
+                  fill={filled ? "#ffffff40" : "var(--accent)"}
+                  stroke={filled ? "none" : "var(--border-hover)"}
+                  d="M36 1V14Q36 17 39 17H52Z"
+                />
                 {letter ? (
                   <text
                     x="27"
                     y="41"
-                    fill="white"
-                    fontSize={name === "PDF" ? 17 : 26}
-                    fontWeight="800"
+                    fill="var(--foreground)"
+                    fontSize={name === "PDF" ? 15 : 22}
+                    fontWeight="600"
                     textAnchor="middle"
                   >
                     {letter}
@@ -56,7 +73,7 @@ export function Formats({ staging = false }: { staging?: boolean }) {
                     d="M39 30L27 42 14 29 27 16 34 23 27 30"
                     fill="none"
                     stroke="white"
-                    strokeWidth="5"
+                    strokeWidth="4"
                   />
                 )}
               </svg>
@@ -66,244 +83,334 @@ export function Formats({ staging = false }: { staging?: boolean }) {
     </div>
   );
 }
+function retention(caps: Caps) {
+  const seconds = caps.retentionSeconds;
+  if (seconds === 86400) return "24 hours";
+  for (const [unit, n] of [
+    ["day", 86400],
+    ["hour", 3600],
+    ["minute", 60],
+    ["second", 1],
+  ] as const) {
+    if (seconds && seconds % n === 0)
+      return String(seconds / n) + " " + unit + (seconds === n ? "" : "s");
+  }
+  return "a period";
+}
+const browse = () => document.getElementById("browse")?.click();
 export function Drop({
   caps,
   select,
+  retry,
+  busy,
 }: {
   caps: Caps | null;
+  retry: () => void;
+  busy: boolean;
   select: (files: FileList) => void;
 }) {
-  const browse = () => document.getElementById("browse")?.click();
   const [active, drag] = useState(false);
   return (
     <div
       className={
-        "drop flex flex-col items-center rounded-xl border-2 border-dashed px-5 py-9 transition-colors sm:py-12 " +
-        (active ? "border-accent-dark bg-tint" : "border-accent bg-white")
+        "drop mt-7 flex flex-col items-center rounded-xl border border-dashed px-5 py-8 transition-colors lg:mt-9 lg:py-9 " +
+        (active
+          ? "border-selected-border bg-selected"
+          : "border-input bg-background")
       }
       onDragOver={(e) => {
         e.preventDefault();
         drag(true);
       }}
-      onDragLeave={() => drag(false)}
+      onDragLeave={(e) => {
+        // Moving over the text inside is not leaving.
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null))
+          drag(false);
+      }}
       onDrop={(e) => {
         e.preventDefault();
         drag(false);
         select(e.dataTransfer.files);
       }}
     >
-      <CloudUpload
-        aria-hidden="true"
-        className="size-14 text-accent sm:size-16"
-        strokeWidth={1.4}
-      />
-      <h2 className="mt-3 text-xl sm:text-2xl">Drop your manuscript here</h2>
+      {caps && <Formats staging={!caps.inputs.includes("pdf")} />}
+      {caps?.siteKey && (
+        <p className="text-center font-medium">
+          For testing only. Use a made-up sample file. Don’t upload a real
+          manuscript.
+        </p>
+      )}
+      <h2 className="mt-4 heading-20">
+        {active ? (
+          "Drop to Select"
+        ) : (
+          <>
+            <span className="pointer-coarse:hidden">Drop Your File Here</span>
+            <span className="hidden pointer-coarse:inline">Choose a File</span>
+          </>
+        )}
+      </h2>
       <Button
-        size="large"
-        className="pick mt-5 max-w-72 sm:min-h-16 sm:text-xl"
+        size="lg"
+        className="pick mt-5 w-full max-w-60"
         disabled={!caps?.browserToken && !caps?.siteKey}
         onClick={browse}
       >
         <File />
-        Select file
+        Select File
       </Button>
+      {!caps?.browserToken &&
+        !caps?.siteKey &&
+        (busy ? (
+          <p role="status">Checking available formats…</p>
+        ) : (
+          <div className="mt-3 text-center">
+            <p>Uploads are unavailable right now.</p>
+            <Button variant="outline" onClick={retry}>
+              Try Again
+            </Button>
+          </div>
+        ))}
       {caps && (
         <>
-          <p className="mt-5 text-soft">
-            {caps.inputs.join(", ").toUpperCase()} · Up to {caps.maxBytes / 1e6}{" "}
-            MB
+          <p className="mt-5 text-sm">
+            {new Intl.ListFormat("en", { type: "disjunction" }).format(
+              caps.inputs.map((i) => i.toUpperCase()),
+            )}
+            , up to {caps.maxBytes / 1e6} MB
           </p>
-          <p className="mt-1 text-sm text-soft">
-            {caps.siteKey && "Use synthetic files only. "}
-            Files are private and deleted after{" "}
-            {caps.expiresIn === 3600 ? "one hour" : caps.expiresIn + " seconds"}
-            .
-          </p>
+          {caps.siteKey && (
+            <p className="mt-1 text-center text-sm text-balance text-muted-foreground">
+              Complete verification and choose Upload File to send your file.
+            </p>
+          )}
+          <a
+            href="#faq"
+            className={
+              tag +
+              " mt-3 py-0.5 text-center text-balance transition-colors hover:bg-border-hover pointer-coarse:min-h-11"
+            }
+          >
+            <Clock size={14} className="shrink-0" aria-hidden="true" />
+            {caps.retentionSeconds
+              ? `Files deleted after ${retention(caps)} of inactivity`
+              : "Files are deleted automatically"}
+          </a>
         </>
       )}
     </div>
   );
 }
-export function Features() {
-  const features = [
-    [
-      Zap,
-      "No account needed",
-      "Upload your manuscript for an automatic check.",
-    ],
-    [
-      Layers,
-      "Professional formatting",
-      "Choose a template or keep your original formatting.",
-    ],
-    [
-      ShieldCheck,
-      "Checked before download",
-      "Every EPUB passes an industry-standard check first.",
-    ],
-  ] as const;
+/* One design from each of five genres, on a real page. */
+const shown = [
+  ["fiction-hearth", "Literary"],
+  ["romance-love-letter", "Romance"],
+  ["fantasy-court", "Fantasy"],
+  ["sci-fi-airlock", "Sci-Fi"],
+  ["thriller-cold-case", "Thriller"],
+];
+const designCount = genres.reduce((count, g) => count + g.templates.length, 0);
+export function Showcase() {
+  const [design, choose] = useState(shown[0][0]);
   return (
-    <div className="features mt-10 grid gap-6 md:mt-12 md:grid-cols-3 md:gap-10">
-      {features.map(([Icon, title, description]) => (
-        <article key={title} className="flex gap-4">
-          <Icon
-            aria-hidden="true"
-            className="size-8 shrink-0 text-accent"
-            strokeWidth={1.8}
-          />
-          <div>
-            <h3 className="text-lg">{title}</h3>
-            <p className="mt-1 text-soft">{description}</p>
-          </div>
+    <div className="showcase flex min-w-0 flex-col justify-center bg-stage px-2 pt-8 pb-5 lg:px-5">
+      <BookPage design={design} className="mx-auto max-w-68 lg:max-w-78" />
+      <div
+        role="group"
+        aria-label="Preview sample designs by genre"
+        className="mt-5 flex flex-wrap justify-center gap-x-0.5"
+      >
+        {shown.map(([id, genre]) => (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={id === design}
+            className="min-h-8 rounded-md px-1.5 text-sm lg:px-2 text-muted-foreground transition-colors hover:bg-card/70 hover:text-foreground aria-pressed:bg-card aria-pressed:font-medium aria-pressed:text-foreground aria-pressed:shadow-small pointer-coarse:min-h-11"
+            onClick={() => choose(id)}
+          >
+            {genre}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+/* Every section is a cell of the frame, and the thirds line up from one section to the next. */
+const cell = "px-4 py-8 sm:px-8 sm:py-10";
+const thirds =
+  "grid divide-y divide-border md:grid-cols-3 md:divide-x md:divide-y-0";
+export function Features() {
+  return (
+    <div className={"features " + thirds}>
+      {(
+        [
+          [
+            BookOpen,
+            "Preview Your Book",
+            "Read the finished EPUB here before you download it.",
+          ],
+          [
+            Palette,
+            "Designs for Your Genre",
+            `Browse ${designCount} designs across ${genres.length} genres, from romance to poetry.`,
+          ],
+          [
+            ShieldCheck,
+            "Checked Before Download",
+            "We run EPUBCheck to find file errors before you download your book.",
+          ],
+        ] as const
+      ).map(([Icon, title, description]) => (
+        <article key={title} className={cell}>
+          <h3 className="flex gap-2 text-base font-medium text-muted-foreground">
+            <Icon size={18} className="mt-[3px] shrink-0" aria-hidden="true" />
+            {title}
+          </h3>
+          <p className="mt-3 copy-18">{description}</p>
         </article>
       ))}
     </div>
   );
 }
-export function Supported({ file }: { file: File }) {
-  const format = file.name.split(".").pop()?.toUpperCase();
-  const native = format === "EPUB";
-  const steps = native
-    ? [
-        "Check the existing EPUB",
-        "We fix safe issues automatically",
-        "Keep the original styles or choose a template",
-      ]
-    : [
-        "Review the detected chapters",
-        format === "PDF"
-          ? "Choose an available layout"
-          : "Choose a template or keep your formatting",
-        "Preview and download the checked EPUB",
-      ];
-  return (
-    <aside className="supported">
-      <h2 className="text-lg">
-        {native ? "Repair or restyle your EPUB" : format + " to EPUB"}
-      </h2>
-      <ul className="mt-3 space-y-3">
-        {steps.map((text) => (
-          <li key={text} className="flex gap-3">
-            <Check
-              aria-hidden="true"
-              className="mt-0.5 size-5 shrink-0 text-accent"
-              strokeWidth={2.5}
-            />
-            {text}
-          </li>
-        ))}
-      </ul>
-    </aside>
-  );
-}
-const title = "text-2xl sm:text-[28px]";
-export function Details({ caps }: { caps: Caps | null }) {
+/* The title takes the first third and its content the other two. */
+const block =
+  "grid scroll-mt-6 divide-y divide-border md:grid-cols-3 md:divide-x md:divide-y-0";
+const title = "heading-28 sm:heading-32";
+/* Counts a list the way a printed contents page does. */
+const ordinal = (i: number) => String(i + 1).padStart(2, "0");
+export function Details({ caps }: { caps: Caps }) {
   return (
     <>
-      <section id="formats" className="mt-16 sm:mt-24">
-        <h2 className={title}>Supported formats</h2>
-        <dl className="mt-4 divide-y divide-line border-y border-line">
+      <section id="formats" className={block}>
+        <h2 className={cell + " " + title}>Supported Formats</h2>
+        <dl className="divide-y divide-border md:col-span-2">
           {[
             [
-              caps?.siteKey ? "DOCX" : "DOC & DOCX",
-              "Convert Word manuscripts to reflowable EPUB. Add a cover and choose your book’s style.",
+              !caps?.inputs.includes("doc") ? "DOCX" : "DOC & DOCX",
+              "We look for chapters even if you didn’t use heading styles. Review the headings we find before converting.",
             ],
             [
               "PDF",
-              "Reflow text or preserve pages as images. Review reading order and any text recognized from scans.",
+              "For text-heavy PDFs, try flowing text that readers can resize. For illustrated books, keep the page layout. Check scanned text for mistakes.",
             ],
             [
               "EPUB",
-              "Check your book and repair supported issues while keeping its layout, or give it a new look with a template.",
+              "Check an EPUB and fix supported errors. If a new design is available, you can preview it first.",
             ],
           ]
-            .filter(
-              ([term]) => !caps?.siteKey || term === "DOCX" || term === "EPUB",
-            )
+            .filter(([term]) => term !== "PDF" || caps?.inputs.includes("pdf"))
             .map(([term, desc]) => (
               <div
                 key={term}
-                className="grid gap-1 py-4 sm:grid-cols-[12rem_1fr] sm:gap-4"
+                className="grid gap-1 px-4 py-6 sm:grid-cols-[8.5rem_1fr] sm:gap-4 sm:px-8"
               >
-                <dt className="font-semibold">{term}</dt>
-                <dd className="max-w-[70ch] text-soft">{desc}</dd>
+                <dt className="font-medium">{term}</dt>
+                <dd className="text-muted-foreground">{desc}</dd>
               </div>
             ))}
         </dl>
       </section>
-      <section className="mt-14 sm:mt-20">
-        <h2 className={title}>How it works</h2>
-        <ol className="mt-5 grid gap-6 md:grid-cols-3 md:gap-10">
+      <section>
+        <h2 className={cell + " " + title}>How It Works</h2>
+        <ol className={"border-t " + thirds}>
           {[
-            ["Add your file", "We check it and suggest the best format."],
             [
-              "Choose the look",
-              "Pick a template or keep your own, then confirm the book details.",
+              "Upload Your File",
+              "We check your book and show the available options.",
             ],
             [
-              "Preview and download",
-              "Read the finished EPUB before you save it.",
+              "Review Your Book",
+              "Choose a layout and check your book details.",
+            ],
+            [
+              "Preview and Download",
+              "Review the finished EPUB and save a copy.",
             ],
           ].map(([name, text], i) => (
-            <li key={name} className="flex gap-4">
+            <li key={name} className={cell}>
               <span
                 aria-hidden="true"
-                className="grid size-8 shrink-0 place-items-center rounded-full bg-tint font-semibold text-accent-dark"
+                className="copy-18 text-ordinal tabular-nums"
               >
-                {i + 1}
+                {ordinal(i)}
               </span>
-              <div>
-                <h3 className="pt-1 text-lg">{name}</h3>
-                <p className="mt-1 text-soft">{text}</p>
-              </div>
+              <h3 className="mt-4 heading-20 md:mt-10">{name}</h3>
+              <p className="mt-1 text-muted-foreground">{text}</p>
             </li>
           ))}
         </ol>
       </section>
-      <section id="faq" className="mt-14 sm:mt-20">
-        <h2 className={title + " mb-4"}>Frequently asked questions</h2>
-        {[
-          [
-            "How long do you keep my files?",
-            `Your private session lasts ${caps && caps.expiresIn !== 3600 ? caps.expiresIn + " seconds" : "one hour"} from upload. Adjusting your book does not extend it. Delete files at any time to end access immediately.`,
-          ],
-          [
-            "Will my pages look the same?",
-            "Reflowable text adapts to the screen. Fixed PDF pages preserve appearance as images but lose searchable text. The preview can differ from your reading device.",
-          ],
-          [
-            "Can I use a locked file?",
-            "Use an unlocked file you are authorized to convert. Password-protected and encrypted manuscripts cannot be processed.",
-          ],
-          [
-            "Can I change the design after conversion?",
-            "Choose Adjust formatting before your session expires. Download any version you want to keep before starting the next conversion.",
-          ],
-        ].map(([q, a]) => (
-          <details
-            key={q}
-            className="group border-b border-line first-of-type:border-t"
-          >
-            <summary className="flex list-none items-center justify-between gap-4 py-4 font-semibold hover:text-accent-dark [&::-webkit-details-marker]:hidden">
-              {q}
-              <ChevronDown
-                aria-hidden="true"
-                className="size-5 shrink-0 text-soft transition-transform group-open:rotate-180 motion-reduce:transition-none"
-              />
-            </summary>
-            <p className="max-w-[70ch] pb-5 text-soft">{a}</p>
-          </details>
-        ))}
-      </section>
-      <footer className="mt-14 text-center text-soft">
-        BookHiiv by{" "}
-        <a
-          href="https://grailhiiv.com"
-          className="font-semibold text-accent hover:text-accent-dark"
+      <section id="faq" className={block}>
+        <h2 className={cell + " " + title}>Frequently Asked Questions</h2>
+        <Accordion
+          type="single"
+          collapsible
+          className="px-1 py-4 sm:px-5 sm:py-6 md:col-span-2"
         >
-          GrailHiiv
-        </a>
-      </footer>
+          {[
+            [
+              "How Long Do You Keep My Files?",
+              `Return in this browser to reopen your book. Clearing cookies ends your access but leaves the files on the server. To delete them, confirm Start Over, Convert Another or Delete Files. Otherwise, we remove them after ${retention(caps)} of inactivity. Reopening your book resets the timer.`,
+            ],
+            ...(caps?.inputs.includes("pdf")
+              ? [
+                  [
+                    "Should Readers Be Able to Resize the Text?",
+                    "For novels and other text-heavy books, choose flowing text. It adjusts to the screen. For comics and picture books, fixed pages keep words and pictures together.",
+                  ],
+                  [
+                    "Will My Pages Look the Same?",
+                    "Flowing text changes line and page breaks as readers adjust the font size. A fixed PDF layout keeps each page as an image. Zoom in to check small print.",
+                  ],
+                ]
+              : []),
+            [
+              "Can I Use a Locked File?",
+              "Use an unlocked copy you have permission to convert. We can’t change protected EPUBs." +
+                (caps?.inputs.includes("pdf")
+                  ? " We can’t open password-protected PDFs."
+                  : ""),
+            ],
+            [
+              "Will You Rewrite My Book?",
+              "We format your text without rewriting your prose. Review any changes we flag, especially tracked edits and pictures." +
+                (caps?.inputs.includes("pdf")
+                  ? " Check scanned text against the original."
+                  : ""),
+            ],
+            [
+              "What Does EPUBCheck Do?",
+              "It checks the structure of your EPUB for technical errors. Review the words, pictures and layout in the preview before you publish.",
+            ],
+            [
+              "Can I Change the Template After Conversion?",
+              "If your book supports other templates, choose Change the Template. Download the current EPUB first. Starting a new conversion removes the current download.",
+            ],
+          ].map(([q, a]) => (
+            <AccordionItem key={q} value={q}>
+              <AccordionTrigger>{q}</AccordionTrigger>
+              <AccordionContent>{a}</AccordionContent>
+            </AccordionItem>
+          ))}
+        </Accordion>
+      </section>
+      <section
+        className={
+          "flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between " +
+          cell
+        }
+      >
+        <h2 className={title}>Ready to Make Your eBook?</h2>
+        <Button
+          size="lg"
+          className="shrink-0"
+          disabled={!caps.browserToken && !caps.siteKey}
+          onClick={browse}
+        >
+          <File />
+          Choose Your File
+        </Button>
+      </section>
     </>
   );
 }

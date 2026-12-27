@@ -1,0 +1,134 @@
+{
+  "candidates": {
+    "chapter_style": [
+      52,
+      52
+    ],
+    "contents_ordered": [
+      55,
+      55
+    ],
+    "contents_single": [
+      58,
+      73
+    ],
+    "other_display": [
+      0,
+      28
+    ],
+    "repeated_display": [
+      24,
+      24
+    ],
+    "short_span": [
+      0,
+      36
+    ]
+  },
+  "roles": {
+    "about-the-author/high": [
+      53,
+      53
+    ],
+    "author-name/low": [
+      100,
+      100
+    ],
+    "body-paragraph/low": [
+      0,
+      170
+    ],
+    "body-paragraph/medium": [
+      1354,
+      1534
+    ],
+    "book-title/high": [
+      70,
+      70
+    ],
+    "book-title/medium": [
+      30,
+      30
+    ],
+    "chapter-subtitle/high": [
+      39,
+      39
+    ],
+    "chapter-subtitle/low": [
+      72,
+      72
+    ],
+    "chapter-title/high": [
+      442,
+      442
+    ],
+    "chapter-title/low": [
+      26,
+      26
+    ],
+    "chapter-title/medium": [
+      5,
+      5
+    ],
+    "contents-title/high": [
+      35,
+      35
+    ],
+    "copyright/high": [
+      29,
+      29
+    ],
+    "dedication/medium": [
+      20,
+      20
+    ],
+    "list/high": [
+      53,
+      53
+    ],
+    "opening-paragraph/low": [
+      0,
+      10
+    ],
+    "opening-paragraph/medium": [
+      589,
+      589
+    ],
+    "quote/high": [
+      103,
+      103
+    ],
+    "scene-break/high": [
+      40,
+      40
+    ],
+    "section-title/high": [
+      53,
+      53
+    ],
+    "subtitle/high": [
+      45,
+      45
+    ],
+    "subtitle/low": [
+      19,
+      19
+    ],
+    "table/high": [
+      46,
+      46
+    ],
+    "tagline/medium": [
+      31,
+      31
+    ],
+    "toc-entry/medium": [
+      231,
+      231
+    ],
+    "verse/medium": [
+      30,
+      30
+    ]
+  }
+}

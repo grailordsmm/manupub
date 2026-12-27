@@ -1,0 +1,9 @@
+{
+  "id": "history-ledger",
+  "version": 3,
+  "genre": "history",
+  "name": "Ledger",
+  "description": "Ruled columns echo the frame around the title.",
+  "dropCaps": true,
+  "indent": true
+}

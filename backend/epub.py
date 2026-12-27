@@ -1,7 +1,9 @@
 """Build and independently reopen a prose EPUB before publication."""
 
+import itertools
 import json
 import re
+from base64 import b64encode
 from datetime import UTC, datetime
 from hashlib import sha256
 from pathlib import Path
@@ -10,17 +12,53 @@ from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile
 
 from lxml import etree as ET
 
+from . import google_fonts
 from .markup import Markup, links_of
+from .pages import add_pages
+from .pages import replace_pages as edit_pages
+from .reasons import Refusal
 from .scratch import scratch
 from .stylesheet import class_names, tidy
-from .word_structure import element_counts, prepare
+from .word_structure import clean_typing, element_counts, prepare
 
 X = "http://www.w3.org/1999/xhtml"
 OPF = "http://www.idpf.org/2007/opf"
 DC = "http://purl.org/dc/elements/1.1/"
 EP = "http://www.idpf.org/2007/ops"
+NCX = "http://www.daisy.org/z3986/2005/ncx/"
 NS = "{" + X + "}"
-MODES = ("classic", "modern", "elegant", "preserve")
+FOLDER = Path(__file__).parent / "templates"
+GENRES = {
+    "romance": "Romance",
+    "fantasy": "Fantasy",
+    "science-fiction": "Science Fiction",
+    "thriller": "Mystery and Thriller",
+    "horror": "Gothic and Horror",
+    "fiction": "General and Literary Fiction",
+    "historical": "Historical Fiction",
+    "young-adult": "Young Adult",
+    "childrens": "Children’s Fiction",
+    "memoir": "Biography and Memoir",
+    "history": "History and Politics",
+    "self-help": "Self-Help and Business",
+    "poetry": "Poetry",
+}
+
+
+def genre_designs():
+    """Every genre design, in genre order and then by name."""
+    found = [
+        json.loads(p.read_text(encoding="utf8")) for p in FOLDER.glob("*/config.json")
+    ]
+    order = list(GENRES)
+    return sorted(
+        (c for c in found if "genre" in c),
+        key=lambda c: (order.index(c["genre"]), c["name"]),
+    )
+
+
+DESIGNS = {c["id"]: c for c in genre_designs()}
+MODES = (*DESIGNS, "preserve")
 MARK = {
     "bold": "strong",
     "italic": "em",
@@ -45,18 +83,36 @@ def embedded_fonts(book, mode):
     return {f.key: "font/" + f.key[-3:] for f in book.fonts if f.key}
 
 
-def css(book, mode, plan=None):
+def packaged_fonts(book, mode, plan, rules):
+    """Path, media type and checked bytes of every font this EPUB carries."""
+    found = [
+        (path, google_fonts.MIME, google_fonts.read(*face))
+        for path, face in (
+            google_fonts.faces(rules).items() if mode != "preserve" else ()
+        )
+    ]
+    for key, mime in embedded_fonts(book, mode).items():
+        data = book._files.get(key)
+        if not data or sha256(data).hexdigest() != key.split(".")[0]:
+            raise ValueError("Missing or modified font")
+        found.append((plan.fonts[key], mime, data))
+    return found
+
+
+def css(book, mode, plan=None, fonts=None):
     """Every rule the design offers. The book keeps those it uses."""
     if mode not in MODES:
         raise ValueError("Unknown design")
+    if mode == "preserve" and google_fonts.chosen(fonts):
+        raise ValueError("Font choices require a template")
+    word_rules = mode != "preserve" and book.source.format in ("doc", "docx", "epub")
     if mode != "preserve":
-        directory = Path(__file__).parent / "templates" / mode
-        config = json.loads((directory / "config.json").read_text(encoding="utf8"))
-        rules = (directory / "stylesheet.css").read_text(encoding="utf8")
-        if config["dropCaps"] and mode in ("classic", "elegant"):
-            rules += "\nh1 + p.paragraph::first-letter{font-size:2em;line-height:1}"
-        if mode == "elegant" and config["indent"]:
-            rules += "\np.paragraph+p.paragraph{text-indent:1.25em}"
+        design = (FOLDER / "genre.css").read_text(encoding="utf8")
+        design += (FOLDER / mode / "stylesheet.css").read_text(encoding="utf8")
+        design = google_fonts.restyle(design, fonts)
+        # Word and EPUB append the design after word.css. Including it twice
+        # would also duplicate every embedded divider in the draft preview.
+        rules = "" if word_rules else design
     else:
         plan = plan or plan_markup(book, mode)
         rules = "p { margin:0; }"
@@ -75,6 +131,8 @@ def css(book, mode, plan=None):
 .section-label {display:block;font-size:.72em;font-weight:normal;margin-bottom:1.5em}
 .cover img,.title-art img,.illustration img,.ornament img {display:block;margin:0 auto;max-width:100%;height:auto}
 .cover img {max-height:95vh;width:auto}
+.page-image {margin:0 auto;break-before:page;break-after:page;break-inside:avoid}
+.page-image img {display:block;margin:0 auto;max-height:94vh;max-width:100%;width:auto;height:auto}
 .title-art {padding:15% 0 1.2em}
 body .subtitle,body .author-name {text-align:center;text-indent:0;margin:0;overflow-wrap:anywhere}
 body .author-name {margin-top:4em;font-size:1.6em;letter-spacing:.08em}
@@ -117,13 +175,41 @@ body .subtitle + .author-name {font-size:2.584em;font-weight:900;margin-top:4.35
     if mode == "preserve" and book.source.wordLayout:
         rules += "\nh1 + h1 {page-break-before:avoid;break-before:avoid}"
         rules += "\n.word-break:not(:first-child) {page-break-before:always;break-before:page}"
-    if mode != "preserve" and book.source.format in ("doc", "docx", "epub"):
-        rules += "\n" + (directory.parent / "word.css").read_text(encoding="utf8")
-        rules += "\n" + (directory / "word.css").read_text(encoding="utf8")
+    for align in ("left", "center", "right"):
+        rules += f"\n.page-{align} {{ text-align:{align} !important; }}"
+    if word_rules:
+        rules += "\n" + (FOLDER / "word.css").read_text(encoding="utf8")
+        # The design's own rules must follow the shared ones.
+        rules += "\n" + design
     return (
         rules
         + "\np, h1, h2, h3, h4, h5, h6 { white-space:pre-wrap; }\np:empty { min-height:1em; }\n.scene-break { text-align:center; text-indent:0; }\n.caps { font-variant:small-caps; }"
     )
+
+
+def stylesheet(book, mode, plan, fonts, pages):
+    """The rules this book uses, with every template font they name."""
+    rules = tidy(css(book, mode, plan, fonts), elements_used(pages))
+    return rules if mode == "preserve" else google_fonts.declare(rules)
+
+
+DIVIDER = 'url("divider.svg")'
+
+
+def divider(mode):
+    """Only bundled artwork may enter the template preview or package."""
+    if mode not in DESIGNS:
+        raise ValueError("Unknown design")
+    return (FOLDER / mode / "divider.svg").read_bytes()
+
+
+def preview_css(mode, rules):
+    """The sandboxed reader accepts images as data and fonts from the API."""
+    rules = google_fonts.linked(rules)
+    if DIVIDER in rules:
+        art = b64encode(divider(mode)).decode("ascii")
+        rules = rules.replace(DIVIDER, f'url("data:image/svg+xml;base64,{art}")')
+    return rules
 
 
 def page(title, lang):
@@ -184,6 +270,8 @@ def elements_used(roots):
 
 
 def block_tag(b):
+    if b.type == "sceneBreak" and b.sourceRef == "bookhiiv":
+        return "hr"
     return (
         f"h{b.level}"
         if b.level
@@ -220,12 +308,16 @@ def chapter(section, plan, contents):
             "copyright": "copyright-page",
             "cover": "cover",
             "title-page": "titlepage",
+            "added-title": "titlepage",
+            "added-copyright": "copyright-page",
         }.get(first.id)
-        if kind == "copyright-page":
+        if first.id == "copyright":
             body.set("class", "publication")
         if section.role == "part":
             body.set("class", "part")
-        if not kind and first.level:
+        if not kind and first.wordRole in ("dedication", "epigraph"):
+            kind = first.wordRole
+        if not kind and first.level and section.role in ("part", "chapter"):
             kind = section.role
         if kind:
             body.set(f"{{{EP}}}type", kind)
@@ -398,6 +490,49 @@ def describe(book, md):
     )
 
 
+def landmarks(book, plan, nav, body):
+    """Tell readers where the cover and the story begin.
+
+    The contents list is left out: it is not a page of the book, and a landmark
+    may only point to one.
+    """
+    first = next((s for s in book.chapters() if s.role in ("chapter", "part")), None)
+    marks = [("cover", "Cover", "cover.xhtml")] if cover_page(book) else []
+    if first:
+        marks.append(
+            ("bodymatter", "Start of the book", plan.files[first.id] + ".xhtml")
+        )
+    if not marks:
+        return
+    part = ET.SubElement(body, NS + "nav", hidden="hidden")
+    part.set(f"{{{EP}}}type", "landmarks")
+    listing = ET.SubElement(part, NS + "ol")
+    for kind, label, href in marks:
+        link = ET.SubElement(ET.SubElement(listing, NS + "li"), NS + "a", href=href)
+        link.set(f"{{{EP}}}type", kind)
+        link.text = label
+
+
+def ncx(package, title, toc, links):
+    """The EPUB 2 contents list, which older readers need to show chapters."""
+    root = ET.Element("ncx", nsmap={None: NCX}, version="2005-1")
+    uid = package.find("metadata").findtext(f"{{{DC}}}identifier")
+    ET.SubElement(ET.SubElement(root, "head"), "meta", name="dtb:uid", content=uid)
+    ET.SubElement(ET.SubElement(root, "docTitle"), "text").text = title
+    count = itertools.count(1)
+
+    def add(nodes, parent):
+        for node in nodes:
+            n = str(next(count))
+            point = ET.SubElement(parent, "navPoint", id="nav-" + n, playOrder=n)
+            ET.SubElement(ET.SubElement(point, "navLabel"), "text").text = node.label
+            ET.SubElement(point, "content", src=links[node.target])
+            add(node.children, point)
+
+    add(toc, ET.SubElement(root, "navMap"))
+    return root
+
+
 def cover_page(book):
     """A stored cover needs its own page unless the book already shows it."""
     cover = book.metadata.coverAssetId
@@ -422,7 +557,7 @@ def write_container(z):
     z.writestr("META-INF/container.xml", document(root, ""))
 
 
-def build(book, mode, path):
+def build(book, mode, path, fonts=None):
     meta = book.metadata
     if not all(x and x.strip() for x in (meta.title, meta.author, meta.language)):
         raise ValueError("Supply title, author and language")
@@ -436,12 +571,6 @@ def build(book, mode, path):
     ol = ET.SubElement(toc, NS + "ol")
     with ZipFile(path, "x", compression=ZIP_DEFLATED) as z:
         write_container(z)
-        for i, (key, mime) in enumerate(embedded_fonts(book, mode).items(), 1):
-            data = book._files.get(key)
-            if not data or sha256(data).hexdigest() != key.split(".")[0]:
-                raise ValueError("Missing or modified font")
-            item(f"font-{i}", plan.fonts[key], mime)
-            z.writestr("EPUB/" + plan.fonts[key], data)
         seen = {}
         for a in assets.values():
             data = book._files.get(a.key)
@@ -466,6 +595,7 @@ def build(book, mode, path):
                     navigation(node.children, ET.SubElement(li, NS + "ol"))
 
         navigation(book.toc, ol)
+        landmarks(book, plan, nav, body)
         contents = {}
         if book.source.wordLayout:
             from .word_chapters import empty_contents
@@ -490,8 +620,20 @@ def build(book, mode, path):
             ET.SubElement(spine, "itemref", idref=name)
             z.writestr(f"EPUB/{name}.xhtml", document(doc))
         z.writestr("EPUB/nav.xhtml", document(nav))
-        rules = tidy(css(book, mode, plan), elements_used(pages.values()))
+        item("ncx", "toc.ncx", "application/x-dtbncx+xml")
+        spine.set("toc", "ncx")
+        z.writestr(
+            "EPUB/toc.ncx", document(ncx(package, meta.title, book.toc, plan.links), "")
+        )
+        rules = stylesheet(book, mode, plan, fonts, pages.values())
         z.writestr("EPUB/style.css", rules.encode())
+        if mode in DESIGNS and DIVIDER in rules:
+            item("divider", "divider.svg", "image/svg+xml")
+            z.writestr("EPUB/divider.svg", divider(mode))
+        packaged = packaged_fonts(book, mode, plan, rules)
+        for i, (href, mime, data) in enumerate(packaged, 1):
+            item(f"font-{i}", href, mime)
+            z.writestr("EPUB/" + href, data)
         z.writestr("EPUB/content.opf", document(package, ""))
 
 
@@ -513,7 +655,7 @@ def formatted_text(element, marks=()):
             yield from ((c, marks) for c in child.tail)
 
 
-def compare(book, path, mode=None):
+def compare(book, path, mode=None, fonts=None):
     """Reopen the EPUB and check it against the book, character by character."""
     from itertools import zip_longest
 
@@ -543,29 +685,49 @@ def compare(book, path, mode=None):
                 plan.images[assets[book.metadata.coverAssetId].key]
             ]:
                 raise ValueError("Cover mismatch")
-        if mode:
-            expected = embedded_fonts(book, mode)
-            declared = {
-                i.get("href"): i.get("media-type")
-                for i in package.findall(".//{*}item")
-                if i.get("media-type", "").startswith("font/")
-            }
-            if declared != {plan.fonts[k]: m for k, m in expected.items()} or {
-                p for p in z.namelist() if p.startswith("EPUB/fonts/")
-            } != {"EPUB/" + plan.fonts[k] for k in expected}:
-                raise ValueError("Font manifest mismatch")
-            for key in expected:
-                if z.read("EPUB/" + plan.fonts[key]) != book._files[key]:
-                    raise ValueError("Font mismatch")
         nav = ET.fromstring(z.read("EPUB/nav.xhtml"))
-        if [(a.text, a.get("href")) for a in nav.iter(NS + "a")] != list(toc(book.toc)):
+        listed = list(toc(book.toc))
+        if [
+            (a.text, a.get("href")) for a in nav.find(f".//{NS}nav").iter(NS + "a")
+        ] != listed:
+            raise ValueError("Navigation mismatch")
+        older = ET.fromstring(z.read("EPUB/toc.ncx"))
+        if [
+            (p.findtext("{*}navLabel/{*}text"), p.find("{*}content").get("src"))
+            for p in older.iter(f"{{{NCX}}}navPoint")
+        ] != listed:
             raise ValueError("Navigation mismatch")
         for a in book.assets:
             if z.read("EPUB/" + plan.images[a.key]) != book._files[a.key]:
                 raise ValueError("Asset mismatch")
         pages = {key: ET.fromstring(z.read(f"EPUB/{manifest[key]}")) for key in spine}
         if mode:
-            rules = tidy(css(book, mode, plan), elements_used(pages.values()))
+            rules = stylesheet(book, mode, plan, fonts, pages.values())
+            if (
+                mode in DESIGNS
+                and DIVIDER in rules
+                and (
+                    manifest.get("divider") != "divider.svg"
+                    or package.find(".//{*}item[@id='divider']").get("media-type")
+                    != "image/svg+xml"
+                    or "EPUB/divider.svg" not in z.namelist()
+                    or z.read("EPUB/divider.svg") != divider(mode)
+                )
+            ):
+                raise ValueError("Divider mismatch")
+            expected = packaged_fonts(book, mode, plan, rules)
+            declared = {
+                i.get("href"): i.get("media-type")
+                for i in package.findall(".//{*}item")
+                if i.get("media-type", "").startswith("font/")
+            }
+            if declared != {href: mime for href, mime, _ in expected} or {
+                p for p in z.namelist() if p.startswith("EPUB/fonts/")
+            } != {"EPUB/" + href for href, _, _ in expected}:
+                raise ValueError("Font manifest mismatch")
+            for href, _, data in expected:
+                if z.read("EPUB/" + href) != data:
+                    raise ValueError("Font mismatch")
             if z.read("EPUB/style.css") != rules.encode():
                 raise ValueError("Stylesheet mismatch")
         for section in book.chapters():
@@ -672,10 +834,10 @@ def compare(book, path, mode=None):
 def recommend(book):
     kinds = {b.type for b in book.blocks()}
     if "verse" in kinds:
-        return "elegant"
+        return "fiction-saga"
     if kinds & {"list", "table", "note"} or any(n.children for n in book.toc):
-        return "modern"
-    return "classic"
+        return "fiction-side-a"
+    return "fiction-hearth"
 
 
 def convert(
@@ -687,7 +849,13 @@ def convert(
     stage=None,
     word_overrides=None,
     source_metadata=None,
+    chapter_names=None,
+    fonts=None,
+    pages=(),
+    page_text=None,
+    replace_pages=(),
 ):
+    from .chapters import rename_chapters
     from .quality import qualify
 
     output = Path(output)
@@ -695,6 +863,8 @@ def convert(
         raise FileExistsError(output)
     if output.suffix.lower() != ".epub":
         raise ValueError("Expected .epub output")
+    if mode == "preserve" and (pages or page_text):
+        raise ValueError("Added pages require a template")
     detected = []
     if mode != "preserve" and book.source.format in ("doc", "docx"):
         from .word_review import confidence_counts
@@ -703,15 +873,13 @@ def convert(
         confirmed = book.metadata
         if source_metadata is not None:
             book = book.model_copy(update={"metadata": source_metadata})
-        book, detected = prepare(book, overrides=word_overrides, rows=rows)
+        findings = []
+        book, detected = prepare(
+            book, overrides=word_overrides, rows=rows, findings=findings
+        )
         if source_metadata is not None:
-            if (
-                book.toc
-                and book.toc[0].label == (book.metadata.title or "Front matter")
-                and book.sections[0].role == "front"
-            ):
-                book.toc[0].label = confirmed.title
             book.metadata = confirmed
+        book = clean_typing(book)
         confidence = confidence_counts(rows)
         by_id = {r["id"]: r for r in rows}
         for item in detected:
@@ -723,15 +891,30 @@ def convert(
             )
     elif word_overrides:
         raise ValueError("Word review requires a Word template")
+    book = rename_chapters(book, chapter_names)
+    if mode != "preserve":
+        text = dict(page_text or {})
+        book = edit_pages(book, {key: text.pop(key) for key in replace_pages})
+        pages = [key for key in pages if key not in replace_pages]
+        book = add_pages(book, pages, page_text=text)
+
+    def verify(candidate):
+        try:
+            compare(book, candidate, mode, fonts)
+        except ValueError as exc:
+            if book.source.format != "pdf":
+                raise
+            raise Refusal("content_check", str(exc)) from exc
+
     with scratch(output.parent) as folder:
         path = Path(folder) / "candidate.epub"
-        build(book, mode, path)
+        build(book, mode, path, fonts)
         report = qualify(
             path,
             output,
             auto=auto,
             stage=stage,
-            verify=lambda p: compare(book, p, mode),
+            verify=verify,
         )
     return {
         **report,
@@ -753,11 +936,18 @@ def convert(
             }
         ),
         "design": mode,
+        **(
+            {"elementCounts": element_counts(book)}
+            if book.source.format == "pdf"
+            else {}
+        ),
+        "fonts": google_fonts.chosen(fonts),
         **({"detectedElements": detected} if detected else {}),
         **(
             {
                 "elementCounts": element_counts(book),
                 "confidenceCounts": confidence,
+                "wordFindings": findings,
                 "wordOverrides": word_overrides or {},
             }
             if mode != "preserve" and book.source.format in ("doc", "docx")
@@ -767,6 +957,9 @@ def convert(
         "sections": len(book.sections),
         "assets": len(book.assets),
         "coverPage": cover_page(book),
+        "hasCover": bool(book.metadata.coverAssetId),
+        "addedPages": sorted(pages),
+        "replacedPages": sorted(replace_pages),
         "blocks": sum(1 for _ in book.blocks()),
         "warnings": [w.model_dump() for w in book.warnings],
     }

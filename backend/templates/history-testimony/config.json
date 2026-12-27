@@ -1,0 +1,9 @@
+{
+  "id": "history-testimony",
+  "version": 3,
+  "genre": "history",
+  "name": "Testimony",
+  "description": "A small seal sits below formal capitals.",
+  "dropCaps": true,
+  "indent": true
+}

@@ -1,0 +1,18 @@
+body { font-family: "Lora", Georgia, "Times New Roman", Times, serif; }
+.half-title, .book-title, .part-number, .part-title, .chapter-number, .contents-title, h1, .chapter-title { font-family: "Dancing Script", Georgia, "Times New Roman", Times, serif; }
+h1, .chapter-title { font-size: 1.85em; font-weight: bold; margin: 2em 0 .3em; }
+.chapter-number { font-family: "Nunito Sans", Verdana, Arial, sans-serif; font-size: 1.3em; font-weight: bold; margin: 1.6em 0 .3em; }
+.chapter-subtitle { font-family: "Nunito Sans", Verdana, Arial, sans-serif; font-size: .95em; margin: 0 0 2em; }
+h1 + .opening-paragraph, .chapter-title + .opening-paragraph, h1 + p.paragraph { margin-top: 2em; }
+.opening-paragraph, .body-paragraph, .dialogue { text-align: left; line-height: 1.65; }
+/* Title, front and back matter */
+.half-title { font-size: 1.4em; font-weight: 700; }
+.book-title { font-size: 3.2em; line-height: 1.15; font-weight: 700; }
+.subtitle { font-family: "Nunito Sans", Verdana, Arial, sans-serif; font-size: 1.1em; font-style: normal; }
+.author-name { font-family: "Nunito Sans", Verdana, Arial, sans-serif; font-size: 1.1em; font-weight: bold; letter-spacing: .06em; text-transform: uppercase; }
+.publisher { font-family: "Nunito Sans", Verdana, Arial, sans-serif; font-size: .75em; letter-spacing: .14em; text-transform: uppercase; }
+.dedication { font-style: italic; }
+.contents-title, p.contents-title { font-size: 1.8em; font-weight: 700; }
+.part-number { font-family: "Nunito Sans", Verdana, Arial, sans-serif; font-size: .95em; letter-spacing: .16em; text-transform: uppercase; }
+.part-title { font-size: 2.4em; font-weight: 700; }
+h2, h2.section-title, p.section-title { font-family: "Nunito Sans", Verdana, Arial, sans-serif; }

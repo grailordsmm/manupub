@@ -1,0 +1,9 @@
+{
+  "id": "poetry-meadow",
+  "version": 3,
+  "genre": "poetry",
+  "name": "Meadow",
+  "description": "A stem of grass sits above gently indented verse.",
+  "dropCaps": false,
+  "indent": true
+}

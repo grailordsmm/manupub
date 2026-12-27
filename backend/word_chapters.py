@@ -2,7 +2,8 @@
 
 import re
 
-from .numbers import ENGLISH, FOREIGN
+from .numbers import ENGLISH, FIGURE, FOREIGN
+from .word_styles import PROTECTED, reference_only
 
 FRONT = {
     "contents",
@@ -31,13 +32,74 @@ BACK = {
     "index",
 }
 
-NUMBER = re.compile(
-    rf"(?:chapter\s+(?:\d+|[ivxlcdm]+|{ENGLISH})|{FOREIGN})", re.IGNORECASE
-)
+PREFIX = r"(?:chapter|ch\.?)\s+"
+NUMBER = re.compile(rf"(?:{PREFIX}(?:{FIGURE}|{ENGLISH})|{FOREIGN})", re.IGNORECASE)
+CHAPTER = re.compile(NUMBER.pattern + r"\b(.*)", re.IGNORECASE)
+
+
+def chapter_line(text):
+    """A marker may stand alone, introduce a title, or start a prose sentence."""
+    match = CHAPTER.fullmatch(text)
+    if not match:
+        return False
+    tail = match[1].strip()
+    return not tail or tail[0] in ":–—-.“‘" or tail[0].isupper() or tail[0].isdigit()
 
 
 def line(block):
     return "".join(r.text or "\n" for r in block.runs).strip()
+
+
+def titled(value):
+    """A short capitalized line, as a title below a chapter number would be."""
+    words = value.split()
+    return (
+        0 < len(words) <= 8
+        and "\n" not in value
+        and value[0].isupper()
+        and value[-1] not in '.,;:!?…”"’'
+        and all(w[0].isupper() or len(w) <= 4 for w in words)
+    )
+
+
+def ends_sentence(value):
+    return value.rstrip('”’"»)]').endswith((".", "!", "?"))
+
+
+def split_title(value, following):
+    """A short line between a chapter number and prose can use sentence case."""
+    return (
+        2 <= len(value.split()) <= 8
+        and len(value) <= 80
+        and value[0].isupper()
+        and not re.search(r"[,;:\t\n.!?…”’]", value)
+        and not re.match(PREFIX, value, re.IGNORECASE)
+        and len(following.split()) >= 4
+        and ends_sentence(following)
+    )
+
+
+def name_numbers(book):
+    """Add the plain title line below a lone chapter number to its contents entry."""
+    for section, node in zip(book.sections, book.toc, strict=True):
+        marker, *rest = section.blocks
+        if section.role != "chapter" or not NUMBER.fullmatch(line(marker)):
+            continue
+        shown = [b for b in rest if b.type != "paragraph" or line(b)][:2]
+        if (
+            len(shown) == 2
+            and all(b.type == "paragraph" for b in shown)
+            and (titled(line(shown[0])) or split_title(line(shown[0]), line(shown[1])))
+            and not (
+                shown[0].style and book.styles[shown[0].style].word_name in PROTECTED
+            )
+            and not reference_only(book.styles, shown[0].runs)
+            and not any(r.href or r.target or r.noteId or r.br for r in shown[0].runs)
+            and not titled(line(shown[1]))
+            and not (shown[0].wordPosition and shown[0].wordPosition.boundary)
+            and node.label == line(marker)
+        ):
+            node.label += " — " + line(shown[0])
 
 
 def combine_headings(book):
@@ -54,7 +116,7 @@ def combine_headings(book):
                     b.type == "paragraph" and not line(b) for b in previous.blocks[1:]
                 )
                 and not NUMBER.match(node.label)
-                and not re.match(r"^chapter\s", node.label, re.IGNORECASE)
+                and not re.match(PREFIX, node.label, re.IGNORECASE)
                 and node.label.casefold() not in FRONT | BACK
                 and len(node.label) <= 100
                 and not first.wordPosition.contentsEntry
@@ -67,6 +129,7 @@ def combine_headings(book):
         sections.append(section)
         nav.append(node)
     book.sections, book.toc = sections, nav
+    name_numbers(book)
 
 
 def paginated_chapters(book):
@@ -88,8 +151,8 @@ def title_page_author(book):
     title, author = (book.styles[b.style] for b in lines)
     name = line(lines[1])
     if (
-        title.sourceName.lower() in ("title", "book title")
-        and author.sourceName.lower() == "subtitle"
+        title.word_name in ("title", "book title")
+        and author.word_name == "subtitle"
         and author.alignment == "center"
         and any(b.wordPosition and b.wordPosition.region > 1 for b in book.blocks())
         and re.fullmatch(r"[A-Z][\w’'-]+(?: [A-Z][\w’'-]+){1,3}", name)

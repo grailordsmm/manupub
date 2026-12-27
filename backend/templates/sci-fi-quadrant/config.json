@@ -1,0 +1,9 @@
+{
+  "id": "sci-fi-quadrant",
+  "version": 3,
+  "genre": "science-fiction",
+  "name": "Quadrant",
+  "description": "A four-cornered sight sits below a grid of capitals.",
+  "dropCaps": true,
+  "indent": true
+}

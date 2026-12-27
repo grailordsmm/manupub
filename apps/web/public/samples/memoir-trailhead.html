@@ -1,0 +1,380 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Book preview</title><style>body{max-width:42em;margin:auto;padding:1em;overflow-wrap:anywhere}img{max-width:100%}p{white-space:pre-wrap}@font-face {
+  font-family: "EB Garamond";
+  font-style: italic;
+  font-weight: 700;
+  src: url("/api/fonts/eb-garamond-bold-italic.ttf");
+}
+
+@font-face {
+  font-family: "EB Garamond";
+  font-style: normal;
+  font-weight: 700;
+  src: url("/api/fonts/eb-garamond-bold.ttf");
+}
+
+@font-face {
+  font-family: "EB Garamond";
+  font-style: italic;
+  font-weight: 400;
+  src: url("/api/fonts/eb-garamond-italic.ttf");
+}
+
+@font-face {
+  font-family: "EB Garamond";
+  font-style: normal;
+  font-weight: 400;
+  src: url("/api/fonts/eb-garamond.ttf");
+}
+
+@font-face {
+  font-family: "Cabin";
+  font-style: italic;
+  font-weight: 700;
+  src: url("/api/fonts/cabin-bold-italic.ttf");
+}
+
+@font-face {
+  font-family: "Cabin";
+  font-style: normal;
+  font-weight: 700;
+  src: url("/api/fonts/cabin-bold.ttf");
+}
+
+@font-face {
+  font-family: "Cabin";
+  font-style: italic;
+  font-weight: 400;
+  src: url("/api/fonts/cabin-italic.ttf");
+}
+
+@font-face {
+  font-family: "Cabin";
+  font-style: normal;
+  font-weight: 400;
+  src: url("/api/fonts/cabin.ttf");
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.2;
+  overflow-wrap: break-word;
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+}
+
+table {
+  border-collapse: collapse;
+}
+
+td,
+th {
+  border: 1px solid;
+  padding: .3em;
+}
+
+li p,
+td p {
+  text-indent: 0;
+}
+
+li p[class],
+td p[class],
+th p[class] {
+  margin-left: 0;
+  margin-right: 0;
+  text-indent: 0;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+.book-title,
+.chapter-title,
+.chapter-number {
+  break-after: avoid;
+  page-break-after: avoid;
+  line-height: 1.2;
+  overflow-wrap: break-word;
+}
+
+h4,
+h5,
+h6 {
+  font-size: 1em;
+  margin: 1em 0 .4em;
+}
+
+h2,
+h3,
+h4,
+h5,
+h6 {
+  text-align: left;
+}
+
+li p,
+td p,
+th p {
+  margin: 0;
+  text-align: left;
+}
+
+p {
+  font-size: 1em;
+  orphans: 2;
+  widows: 2;
+  margin: 0;
+  text-indent: 1.3em;
+}
+
+h1 + p,
+.scene-break + p {
+  text-indent: 0;
+}
+
+h1 + p {
+  margin-top: 2em;
+}
+
+.book-title,
+.subtitle,
+.author-name,
+.dedication,
+.chapter-number,
+.chapter-subtitle {
+  text-align: center;
+  text-indent: 0;
+}
+
+.copyright {
+  font-size: .75em;
+  line-height: 1.45;
+  margin: 0 10% .9em;
+  text-align: center;
+  text-indent: 0;
+  overflow-wrap: anywhere;
+}
+
+.dedication + .dedication {
+  margin-top: 0;
+}
+
+.copyright:first-child {
+  margin-top: 5em;
+}
+
+.chapter-number + .chapter-title {
+  break-before: avoid;
+  page-break-before: avoid;
+  margin-top: 0;
+}
+
+h1::after,
+.chapter-title::after,
+.book-title::after {
+  content: "";
+  display: block;
+  width: 7.5rem;
+  max-width: 90%;
+  height: 1.5rem;
+  margin: .65rem auto 0;
+  background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxODAiIGhlaWdodD0iMzYiIHZpZXdCb3g9Ii05MCAtMTggMTgwIDM2IiBmaWxsPSJub25lIiBzdHJva2U9IiM2NDY0NjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLXdpZHRoPSIxLjQ1Ij4KICA8Y2lyY2xlIGN4PSIyNiIgY3k9IjAiIHI9IjIuNiIgZmlsbD0iIzY0NjQ2NCIvPgogIDxjaXJjbGUgY3g9IjM1IiBjeT0iMCIgcj0iMiIgZmlsbD0iIzY0NjQ2NCIvPgogIDxjaXJjbGUgY3g9IjQzIiBjeT0iMCIgcj0iMS40IiBmaWxsPSIjNjQ2NDY0Ii8+CiAgPHBhdGggZD0iTTUwIDBINzkiIHN0cm9rZS13aWR0aD0iMS40IiBmaWxsPSJub25lIi8+CiAgPGcgdHJhbnNmb3JtPSJzY2FsZSgtMSAxKSI+CiAgICA8Y2lyY2xlIGN4PSIyNiIgY3k9IjAiIHI9IjIuNiIgZmlsbD0iIzY0NjQ2NCIvPgogICAgPGNpcmNsZSBjeD0iMzUiIGN5PSIwIiByPSIyIiBmaWxsPSIjNjQ2NDY0Ii8+CiAgICA8Y2lyY2xlIGN4PSI0MyIgY3k9IjAiIHI9IjEuNCIgZmlsbD0iIzY0NjQ2NCIvPgogICAgPHBhdGggZD0iTTUwIDBINzkiIHN0cm9rZS13aWR0aD0iMS40IiBmaWxsPSJub25lIi8+CiAgPC9nPgogIDxwYXRoIGQ9Ik0wIC0xMlE4IC0xMiA4IC00UTggMiAwIDEzUS04IDIgLTggLTRRLTggLTEyIDAgLTEyWk0tMyAtNEEzIDMgMCAxIDAgMyAtNEEzIDMgMCAxIDAgLTMgLTQiIHN0cm9rZS13aWR0aD0iMC44IiBmaWxsPSIjNjQ2NDY0Ii8+Cjwvc3ZnPgo=");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+}
+
+.book-title::after {
+  margin-top: 1rem;
+}
+
+@media (max-width: 24em) {
+  body .book-title {
+    font-size: 1.65em;
+    letter-spacing: .04em;
+    margin-left: 0;
+    margin-right: 0;
+  }
+
+  body .chapter-title {
+    letter-spacing: .04em;
+    margin-left: 0;
+    margin-right: 0;
+  }
+}
+
+h3 {
+  font-size: 1.1em;
+  font-weight: bold;
+  margin: 1.4em 0 .5em;
+  text-align: left;
+  text-indent: 0;
+  break-after: avoid;
+}
+
+.opening-paragraph {
+  margin: 0;
+  text-align: justify;
+  text-indent: 0;
+}
+
+.body-paragraph,
+.dialogue {
+  margin: 0;
+  text-align: justify;
+  text-indent: 1.3em;
+}
+
+body {
+  margin: 5%;
+  font-size: 1em;
+  line-height: 1.5;
+  text-align: justify;
+  font-family: "EB Garamond", "Times New Roman", Times, serif;
+}
+
+.book-title,
+.chapter-number,
+h1,
+.chapter-title {
+  font-family: "Cabin", "Trebuchet MS", Tahoma, Arial, sans-serif;
+}
+
+h1,
+.chapter-title {
+  line-height: 1.2;
+  text-align: center;
+  font-size: 1.2em;
+  font-weight: bold;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  margin: 2.8em 0 .5em;
+}
+
+.chapter-number {
+  margin: 3.5em 0 .5em;
+  font-size: .9em;
+  letter-spacing: .1em;
+}
+
+.chapter-subtitle {
+  break-after: avoid;
+  font-size: .85em;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  margin: 0 0 2.2em;
+}
+
+h1 + .opening-paragraph::first-line,
+.chapter-title + .opening-paragraph::first-line,
+.chapter-subtitle + .opening-paragraph::first-line {
+  font-variant: small-caps;
+  letter-spacing: .06em;
+}
+
+.scene-break + .opening-paragraph::first-line {
+  font-variant: small-caps;
+  letter-spacing: .06em;
+}
+
+h1 + .opening-paragraph,
+.chapter-title + .opening-paragraph {
+  margin-top: 2.2em;
+}
+
+h1::after,
+.chapter-title::after {
+  width: 7rem;
+  height: 1.4rem;
+}
+
+.book-title {
+  margin: 2.2em 0 .5em;
+  font-size: 2.4em;
+  line-height: 1.15;
+  text-transform: uppercase;
+  letter-spacing: .02em;
+  font-weight: 700;
+}
+
+.subtitle {
+  margin: 0 0 1.6em;
+  font-family: "EB Garamond", "Times New Roman", Times, serif;
+  font-size: .85em;
+  font-style: normal;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.author-name {
+  margin: 2.4em 0 .6em;
+  font-family: "Cabin", "Trebuchet MS", Tahoma, Arial, sans-serif;
+  font-size: 1.15em;
+  font-weight: bold;
+  text-transform: uppercase;
+}
+
+.dedication {
+  line-height: 1.6;
+  margin: 6em 15% 1em;
+  font-style: italic;
+}
+
+h2 {
+  font-size: 1.25em;
+  font-weight: bold;
+  margin: 1.8em 0 .7em;
+  text-align: center;
+  text-indent: 0;
+  font-family: "EB Garamond", "Times New Roman", Times, serif;
+}
+
+p,
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  white-space: pre-wrap;
+}
+
+p:empty {
+  min-height: 1em;
+}
+
+.scene-break {
+  font-size: 1em;
+  margin: 1.5em auto;
+  text-align: center;
+  text-indent: 0;
+}
+</style><body><section data-spine="What the Kitchen Knew">
+    <p class="book-title">What the Kitchen Knew</p>
+    <p class="subtitle">A Memoir</p>
+    <p class="author-name">Clara Wren</p>
+  </section><section data-spine="Copyright">
+    <p class="copyright">Copyright © 2026 Clara Wren</p>
+    <p class="copyright">All rights reserved.</p>
+    <p class="copyright">First edition</p>
+  </section><section data-spine="Dedication">
+    <p class="dedication">For my brothers, who remember it differently</p>
+  </section><section data-spine="1 — The Yellow Table">
+    <p class="chapter-number">1</p>
+    <h1 class="chapter-title">The Yellow Table</h1>
+    <p class="chapter-subtitle">Spring 1979</p>
+    <p class="opening-paragraph">Everything important in my family was said at the yellow table, usually by someone who was looking at the stove.</p>
+    <p class="body-paragraph">I learned to read there, upside down, from my mother’s letters. <em class="">Do not worry</em>, they all began.</p>
+    <p class="dialogue">“Who are you writing to?” I asked her once.</p>
+    <p class="body-paragraph">She capped the pen and looked at me as if I had come in from a long way off. “To me,” she said.</p>
+    <p class="scene-break">* * *</p>
+    <p class="opening-paragraph">I have the table now. It has been painted twice, and the yellow still comes through.</p>
+    <p class="body-paragraph">When I sit down to write, I find that I am looking at the stove.</p>
+  </section></body></html>

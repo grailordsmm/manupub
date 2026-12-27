@@ -1,0 +1,9 @@
+{
+  "id": "historical-manor",
+  "version": 3,
+  "genre": "historical",
+  "name": "Manor",
+  "description": "An estate seal sits beneath formal serif capitals.",
+  "dropCaps": false,
+  "indent": true
+}

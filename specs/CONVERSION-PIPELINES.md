@@ -4,19 +4,36 @@ Detect actual file structure before selecting an adapter. Analysis returns suppo
 
 | Source | Primary path | Escalation or failure |
 |---|---|---|
-| DOC | Read legacy binary prose with Apache POI HWPF. Map supported records to temporary DOCX, then use the Word path. Never start an office application or contact printers. | Record normalization warnings. Text boxes move to the end with a warning. Footnotes and endnotes stop with a request for a DOCX copy. |
+| DOC | Read legacy binary prose with Apache POI HWPF. Carry supported paragraph names, outline levels, list markers and resolved run formatting into a temporary DOCX. Use the [shared Word rules](FORMATTING-ENGINE.md#automatic-word-structure) on that copy. Never start an office application or contact printers. | Record normalization warnings. Original character style names may be unavailable. Text boxes move to the end with a warning. Footnotes and endnotes stop with a request for a DOCX copy. |
 | DOCX | Read paragraphs, runs, styles, numbering and tables with python-docx. Resolve inheritance, relationships, notes, drawings and unsupported high-level structures with lxml. Produce Book JSON. | [Simplify](#simplified-word-features) rich features, keep their text and warn. Stop only when text cannot be read reliably. |
-| Text PDF | Extract Docling word cells, coordinates and bitmap bounds. Check page sizes before rendering. Infer paragraphs, columns, headings and recurring page furniture. Rejoin line-end hyphens and paragraphs split across pages. Keep web links, underlines and ruled tables. Offer reviewed reflow or page preservation. | Keep an ambiguous page as one picture with a warning. Offer only fixed layout when about half the pages or more are ambiguous. Use Docling rendering for fixed pages and OCR crops. |
+| Text PDF | Extract Docling word cells, coordinates and bitmap bounds. Check page sizes before rendering. Infer paragraphs, columns, headings and recurring page furniture. Rejoin line-end hyphens and paragraphs split across pages. Keep web links, underlines and ruled tables. | Render an ambiguous page in place. Keep reflow available while readable text remains and the book fits the processing limits. When no reliable reflow survives, select original pages automatically. |
 | Scanned or mixed PDF | Identify pages or regions without usable text. Use OCR for those regions on reflow. Merge by position without duplicating an existing text layer. | Flag uncertain recognition. Page rendering can bypass OCR for visual preservation with a searchable-text warning. |
 | Complex PDF | Preserve verified geometric column order. When configured, compare the text sequence with local Docling Heron and report disagreement or incomplete review. Table reconstruction remains unqualified. Prefer fixed layout for highly positioned designs. | Escalate ambiguous regions only under [AI policy](AI-ENGINE.md). Never guess a reading order silently. |
 | EPUB | Inspect container, package, manifest, spine, navigation, styling and resources. Validate before changes. | Keep the native route by default. Offer [templates](#restyled-epub) for reflowable input that can be read in full. Reject locked inputs. Report unrecoverable damage. |
 
 Read Word pagination from stored file records only. Keep section settings and explicit boundary evidence on the baseline for [preset interpretation](FORMATTING-ENGINE.md#automatic-word-structure). Do not import the cached values of running headers or footers as body paragraphs. Warn before excluding margins.
 
+## Flowing text or fixed pages
+
+Most books should flow. Suggest fixed pages only when the look of the whole book matters more than resizable text. [layouts.py](../backend/layouts.py) decides from the pages alone. File names and metadata are never evidence.
+
+For each PDF page measure the share covered by pictures, the native words, the words recognized inside pictures and recipe vocabulary. A page is visual when pictures cover at least 35% of it and it has fewer than 80 words, or when its text could not be put in order.
+
+| Result | Evidence |
+|---|---|
+| pictures | At least half the pages are visual, with fewer than 80 words a page on average. Picture books and comics. |
+| cookbook | Recipe words on at least a fifth of the pages, and pictures on at least a quarter. |
+| designed | At least half the pages are visual, with more text. Magazines and textbooks. |
+| text | Everything else, including novels with maps or plates, recipes without pictures and scans of ordinary text pages. |
+
+The first three select Keep the Page Layout by default. All eligible modes stay available. Word has no pages to measure, so count its pictures, words and recipes and advise a PDF copy. Word never produces fixed pages. An EPUB is fixed when it declares so through rendition:layout, most of its spine items, the Kindle fixed-layout entry or the Apple display options.
+
+The thresholds are provisional. They were set on synthetic books, and recipe words cover English and the main words of five other languages.
+
 ## Three representations
 
 1. **Reflowable** uses [Book JSON](BOOK-SCHEMA.md). Apply a template or map source styles. Emit semantic chapter XHTML, CSS, linked resources and navigation. Word uses this path unless a separately qualified layout renderer exists.
-2. **Fixed layout** uses ordered pages with stable source IDs, width, height, coordinate units, positioned objects, stacking order and available text equivalents. Emit one viewport per page with matching geometry, pre-paginated package metadata, page order and navigation. Check clipping and scale. Do not apply paragraph templates.
+2. **Fixed layout** uses ordered pages with stable source IDs, width, height, coordinate units, positioned objects, stacking order and available text equivalents. Emit one viewport per page with matching geometry, pre-paginated package metadata, page order and navigation. Check clipping and scale. Do not apply paragraph templates. Place the words of the PDF behind each page picture, transparent, for search and read-aloud. Use top-level PDF bookmarks as the contents list, with a separate page list, when there are at least two in page order. Mark the first page as the cover image.
 3. **Native EPUB** retains the package graph, original version, layout, styles and IDs. Patch a working copy only for requested edits and verified repairs. Preserve formatting for reflowable input or preserve layout for fixed input. Do not rebuild through Book JSON unless the author chooses a template.
 
 For new packages write the uncompressed mimetype entry first, container locator, OPF metadata, manifest, spine, navigation, XHTML, CSS, cover and referenced assets. Generate EPUB 3. Preserve native navigation conventions when repairing older packages.
@@ -35,7 +52,7 @@ All paths converge at [QA](VALIDATION-REPAIR.md). Publish only checked EPUB file
 
 ## Reviewed print PDF reflow
 
-Omit verified blank print pages with a warning. Preserve dense first-page cover artwork, separated outlined title artwork and isolated closing rules as images. Review inferred cover and title alternatives. Keep other complex graphics on the fixed-layout path. Check recurring alternating headers and folios before opting into removal. Use recurring full line width only as evidence of paragraph boundaries in justified single-column prose. Retain raised ordinal suffixes in their original order. See [audited limits](OUTPUT-AUDIT.md).
+Omit verified blank print pages with a warning. Preserve dense first-page cover artwork, separated outlined title artwork and isolated closing rules as images. Review inferred cover and title alternatives. Keep pages with other complex graphics as full-page pictures in reading order. Check recurring alternating headers and folios before opting into removal. Use recurring full line width only as evidence of paragraph boundaries in justified single-column prose. Retain raised ordinal suffixes in their original order. See [audited limits](OUTPUT-AUDIT.md).
 
 Recognize a folio and title above an isolated thin top rule. Report omitted rules and require repeated evidence plus explicit removal for running text. Retain a large illustration below a short centered display heading with an image review warning. Check for additional text in those images during review. Keep Docling character normalization disabled. Where Docling still flattens quotation marks, restore glyphs only when surrounding text unambiguously identifies the original PDF character. Use the local PDF text layer for this check and retain Docling reading order.
 
@@ -51,10 +68,18 @@ The [simplifier](../backend/word_simplify.py) works on a private copy before ext
 
 Read the pages once, then [assemble](../backend/pdf/reflow.py) the book with and without repeated headers and page numbers. Both versions share block IDs. Removal is on by default in the web app when a header or page number clearly repeats, and stays an explicit option in the CLI. Report the page count and one example so the author can decide.
 
-[Hyphen repair](../backend/pdf/hyphens.py) uses a local dictionary and the vocabulary of the book. Keep the hyphen when neither supports joining. Join paragraphs across pages only when the first ends without closing punctuation and both share a style. Treat a single empty box, rule or shaded background as decoration and warn. Borderless tables remain page pictures.
+Both plain and formatted PDFs go straight to Book JSON. [PDF evidence](../backend/pdf/evidence.py) matches ordered top-level bookmarks to a unique visible line on the destination page. Simple tagged headings, paragraphs, captions and quotations can identify an entire line through its page and marked-content ID. Ignore unsupported mappings. Conflicts with an explicit paragraph tag or duplicate matches prevent a bookmark promotion. Never insert text from navigation or tags.
+
+[Manuscript reconstruction](../backend/pdf/structure.py) protects opening pages, chapter labels, scene markers, contents entries and likely headings before joining lines. Repeated double spacing, short final lines, indentation and sentence endings guide paragraph breaks. Keep inferred inset verse lines separate with explicit breaks. A continued sentence can cross consecutive pages or columns when type size and indentation agree. Flag uncertain splits. Treat a single empty box, rule or shaded background as decoration and warn. Borderless tables remain page pictures.
+
+[Hyphen repair](../backend/pdf/hyphens.py) uses a local dictionary and the vocabulary of the book. Prefer a compound printed intact elsewhere, including one with a nonbreaking hyphen. A confirmed split word can bridge an indent on the next page. Keep uncertain hyphens, including unfamiliar names, and keep unclear paragraph boundaries separate. Report the affected pages without logging source words.
+
+Consolidate identical native cells only when the text, font, size and bounding box match exactly on the same page. Retain distinct repetitions and keep their line boundaries. Disable margin removal if it would take all the readable text. If grouping loses or duplicates a native word, restore the entire affected page as one picture and continue. The share of visual pages influences the default layout, never the availability of otherwise valid reflow.
+
+Use [checked recovery](VALIDATION-REPAIR.md#repair-decisions) for a mismatch after grouping. The web app and CLI share [publication and fallback](../backend/pdf/conversion.py). If reflow cannot be established during analysis, the web app preselects the original page layout. The CLI can make the same substitution when automatic repair is enabled.
 
 ## Covers and accessibility
 
-An uploaded cover becomes cover.xhtml, first in the reading order, unless a block already shows it. Every new package declares schema.org access modes, features, hazards and a summary. Claim alternative text only when every meaningful picture has it. Fixed pages declare visual access only.
+An uploaded cover becomes cover.xhtml, first in the reading order, unless a block already shows it. It replaces a page that only shows the file's own cover. Every new package declares schema.org access modes, features, hazards and a summary. Claim alternative text only when every meaningful picture has it. Fixed pages declare visual access as sufficient, and textual access when the printed words are included.
 
 Fixed layout starts lossless at 144 dpi. If the page pictures exceed 48 MB it retries as compressed pictures at 144, 108 and 96 dpi and warns. An explicit --fixed-dpi is never changed.

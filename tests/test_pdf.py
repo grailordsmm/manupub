@@ -211,7 +211,7 @@ def test_pdf_cli(layout, name, tmp_path, corpus, capsys, monkeypatch):
         layout,
     ]
     if layout == "reflowable":
-        args += ["--design", "classic"]
+        args += ["--design", "fiction-hearth"]
     monkeypatch.setattr("sys.argv", args)
     main()
     result = json.loads(capsys.readouterr().out)
@@ -219,6 +219,38 @@ def test_pdf_cli(layout, name, tmp_path, corpus, capsys, monkeypatch):
     assert result["layout"] == layout and result["epubcheck"] == "passed"
     assert result["checks"][-1]["messages"] == []
     assert dest.exists()
+
+
+@pytest.mark.skipif(not os.getenv("EPUBCHECK_JAR"), reason="Java integration")
+def test_pdf_cli_recovers_complex_pages(tmp_path, capsys, monkeypatch):
+    from backend.__main__ import main
+
+    path, dest = tmp_path / "ambiguous.pdf", tmp_path / "converted.epub"
+    c = canvas(path)
+    for i in range(2):
+        c.drawString(20, 400, f"left {i}")
+        c.drawString(270, 400, "right")
+        c.showPage()
+    c.save()
+    monkeypatch.setattr(
+        "sys.argv",
+        [
+            "bookhiiv",
+            str(path),
+            str(dest),
+            "--language",
+            "en",
+            "--layout",
+            "reflowable",
+            "--design",
+            "fiction-hearth",
+        ],
+    )
+    main()
+    report = json.loads(capsys.readouterr().out)
+    assert report["recovery"]["reason"] == "pdf_complex"
+    assert report["layout"] == "fixed" and report["pages"] == 2
+    assert report["epubcheck"] == "passed" and dest.exists()
 
 
 def test_partial_layer(corpus):
@@ -385,10 +417,10 @@ def test_read_only_spine_audit(corpus, tmp_path):
     book, _ = read(corpus / "novel.pdf", remove_running=True)
     original = tmp_path / "original.epub"
     candidate = tmp_path / "candidate.epub"
-    build(book, "classic", original)
+    build(book, "fiction-hearth", original)
     before = original.read_bytes()
     book.sections[-1].blocks[-1].runs[0].text = "Changed passage"
-    build(book, "modern", candidate)
+    build(book, "fiction-side-a", candidate)
     rows = compare_spines(original, candidate)
     assert [row["normalizedMatch"] for row in rows] == [True, True, False]
     assert "Changed passage" not in json.dumps(rows)

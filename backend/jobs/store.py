@@ -30,8 +30,11 @@ NEXT = {
 LIMIT = int(os.getenv("BOOKHIIV_MAX_BYTES", "50000000"))
 QUEUE_LIMIT = int(os.getenv("BOOKHIIV_QUEUE_LIMIT", "50"))
 LEASE = 20
-TTL = int(os.getenv("BOOKHIIV_TTL", "3600"))
-if not (0 < LIMIT <= 50_000_000 and 0 < TTL <= 3600 and QUEUE_LIMIT > 0):
+# Files last as long as the visitor's cookies, which each visit renews.
+# Browsers keep a cookie for at most 400 days.
+MAX_TTL = 400 * 86400
+TTL = int(os.getenv("BOOKHIIV_TTL", "86400"))
+if not (0 < LIMIT <= 50_000_000 and 0 < TTL <= MAX_TTL and QUEUE_LIMIT > 0):
     raise ValueError("Invalid service limits")
 
 
@@ -62,6 +65,16 @@ def check(ok, status=409, code="conflict", message="Job state or revision change
         raise Problem(status, code, message)
 
 
+def adjustable(j):
+    if j["state"] == "failed":
+        return bool(j.get("adjustable"))
+    return (
+        j["state"] == "cancelled"
+        and j.get("action") == "convert"
+        and bool(j.get("baseline"))
+    )
+
+
 def snapshot(j):
     return {
         **{
@@ -76,9 +89,8 @@ def snapshot(j):
                 "error",
             )
         },
-        # A failed conversion can start again with other settings.
-        "adjustable": j["state"] == "failed" and bool(j.get("adjustable")),
-        "expiresAt": iso(j["deadline"]),
+        # A stopped conversion can start again with other settings.
+        "adjustable": adjustable(j),
         "progress": None,
     }
 
@@ -207,9 +219,16 @@ class Store:
             j["state"] != "expired" and j["deadline"] > time.time(),
             410,
             "expired",
-            "Session expired.",
+            "This book is no longer available.",
         )
         return j
+
+    def renew(self, key, secret):
+        with self.lock(key):
+            j = self.authorize(key, secret)
+            j["deadline"] = time.time() + TTL
+            self.save(j)
+            return j
 
     def start(self, j, action, config=None):
         if action == "convert":
@@ -235,7 +254,13 @@ class Store:
             j.update(
                 {k: old[k] for k in ("id", "owner", "revision", "deadline", "sequence")}
             )
-            j.update(events=[], warnings=[], error=None)
+            # Only a short-lived marker remains after the files are gone.
+            j.update(
+                events=[],
+                warnings=[],
+                error=None,
+                deadline=min(old["deadline"], time.time()),
+            )
         j.update(task=None, lease=None, artifacts=[], tickets={}, process=None)
         transition(j, state)
         self.save(j)
@@ -298,6 +323,10 @@ class Store:
                         if not (directory / lease).exists():
                             marker.unlink(missing_ok=True)
                 now = time.time()
+                # When retention shrinks, allow existing books one new window.
+                if j and j["state"] != "expired" and j["deadline"] > now + TTL:
+                    j["deadline"] = now + TTL
+                    self.save(j)
                 if not j or j["state"] == "expired":
                     self.purge(directory)
                 elif j["deadline"] <= now:

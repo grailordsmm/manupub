@@ -1,0 +1,22 @@
+body { font-family: "EB Garamond", "Times New Roman", Times, serif; }
+.half-title, .book-title, .part-number, .part-title, .chapter-number, .contents-title, h1, .chapter-title { font-family: "Cinzel", Georgia, "Times New Roman", Times, serif; }
+h1, .chapter-title { font-size: 1.3em; font-variant: small-caps; letter-spacing: .06em; margin: 3em 0 .5em; font-weight: bold; }
+.chapter-number { font-variant: small-caps; letter-spacing: .05em; }
+.chapter-subtitle { font-style: italic; }
+h1 + .opening-paragraph::first-letter, .chapter-title + .opening-paragraph::first-letter, .chapter-subtitle + .opening-paragraph::first-letter, h1 + p.paragraph::first-letter { float: left; font-size: 4em; line-height: 0.78; padding: .06em .08em 0 0; color: #888; }
+h1 + .opening-paragraph, .chapter-title + .opening-paragraph, h1 + p.paragraph { margin-top: 3.12em; }
+.chapter-subtitle { margin: 0 0 2.5em; }
+.scene-break { letter-spacing: .14em; margin: 1.4em auto; }
+.scene-break::before, .scene-break::after { content: ""; display: inline-block; width: 1.1em; max-width: 12%; vertical-align: .47em; border-top: 2px solid #777; margin: 0 .5em; }
+/* Title, front and back matter */
+.half-title { font-size: 1.4em; font-variant: small-caps; letter-spacing: .05em; font-weight: 400; }
+.book-title { font-size: 2.2em; line-height: 1.15; font-variant: small-caps; letter-spacing: .05em; font-weight: 400; }
+.subtitle { font-size: 1.1em; font-style: normal; font-variant: small-caps; letter-spacing: .06em; }
+.author-name { font-family: "Cinzel", Georgia, "Times New Roman", Times, serif; font-size: 1.15em; letter-spacing: .08em; }
+.publisher { font-size: .75em; letter-spacing: .14em; text-transform: uppercase; }
+.dedication { font-style: italic; }
+.contents-title, p.contents-title { font-size: 1.3em; font-variant: small-caps; letter-spacing: .05em; font-weight: 400; }
+.toc-entry { font-variant: small-caps; letter-spacing: .04em; }
+.part-number { font-size: .95em; letter-spacing: .16em; text-transform: uppercase; }
+.part-title { font-size: 1.7em; font-variant: small-caps; letter-spacing: .05em; font-weight: 400; }
+h2, h2.section-title, p.section-title { font-family: "Cinzel", Georgia, "Times New Roman", Times, serif; }

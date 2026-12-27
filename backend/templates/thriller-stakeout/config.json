@@ -1,0 +1,9 @@
+{
+  "id": "thriller-stakeout",
+  "version": 3,
+  "genre": "thriller",
+  "name": "Stakeout",
+  "description": "A sight line runs along the right edge of the heading.",
+  "dropCaps": false,
+  "indent": true
+}

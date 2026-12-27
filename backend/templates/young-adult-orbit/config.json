@@ -1,0 +1,9 @@
+{
+  "id": "young-adult-orbit",
+  "version": 3,
+  "genre": "young-adult",
+  "name": "Orbit",
+  "description": "A satellite marks each chapter. Narrator names appear in bold when present.",
+  "dropCaps": false,
+  "indent": true
+}

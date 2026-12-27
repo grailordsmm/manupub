@@ -1,0 +1,9 @@
+{
+  "id": "history-archive",
+  "version": 3,
+  "genre": "history",
+  "name": "Archive",
+  "description": "Centered capitals and a small book symbol introduce each chapter.",
+  "dropCaps": false,
+  "indent": true
+}

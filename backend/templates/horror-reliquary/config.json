@@ -1,0 +1,9 @@
+{
+  "id": "horror-reliquary",
+  "version": 3,
+  "genre": "horror",
+  "name": "Reliquary",
+  "description": "A pointed Gothic window sits beneath tall capitals.",
+  "dropCaps": true,
+  "indent": true
+}

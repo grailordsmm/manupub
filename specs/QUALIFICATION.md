@@ -7,7 +7,7 @@ The scope is trusted local manuscript conversion and repair. This milestone make
 | 0 | [Pinned Python environment](../requirements.txt), [POI lock](../tools/poi.json), engine comparison and benchmark below |
 | 1 | [Book JSON](../backend/model.py) enforces version, block shapes, ordered hierarchy, dimensions, style and resource references. Image bytes remain private sidecars. Book.restore checks their hashes. |
 | 2 | [Word adapter](../backend/word.py) and [Java DOC reader](../tools/ReadDoc.java) checked against independently written text, order, mark and chapter expectations for raw and styled Word files. Both binary fixtures use the same two paragraphs as their DOCX equivalents. |
-| 3 | User approved [Classic](../backend/templates/classic/preview.png), [Modern](../backend/templates/modern/preview.png) and [Elegant](../backend/templates/elegant/preview.png). Recommendations use local structure rules. |
+| 3 | User approved Classic, Modern and Elegant. On 2026-12-24 the owner replaced them with the [genre designs](FORMATTING-ENGINE.md#genre-designs-version-2). Results below that name them describe the earlier designs. Recommendations use local structure rules. |
 | 4 | [Rich fixture](../tests/test_phases.py) covers verse spaces, line breaks, styled links, notes and returns, image and caption, table cells, heading hierarchy, multilingual text, quotes and lists. [Prose tests](../tests/test_engine.py) reject altered text or missing emphasis. |
 | 5 | [Builder](../backend/epub.py) emits EPUB 3. EPUBCheck 5.4.0 passed for all three templates and preserve. Independent TOC and spine parse plus link clicks in Chromium at 390 and 768 px checked the sample. |
 | 6 | [Repair tests](../tests/test_phases.py) exercise native EPUB 2 NCX and EPUB 3 navigation, missing mimetype, incorrect media type and missing image declaration. Clean copies retain identical bytes. Unresolved links block publication. |
@@ -58,12 +58,28 @@ On 2026-12-21 the [qualification runner](../examples/qualify_pdf.py) generated f
 
 Reflow stayed within 390 and 768 px viewports. Fixed pages filled their declared viewports. [PDF tests](../tests/test_pdf.py) originally compared decoded images against PDFium renders for illustrated and mixed PDFs. They also verify that fixed layout skips OCR and check complete and partial scan text layers for duplication. See the [setup and commands](../README.md#pdf-to-epub-3). Regeneration writes PDFs, EPUBs, screenshots and reports.json under out/pdf/qualification.
 
+### Plain and typeset PDF reconstruction
+
+On 2026-12-26, 97 targeted tests passed locally. The selection covered the PDF suites, shared chapter controls, fixed bookmarks and selected PDF and Word jobs with EPUBCheck 5.4.0 enabled. The [new synthetic manuscripts](../tests/test_pdf_structure.py) checked separate chapter labels, opening pages, repeated passages, a numbering gap, double spacing, inset verse, printed contents, bookmarks and a simple tagged PDF. Deliberately removing emphasis or a link, changing text order or moving a picture stopped reflow.
+
+The [browser journey](../examples/qualify_web.py) passed in Chromium at 390 and 1440 pixels. It checked the PDF chapter list, accepted Low Tide, left High Tide unchecked and verified the downloaded navigation and text. The Windows test server logged nonfatal connection resets. After fixing Preserve alignment for centered front matter, five overlapping tests passed again, including a check of the packaged dedication CSS. The full browser journey was not repeated for the alignment change.
+
+These checks used synthetic files. Accuracy on independent manuscripts, arbitrary tag trees, complex reading orders and physical readers remains unmeasured. The Word benchmark scores do not apply to PDFs.
+
+### Automatic PDF recovery
+
+On 2026-12-27, 108 targeted tests passed locally with EPUBCheck 5.4.0 enabled. [Reconstruction tests](../tests/test_pdf_structure.py) introduced missing and reordered passages, changed emphasis, a missing web link and a moved picture. Each rebuilt edition matched the extracted inventory. Another test removed one native cell during grouping and verified that only its page became a picture. A worker test forced the packaged comparison to fail and verified the new fixed EPUB, source order, metadata, preview and job stages. The failed-final-check and exhausted-repair cases used simulated checker results.
+
+The [job tests](../tests/test_jobs.py) downloaded four page pictures followed by flowing text without a review decision. The CLI produced a checked fixed EPUB from two entirely ambiguous pages. The selection also covered the PDF parser, fonts, chapter controls, fixed bookmarks and selected refusal cases. These synthetic cases establish recovery behavior within the processing limits. They do not measure OCR accuracy or fidelity on real manuscripts.
+
+The production web build, TypeScript check and [Chromium journey](../examples/qualify_web.py) passed with 390 and 1440 pixel views. The downloaded mixed PDF conversion kept page 3 as a picture, page 5 as flowing text and the chosen chapter labels in navigation. The Windows test server logged nonfatal connection resets. The forced final comparison failure was tested in the worker, outside Chromium. No physical reader or full regression suite was used.
+
 ### Limits
 
 - Only trusted, unlocked PDFs up to 50 MB and 1,000 pages are accepted. Rendering has additional size limits. The tested profile is English, left to right, with simple prose or clearly separated columns. These examples cannot establish accuracy for arbitrary scans or reading orders.
-- [Reflow](../backend/pdf/reflow.py) keeps suspected running matter by default in the CLI. The web app removes it by default when it repeats. Review all inferred structure. An ambiguous page becomes a picture. A document with many such pages offers fixed output only.
+- [Reflow](../backend/pdf/reflow.py) keeps suspected running matter by default in the CLI. The web app removes it by default when it repeats and readable text remains. An ambiguous page becomes a picture. The share of complex pages can change the recommended layout. Reflow remains available when readable text survives within the resource limits.
 - Pages without native words and image regions covering at least 12% of a page are OCR candidates. Existing words are masked on overlapping full-page scans. Small scans amid text can remain images, and OCR can omit artwork or misread words. Check every OCR region against the source, especially reported locations scoring below 80. Supply alternate local language data through BOOKHIIV_TESSDATA. Only English data was tested.
-- [Fixed layout](../backend/pdf/fixed.py) embeds one image per page, a PNG at two pixels per PDF point unless the size limit requires compression. It preserves appearance at that resolution and loses searchable text, links and semantic reading order. Verify accessibility and reader compatibility before distribution.
+- [Fixed layout](../backend/pdf/fixed.py) embeds one image per page, a PNG at two pixels per PDF point unless the size limit requires compression. Native page text can support search. Interactive links and semantic reading order can be lost. Verify accessibility and reader compatibility before distribution.
 
 ## Phase 9 (retired)
 
@@ -175,6 +191,10 @@ A separate export exercise applied a dedication-to-body correction to synthetic 
 
 The full local regression suite passed all 156 tests with EPUBCheck, POI, Redis, Caddy and Chromium enabled.
 
+## Word detection follow-up
+
+The [2026-12-26 benchmark](WORD-BENCHMARK.md) records the local synthetic results and gaps separately from historical qualification. A Chromium check at 390 and 1440 pixels verified that an accepted, renamed suggestion reached EPUB navigation while an unchecked suggestion stayed out.
+
 ## Phase 21 · Conversion review fixes
 
 Checked locally on 2026-12-23 with synthetic files. The full suite passed 215 tests with 1 skipped (see [testing](TESTING.md#conversion-review-fixes)). All 33 DOCX feature samples and 6 DOC samples that had failed or lost formatting in the review, plus 7 of 10 PDF samples, built in two designs each. All 92 EPUBs passed EPUBCheck 5.4.0 without errors or warnings. The other 3 PDFs, one with a borderless table and two with text over artwork, are refused for reflow with a plain explanation and offered as fixed layout. A 20-page photo PDF that had exceeded the size limit became a 26 MB fixed-layout EPUB at 144 dpi with compressed pictures.
@@ -200,4 +220,34 @@ Checked locally on 2026-12-23 with synthetic books, after the file names, IDs, c
 
 Checked locally on 2026-12-23. The full suite passed 263 tests with 1 skipped. Of 144 distinct local EPUBs, mostly BookHiiv output from synthetic and private books, 137 were read, rebuilt in all three templates and read back with identical text. The other 7 hold only pictures and were refused. A synthetic EPUB 2 in the style of other tools passed EPUBCheck 5.4.0 without messages in all three templates. The [web journey](../examples/qualify_web.py) passed in Chromium, including repair, a template change, an edited title and an unticked chapter on a re-uploaded book.
 
-Limits: commercially produced EPUBs and physical readers were not tested. CSS selectors with attributes, siblings or pseudo classes are ignored when looking for emphasis, so such italics can be lost. Replacing the cover is not offered for EPUB input.
+Limits: commercially produced EPUBs and physical readers were not tested. CSS selectors with attributes, siblings or pseudo classes are ignored when looking for emphasis, so such italics can be lost.
+
+## Layout detection and guided flow
+
+Checked locally on 2026-12-25 with synthetic books, after adding [flowing text or fixed pages](CONVERSION-PIPELINES.md#flowing-text-or-fixed-pages), the formatting check, the second contents list and the shorter web flow. The full suite passed 344 tests. The 33 that need Chromium were skipped there and passed in a separate run. The [web journey](../examples/qualify_web.py) passed at 390 and 1440 pixels, including a picture book, field errors, in-page confirmation and changed settings after cancelling. The [private staging exercise](../examples/qualify_staging.py) passed.
+
+All 17 sample files got the expected result: picture books, a comic and an illustrated cookbook in PDF kept their pages, while a novel, a novel with maps and a scanned novel flowed.
+
+Limits: the samples were made for this check, so accuracy on author manuscripts is unknown. The picture and word thresholds are provisional. Word files cannot produce fixed pages. No physical reader, retailer preview tool or non-Chromium browser was used.
+
+## Live details, covers and added pages
+
+Checked locally on 2026-12-25 with synthetic books, after adding the [live preview, covers and book pages](UI-UX-SPEC.md#cover-and-book-pages). The [web journey](../examples/qualify_web.py) passed at 390 and 1440 pixels. It covers the preview following the title, publisher, copyright page and cover, a small-cover warning, a PDF that gains a title page, and reopening Format on a converted book. The full suite passed 390 tests with none skipped, and the [private staging exercise](../examples/qualify_staging.py) passed.
+
+Limits: a title page is recognized from Word styles and common wording, so an unusual one may be missed and a second one offered. The live preview does not show chapter changes. No physical reader, retailer or non-Chromium browser was used.
+
+## Geist and the fixed action bar
+
+Checked locally on 2026-12-25 with synthetic books in Chromium, after replacing Graphik with Geist and keeping the buttons of each step in view. A novel in PDF, two Word files and a comic were walked through all five steps at 390, 768, 1024 and 1440 pixels without console errors or sideways overflow. The next action stayed on screen at the top, middle and end of Format and Configure. The [web journey](../examples/qualify_web.py) and the [private staging exercise](../examples/qualify_staging.py) passed. The Python suite was not rerun, because no backend code changed. No real phone or other browser was used.
+
+## Process panel and landing page
+
+Checked locally on 2026-12-25 in Chromium, after the redesign of the landing page, the process screens and the type scale. A synthetic DOCX was walked from upload to download and deletion at 390, 835 and 1440 pixels, with a reload during conversion. A synthetic PDF was cancelled during conversion at 390 and 1440 pixels. There were no console errors or sideways overflow, and buttons on the landing page were at least 44 pixels high with touch. The build and type check passed. The failed state shares its layout with the cancelled one and was not triggered. The [web journey](../examples/qualify_web.py) was updated for the new panel but not rerun, and neither was the Python suite. No real phone or other browser was used.
+
+## Two-column steps and preview controls
+
+Checked locally on 2026-12-25 in Chromium, after moving Format, Configure and Download into the [two-column panel](UI-UX-SPEC.md#two-column-panel). A synthetic DOCX at 390, 768 and 1080 pixels and a synthetic PDF at 1440 pixels were walked from upload to download and deletion. The runs covered zoom, page turns, all format choices the file allowed, a wrong ISBN and font choices, with full screen and Fit Width at the two larger widths. Zooming kept the page count, and the step buttons kept their place on the page while scrolling. There were no console errors or sideways overflow. The build and type check passed. The [web journey](../examples/qualify_web.py) and the Python suite were not run. EPUB input, picture books, real phones and other browsers were not checked.
+
+## Geist styling
+
+Checked locally on 2026-12-25 in Chromium, after replacing the red brand with the [design system](DESIGN-SYSTEM.md). One synthetic DOCX was walked from upload to download and deletion at 390 and 1440 pixels without console errors or sideways overflow. The wrong ISBN, field focus, drag and dialog states were viewed, and buttons and lists outside labels were at least 44 pixels high at 390 pixels with touch. Color contrast was calculated from the theme values. The build and type check passed. The [web journey](../examples/qualify_web.py) was updated for the new action color but not rerun, and neither was the Python suite, because only styling changed. No real phone, other browser or forced-colors mode was used.

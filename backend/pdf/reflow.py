@@ -11,14 +11,18 @@ from statistics import median
 
 from PIL import ImageDraw
 
+from ..layouts import look
 from ..model import Asset, Block, Book, Bounds, Cell, Node, Run, Section, Style
 from ..reasons import Refusal
 from ..word_simplify import clean_url
+from ..word_structure import element_counts
+from .evidence import annotate
 from .fonts import collect_fonts, family_name
 from .graphics import TooComplex, find_art, find_grids, mark_words, sort_shapes
-from .hyphens import Joiner
+from .hyphens import HYPHENS, Joiner
 from .imprint import structure_imprint
 from .layout import (
+    ENDING,
     FOLIO,
     Line,
     Word,
@@ -34,6 +38,7 @@ from .layout import (
 )
 from .ocr import recognize
 from .source import open_pdf, png, render
+from .structure import STARTS, analyze, double_spacing, identify, pair_title
 
 # One page that cannot flow becomes a picture. The other pages keep their text.
 PAGE_ISSUES = {"pdf_complex", "pdf_ocr_language", "pdf_ocr_failed"}
@@ -158,7 +163,7 @@ def print_art(page, shapes, geometry, pdf, words, assets, files, warn):
         warn(
             "title_art",
             n,
-            "Retained outlined front matter as an image. Review alternative text.",
+            "The lettering on the title page was kept as a picture.",
         )
         return [artwork(image, n, (left, top, right, bottom), assets, files)]
     if (
@@ -299,7 +304,7 @@ def regions(
             warn(
                 "text_layer",
                 n,
-                "Retained existing text and masked its positions before scan analysis.",
+                "This PDF is a scan that already contains text, so that text was used.",
             )
             if ink < 0.0001:
                 continue
@@ -316,6 +321,8 @@ def regions(
             stats["ocrRegions"] += 1
             if n not in stats["ocrPages"]:
                 stats["ocrPages"].append(n)
+            sure = sum(w.confidence >= 80 for w in found)
+            stats["scanned"][n] = stats["scanned"].get(n, 0) + sure
             if found:
                 stats["ocrWords"] += len(found)
                 uncertain = [w for w in found if w.confidence < 80]
@@ -331,7 +338,7 @@ def regions(
                 warn(
                     "ocr_review",
                     n,
-                    f"Review {len(found)} recognized words, including {len(uncertain)} below confidence 80. Image design is not reproduced in reflow.",
+                    "We read text from scanned pages. Check names, numbers and accents against your PDF.",
                 )
                 objects.extend(lines(found, n))
                 continue
@@ -341,7 +348,7 @@ def regions(
         warn(
             "image_review",
             n,
-            "Retained an image without recognized text. Review alternative text.",
+            "Pictures were kept in place, without descriptions for readers who can’t see them.",
         )
     return objects
 
@@ -412,7 +419,11 @@ class Reading:
             len(self.assets),
             set(self.files),
             len(self.warnings),
-            {k: len(v) if isinstance(v, list) else v for k, v in self.stats.items()},
+            {
+                k: len(v) if isinstance(v, list) else v
+                for k, v in self.stats.items()
+                if k != "scanned"
+            },
         )
 
     def rewind(self, mark, n):
@@ -449,6 +460,17 @@ def arrange(content, width, rules=()):
         )
 
 
+def inventory_lines(content):
+    """Visit table cells in reading order alongside text and picture lines."""
+    for line in content:
+        if line.table:
+            for row in line.table:
+                for cell, _, _ in row:
+                    yield from cell
+        else:
+            yield line
+
+
 def read_page(pdf, reading, geometry):
     n = geometry.number
     stats, assets, files = reading.stats, reading.assets, reading.files
@@ -474,6 +496,13 @@ def read_page(pdf, reading, geometry):
     stats["nativeWords"] += len(words)
     if stats["nativeWords"] > 500000:
         raise Refusal("pdf_too_long", "PDF exceeds word budget")
+    # Some PDFs paint the same text twice in the same place. Collapse only
+    # identical native cells on this page, never repeated prose elsewhere.
+    unique = {
+        (w.text, w.font, w.size, w.left, w.top, w.right, w.bottom): w for w in words
+    }
+    stats["overprintedWords"] += len(words) - len(unique)
+    words = list(unique.values())
     if not words and not page.shapes and not page.bitmap_resources:
         if render(pdf, n - 1, 2).convert("RGB").getextrema() != ((255, 255),) * 3:
             raise complex_page(n, "No recoverable content")
@@ -593,11 +622,29 @@ def read_page(pdf, reading, geometry):
             ]
             line.isolated = not gaps or min(gaps) > 0.6 * line.size
     # Check the order now, while a failing page can still be rendered in turn.
-    arrange([replace(l) for l in content], geometry.widthPt, reading.rules.get(n, ()))
-    return content
+    ordered = arrange(content, geometry.widthPt, reading.rules.get(n, ()))
+    # Each extracted cell must survive grouping exactly once, including those
+    # inside a ruled table. Keep a page picture if the extraction lost a cell.
+    retained = Counter(
+        id(word)
+        for line in inventory_lines(ordered)
+        if not line.asset and not line.ocr
+        for word in line.words
+    )
+    if retained != Counter(map(id, unique.values())):
+        raise complex_page(n, "Uncertain text placement")
+    return ordered
 
 
-def read_pages(pdf, source, meta):
+def survey(pdf, source, looks):
+    """Look at the pages that a stopped reading did not reach."""
+    for geometry in source.pages[len(looks) :]:
+        looks.append(look(pdf.page(geometry.number - 1).get_page(), geometry))
+
+
+def read_pages(pdf, source, meta, looks=None):
+    """Read every page. Looks collects layout evidence, even from a refusal."""
+    looks = [] if looks is None else looks
     reading = Reading(source, meta, raw=pdf.raw)
     stats = reading.stats
     stats.update(
@@ -608,24 +655,29 @@ def read_pages(pdf, source, meta):
         uncertainWords=[],
         pages=len(pdf),
         nativeWords=0,
+        overprintedWords=0,
         blankPages=[],
         imagePages=[],
         droppedLinks=0,
         omittedRules=0,
+        scanned={},
     )
     failure = None
     for geometry in source.pages:
         n = geometry.number
         mark = reading.mark()
+        looks.append(look(pdf.page(n - 1).get_page(), geometry))
         try:
             content = read_page(pdf, reading, geometry)
+            looks[-1].refused = False
+            looks[-1].scanned = stats["scanned"].get(n)
         except Refusal as exc:
             if exc.code not in PAGE_ISSUES:
                 raise
+            looks[-1].refused = exc.code == "pdf_complex" or None
+            looks[-1].scanned = stats["scanned"].get(n)
             failure = failure or exc
             reading.rewind(mark, n)
-            if len(stats["imagePages"]) >= max(1, len(pdf) / 2):
-                raise failure from None
             line = artwork(
                 render(
                     pdf, n - 1, min(2, 2400 / max(geometry.widthPt, geometry.heightPt))
@@ -650,7 +702,7 @@ def read_pages(pdf, source, meta):
         reading.warn(
             "image_pages",
             stats["imagePages"][0],
-            f"These pages have a layout we couldn’t turn into flowing text, so each is kept as a picture: {names}"
+            f"The original layout is preserved as a picture on these PDF pages: {names}"
             + (f" and {more} more." if more > 0 else "."),
         )
     if stats["droppedLinks"]:
@@ -665,7 +717,9 @@ def read_pages(pdf, source, meta):
             1,
             "Lines, frames and shaded backgrounds were left out. The text inside them was kept.",
         )
+    annotate(pdf, reading)
     find_running(reading)
+    identify(reading)
     reading.joiner = Joiner(
         meta.language,
         (
@@ -689,6 +743,8 @@ def find_running(reading):
     rows = []
     for content, geometry in zip(reading.pages, reading.source.pages, strict=True):
         for line in content:
+            if line.evidence:
+                continue
             key = margin_key(line, geometry.heightPt)
             if not key:
                 continue
@@ -716,9 +772,18 @@ def find_running(reading):
         )
     if len(reading.ruled) >= 3:
         for content in reading.pages:
-            if content and content[0].page in reading.ruled:
+            if content and content[0].page in reading.ruled and not content[0].evidence:
                 content[0].running = True
     found = [line for content in reading.pages for line in content if line.running]
+    if found and not any(
+        not line.running and not line.figure
+        for content in reading.pages
+        for line in content
+    ):
+        # A short book can consist entirely of repeated lines in the margin.
+        for line in found:
+            line.running = False
+        found = []
     names = Counter(
         line.text
         for line in found
@@ -731,39 +796,66 @@ def find_running(reading):
     }
 
 
-def join_words(group, joiner):
+def join_words(group, joiner, stats):
     """Drop print hyphens inside a paragraph. Return copies and the drop count."""
     group = [replace(line, words=list(line.words)) for line in group]
     dropped = 0
     for a, b in itertools.pairwise(group):
-        dropped += close_up(a, b, joiner)
+        dropped += close_up(a, b, joiner, stats)
     return group, dropped
 
 
-def close_up(a, b, joiner):
+def close_up(a, b, joiner, stats):
     choice = joiner.decide(a.words[-1].text, b.words[0].text)
     if not choice:
         return 0
     b.words[0] = replace(b.words[0], glued=True)
-    if choice == "keep":
+    if choice == "uncertain":
+        stats["uncertainHyphens"].append(a.page)
+    if choice in ("keep", "uncertain"):
         return 0
     a.words[-1] = replace(a.words[-1], text=a.words[-1].text[:-1])
     return 1
 
 
 def assemble(reading, remove_running=False):
+    """Retry a failed comparison once from the original, unmodified page cells."""
+    try:
+        return _assemble(reading, remove_running, recovery=False)
+    except Refusal as exc:
+        if exc.code != "content_check":
+            raise
+    return _assemble(reading, remove_running, recovery=True)
+
+
+def _assemble(reading, remove_running, *, recovery):
     source = reading.source
     meta = reading.meta.model_copy(deep=True)
     assets = [a.model_copy() for a in reading.assets]
     files = dict(reading.files)
     warnings = [dict(w) for w in reading.warnings]
     stats = {k: list(v) if isinstance(v, list) else v for k, v in reading.stats.items()}
-    stats.update(columns=[], runningMatter=[], hyphens=0, joinedPages=0)
+    stats.update(
+        columns=[],
+        runningMatter=[],
+        hyphens=0,
+        joinedPages=0,
+        uncertainBreaks=[],
+        uncertainHyphens=[],
+    )
     front_pages, illustrated = reading.front, reading.illustrated
     joiner = reading.joiner
 
     def warn(code, n, message):
         warnings.append({"code": code, "sourceRef": f"page{n}", "message": message})
+
+    if recovery:
+        stats.update(recovery="source_blocks", chapterReview={}, pdfFindings=[])
+        warn(
+            "pdf_rebuilt",
+            1,
+            "We rebuilt and verified the text, formatting, links and pictures from the PDF. Some printed line breaks were kept.",
+        )
 
     all_pages = [[replace(l) for l in content] for content in reading.pages]
     pages_found = stats["running"]["pages"]
@@ -823,6 +915,7 @@ def assemble(reading, remove_running=False):
     label_styles = {}
     style_keys = {}
     inventory = []
+    candidates = set()
     previous = None
     for content, geometry in zip(all_pages, source.pages, strict=True):
         if not content:
@@ -845,26 +938,18 @@ def assemble(reading, remove_running=False):
             body.append(line)
         if not body:
             continue
-        ordered = arrange(
-            body, geometry.widthPt, reading.rules.get(geometry.number, ())
+        inventory.extend(inventory_lines(body))
+        ordered = (
+            body
+            if recovery
+            else arrange(body, geometry.widthPt, reading.rules.get(geometry.number, ()))
         )
-        for line in ordered:
-            if line.table:
-                inventory.extend(
-                    w.text
-                    for row in line.table
-                    for cell, _, _ in row
-                    for inner in cell
-                    for w in inner.words
-                )
-            elif not line.asset:
-                inventory.extend(w.text for w in line.words)
         if any(line.column for line in ordered):
             stats["columns"].append(geometry.number)
             warn(
                 "columns",
                 geometry.number,
-                f"Page {geometry.number} has two columns. Check that the text reads in the right order.",
+                "Some pages have two columns. Check that their text reads in the right order.",
             )
             if folder := os.getenv("BOOKHIIV_DOCLING_ARTIFACTS"):
                 from .review import check_order
@@ -885,7 +970,7 @@ def assemble(reading, remove_running=False):
                     warn(
                         "layout_review",
                         geometry.number,
-                        f"Docling layout review: {status}. Check retained column order against the original.",
+                        f"Check the reading order of the columns on PDF page {geometry.number}.",
                     )
         size = median(
             [
@@ -896,11 +981,16 @@ def assemble(reading, remove_running=False):
             ]
             or [12]
         )
+        start = next((i for i, l in enumerate(ordered) if not l.running), len(ordered))
         opener = (
-            opening_lines(ordered, geometry.widthPt, geometry.heightPt)
+            opening_lines(ordered[start:], geometry.widthPt, geometry.heightPt)
             if geometry.number not in front_pages
             else []
         )
+        if any(l.hint not in (None, "candidate", *STARTS) for l in opener) or any(
+            l.evidence or l.hint in STARTS for l in opener[1:]
+        ):
+            opener = []
         if geometry.number in illustrated:
             opener = ordered[:-1]
         divider = False
@@ -910,6 +1000,7 @@ def assemble(reading, remove_running=False):
             and geometry.number not in front_pages
             and all(
                 not l.figure
+                and l.hint in (None, "candidate")
                 and l.text.isupper()
                 and abs(l.left + l.right - geometry.widthPt) < geometry.widthPt * 0.1
                 for l in ordered
@@ -923,10 +1014,36 @@ def assemble(reading, remove_running=False):
                 and geometry.number + 2 in illustrated
                 and not all_pages[geometry.number]
             )
-        groups = [(True, opener)] if opener else []
-        for line in ordered[len(opener) :]:
+        ragged = max(
+            (
+                l.right - l.left
+                for l in ordered
+                if not (l.figure or l.column or l.ocr or l.running)
+            ),
+            default=0,
+        )
+        if ragged < geometry.widthPt * 0.55:
+            ragged = None
+        double = double_spacing(ordered, geometry.widthPt)
+        groups = []
+        i = 0
+        while i < len(ordered):
+            line = ordered[i]
+            if i == start and opener:
+                groups.append((True, opener))
+                i += len(opener)
+                continue
+            if line.hint in ("chapter-title", "part-title") and pair_title(ordered, i):
+                groups.append((True, ordered[i : i + 2]))
+                i += 2
+                continue
+            i += 1
             level = (
-                heading(line, size)
+                (
+                    line.hint in STARTS
+                    or line.hint in (None, "candidate")
+                    and heading(line, size)
+                )
                 and geometry.number not in front_pages
                 and not line.running
             )
@@ -952,6 +1069,8 @@ def assemble(reading, remove_running=False):
                     measure
                     if measure and geometry.widthPt * 0.6 < measure < geometry.widthPt
                     else None,
+                    ragged=ragged,
+                    leading=double,
                 )
             ):
                 groups[-1][1].append(line)
@@ -981,8 +1100,9 @@ def assemble(reading, remove_running=False):
             default=None,
         )
         for group_index, (level, group) in enumerate(groups):
-            group, dropped = join_words(group, joiner)
-            stats["hyphens"] += dropped
+            if not recovery and group[0].hint != "verse":
+                group, dropped = join_words(group, joiner, stats)
+                stats["hyphens"] += dropped
             first = group[0]
             ident = f"{first.page}-{first.index}"
             ref = f"page{first.page}#block{first.index}"
@@ -996,24 +1116,34 @@ def assemble(reading, remove_running=False):
                 heightPt=max(l.bottom for l in group) - top,
             )
             front_type = front_pages.get(first.page)
-            if front_type == "Cover":
+            if first.running:
+                role = "margin"
+            elif front_type == "Cover":
                 role = "cover"
             elif front_type == "Title page":
                 role = (
                     "title-art"
                     if first.asset
+                    else first.hint
+                    if first.hint
                     else "author-name"
                     if group[-1].index == ordered[-1].index
                     else "subtitle"
                 )
             elif front_type == "Copyright":
                 role = "imprint"
+            elif front_type and first.hint:
+                role = first.hint
             elif first.table:
                 role = "ruled-table"
             elif first.asset:
-                role = "ornament" if first.asset in decorative else "illustration"
-            elif first.running:
-                role = "margin"
+                role = (
+                    "page-image"
+                    if first.page in stats["imagePages"]
+                    else "ornament"
+                    if first.asset in decorative
+                    else "illustration"
+                )
             elif divider:
                 role = "division"
             elif level:
@@ -1037,7 +1167,8 @@ def assemble(reading, remove_running=False):
                     ):
                         role = "compact"
             split_label = (
-                level
+                not recovery
+                and level
                 and len(group) > 1
                 and (
                     divider
@@ -1052,7 +1183,7 @@ def assemble(reading, remove_running=False):
             point_size = (
                 round(first.size / body_size * 12, 1) if not first.figure else None
             )
-            prose = role in PROSE
+            prose = role in PROSE and first.hint in (None, "paragraph")
             last = group[-1]
             column = [
                 l
@@ -1064,19 +1195,24 @@ def assemble(reading, remove_running=False):
                 if column
                 else (0, geometry.widthPt)
             )
-            if previous and prose and not level:
+            if not recovery and previous and prose and not level:
                 block, tail, tail_edges = previous
                 moved = tail.page != first.page or tail.column != first.column
-                if moved and flows(
-                    tail,
-                    first,
-                    tail_edges,
+                inset = (
                     len(group) > 1
                     and first.left - group[1].left > 0.5 * first.size
-                    or first.left - edges[0] > 0.5 * first.size,
+                    or first.left - edges[0] > 0.5 * first.size
+                )
+                if (
+                    moved
+                    and inset
+                    and joiner.decide(tail.words[-1].text, first.words[0].text)
+                    == "join"
                 ):
+                    inset = False
+                if moved and flows(tail, first, tail_edges, inset):
                     stats["joinedPages"] += tail.page != first.page
-                    drops = close_up(tail, first, joiner)
+                    drops = close_up(tail, first, joiner, stats)
                     if drops:
                         block.runs[-1].text = block.runs[-1].text[:-1]
                         stats["hyphens"] += drops
@@ -1096,27 +1232,48 @@ def assemble(reading, remove_running=False):
                     block.runs.extend(spans)
                     previous = block, last, edges
                     continue
+                if moved and not (tail.hint or first.hint or ENDING.search(tail.text)):
+                    stats["uncertainBreaks"].append(first.page)
             if (prose or role in ("scan", "margin")) and abs(point_size - 12) < 0.6:
                 point_size = (
                     max(11.5, min(12, round(body_size / 1.17 * 2) / 2))
                     if prose and measure
                     else 12
                 )
+            # A centered dedication and flush-left prose can share a font and size.
+            # Preserve their placement independently of the template role.
+            centered = (
+                front_type in ("Title page", "Dedication", "Epigraph", "Contents")
+                and first.hint
+                and abs(first.left + first.right - geometry.widthPt)
+                <= 0.04 * geometry.widthPt
+            )
             spec = Style(
                 sourceName=role,
                 fontFamily=family,
                 sizePt=point_size,
                 lineHeight=leading if prose else None,
-                alignment="justify" if prose and measure else None,
+                alignment="center"
+                if centered
+                else "justify"
+                if prose and measure
+                else None,
             )
-            signature = (role, family, point_size)
+            signature = (role, family, point_size, spec.alignment)
             if signature not in style_keys:
                 index = sum(k[0] == role for k in style_keys) + 1
                 name = role if index == 1 else f"{role}-{index}"
                 style_keys[signature] = name
                 styles[name] = spec
             style = style_keys[signature]
-            spans = [] if first.figure else runs(group)
+            spans = []
+            if not first.figure and (recovery or first.hint == "verse"):
+                for line in group:
+                    if spans:
+                        spans.append(Run(**{"break": True}))
+                    spans.extend(runs([line]))
+            elif not first.figure:
+                spans = runs(group)
             if (
                 front_pages.get(first.page) == "Title page"
                 and len(first.words) > 4
@@ -1132,7 +1289,7 @@ def assemble(reading, remove_running=False):
                     warn(
                         "tracking",
                         first.page,
-                        "Review inferred word spaces in the letter-spaced title.",
+                        "The title is spaced letter by letter. Check that its words are separated correctly.",
                     )
             if split_label:
                 label_family = family_name(first.words[0].font) or None
@@ -1152,7 +1309,9 @@ def assemble(reading, remove_running=False):
                 spans[-1].text += " "
                 spans += runs(group[1:])
             front = (
-                front_pages.get(first.page) if first.index == ordered[0].index else None
+                front_pages.get(first.page)
+                if start < len(ordered) and first.index == ordered[start].index
+                else None
             )
             starts_section = bool((level and not divider) or not sections or front)
             anchor = {
@@ -1164,16 +1323,33 @@ def assemble(reading, remove_running=False):
                 if anchor in anchors:
                     anchor = f"section-{ident}"
                 anchors.add(anchor)
+            hint = first.hint
+            semantic = None if hint in ("paragraph", "candidate") else hint
+            if level and not divider and not semantic:
+                semantic = (
+                    "part-title"
+                    if first.text.lower().startswith("part ")
+                    else "chapter-title"
+                )
+            if front_type == "Copyright" and not first.running:
+                semantic = "copyright"
+            sublevel = {"section-title": 2, "subheading": 3}.get(hint)
             block = Block(
-                id=anchor if starts_section else f"b{ident}",
+                id=anchor if starts_section or hint == "candidate" else f"b{ident}",
                 type="table"
                 if first.table
                 else "image"
                 if first.asset
                 else "heading"
-                if level
-                else "paragraph",
-                level=2 if divider else 1 if level else None,
+                if level or sublevel
+                else {
+                    "scene-break": "sceneBreak",
+                    "verse": "verse",
+                    "quote": "quote",
+                    "caption": "caption",
+                }.get(hint, "paragraph"),
+                level=2 if divider else 1 if level else sublevel,
+                wordRole=semantic,
                 style=style,
                 assetId=first.asset,
                 sourceRef=ref,
@@ -1181,6 +1357,8 @@ def assemble(reading, remove_running=False):
                 runs=spans,
                 rows=cells(first, ident, joiner, stats) if first.table else [],
             )
+            if hint == "candidate" and not level:
+                candidates.add(block.id)
             previous = (
                 (block, last, edges)
                 if prose and geometry.number not in front_pages
@@ -1196,13 +1374,7 @@ def assemble(reading, remove_running=False):
                 sections.append(
                     Section(
                         id=f"c{len(sections) + 1}",
-                        role=(
-                            "part"
-                            if first.text.lower().startswith("part ")
-                            else "chapter"
-                        )
-                        if level
-                        else "front",
+                        role=STARTS.get(semantic, "chapter") if level else "front",
                         sourceRef=ref,
                         blocks=[],
                     )
@@ -1217,12 +1389,27 @@ def assemble(reading, remove_running=False):
                 )
             sections[-1].blocks.append(block)
         if (
-            front_pages.get(geometry.number) == "Copyright"
+            not recovery
+            and front_pages.get(geometry.number) == "Copyright"
             and len(sections) > start_index
         ):
             sections[-1].blocks = structure_imprint(sections[-1].blocks, styles)
     if not sections:
         raise Refusal("pdf_no_text", "Only running matter was found.")
+    if stats["uncertainHyphens"]:
+        n = stats["uncertainHyphens"][0]
+        warn(
+            "pdf_hyphen",
+            n,
+            f"We kept the printed hyphen where a word could have two spellings, starting on PDF page {n}.",
+        )
+    if stats["uncertainBreaks"]:
+        n = stats["uncertainBreaks"][0]
+        warn(
+            "pdf_paragraph",
+            n,
+            f"We kept a paragraph break where the next page or column was unclear, starting on PDF page {n}.",
+        )
     book = Book(
         source=source,
         metadata=meta,
@@ -1233,30 +1420,59 @@ def assemble(reading, remove_running=False):
         warnings=warnings,
     )
     book._files = files
-    expected = "".join("".join(inventory).split())
-    actual = "".join(
-        "".join(r.text or "" for b in book.blocks() for r in b.runs).split()
-    )
-    if not same_words(expected, actual, stats["hyphens"]):
-        raise Refusal("content_check", "PDF word inventory mismatch. Review original.")
-    stats["retainedWords"] = len(inventory)
-    stats["reviewRequired"] = bool(warnings)
+    if recovery:
+        stats["elementCounts"] = element_counts(book)
+    else:
+        analyze(book, stats, candidates)
+    if not same_words(source_items(inventory), book_items(book), stats["hyphens"]):
+        raise Refusal(
+            "content_check",
+            "PDF text, emphasis, link or picture mismatch. Review original.",
+        )
+    stats["retainedWords"] = sum(len(l.words) for l in inventory if not l.asset)
+    stats["reviewRequired"] = bool(book.warnings)
     return book, stats
+
+
+def source_items(lines):
+    """Stream marked characters and pictures in page order, including table cells."""
+    for line in lines:
+        if line.asset:
+            yield ("image", line.asset), False
+            continue
+        for word in line.words:
+            marks = tuple(word.emphasis())
+            for i, char in enumerate(word.text):
+                if not char.isspace():
+                    end = word is line.words[-1] and i == len(word.text) - 1
+                    yield (char, marks, word.href), end
+
+
+def book_items(book):
+    for block in book.blocks():
+        if block.assetId:
+            yield ("image", block.assetId)
+        for run in block.runs:
+            marks = tuple(run.marks)
+            for char in run.text or "":
+                if not char.isspace():
+                    yield char, marks, run.href
 
 
 def same_words(expected, actual, hyphens):
     """Allow exactly the counted line-end hyphens to be missing, and nothing else."""
-    if len(expected) - len(actual) != hyphens:
-        return False
-    if not hyphens:
-        return expected == actual
-    i = 0
-    for char in expected:
-        if i < len(actual) and actual[i] == char:
-            i += 1
-        elif char not in "-\u2010\u00ad":
+    actual = iter(actual)
+    current = next(actual, None)
+    if isinstance(expected, str):
+        expected = ((c, True) for c in expected)
+    for value, end in expected:
+        if value == current:
+            current = next(actual, None)
+        elif end and hyphens and value[0] in HYPHENS:
+            hyphens -= 1
+        else:
             return False
-    return i == len(actual)
+    return current is None and not hyphens
 
 
 def cells(line, ident, joiner, stats):
@@ -1270,8 +1486,9 @@ def cells(line, ident, joiner, stats):
         ) and any(content for content, _, _ in row)
         result = []
         for c, (content, tall, wide) in enumerate(row):
-            content, dropped = join_words(content, joiner)
-            stats["hyphens"] += dropped
+            if not stats.get("recovery"):
+                content, dropped = join_words(content, joiner, stats)
+                stats["hyphens"] += dropped
             inner = Block(
                 id=f"cell{ident}-{r}-{c}",
                 type="paragraph",

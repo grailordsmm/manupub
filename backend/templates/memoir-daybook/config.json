@@ -1,0 +1,9 @@
+{
+  "id": "memoir-daybook",
+  "version": 3,
+  "genre": "memoir",
+  "name": "Daybook",
+  "description": "An open diary sits beneath widely spaced letters.",
+  "dropCaps": false,
+  "indent": true
+}

@@ -13,11 +13,11 @@ from docx.oxml.ns import qn
 from docx.shared import Pt
 from lxml import etree as ET
 
-from backend.epub import convert
+from backend.epub import build, compare, convert
 from backend.model import Book
 from backend.word import extract
 from backend.word_layout import typography
-from backend.word_structure import prepare
+from backend.word_structure import clean_typing, prepare
 
 
 def paginated(folder):
@@ -140,7 +140,7 @@ def test_paginated_export(tmp_path, fmt):
     if not os.getenv("EPUBCHECK_JAR"):
         pytest.skip("EPUBCheck required")
     target = tmp_path / "book.epub"
-    report = convert(book, "classic", target)
+    report = convert(book, "fiction-hearth", target)
     assert report["epubcheck"] == "passed"
     with ZipFile(target) as z:
         assert (
@@ -163,6 +163,51 @@ def test_paginated_export(tmp_path, fmt):
         pages = [n for n in z.namelist() if n.endswith(".xhtml") and "nav" not in n]
         assert len(pages) == 1
         assert z.read(pages[0]).count(b"word-break") == 5
+
+
+@pytest.mark.parametrize("design", ["romance-starlit", "fiction-hearth"])
+def test_title_page_break_in_templates(tmp_path, design):
+    doc = Document()
+    doc.core_properties.author = ""
+    for line in ("NOBODY", "", "By", "", "Maya Reed"):
+        doc.add_paragraph(line).alignment = 1
+    doc.add_page_break()
+    # A blank line holding a space takes the break in the manuscript.
+    doc.add_paragraph(" ")
+    doc.add_paragraph("This story had to be told about one city and its people.")
+    doc.add_paragraph("It is my hope that the reader will believe it.")
+    doc.add_paragraph("Chapter 1", "Heading 1")
+    doc.add_paragraph("The taxi was late again that night.")
+    doc.add_page_break()
+    doc.add_paragraph("Nobody saw it leave.")
+    path = tmp_path / "break.docx"
+    doc.save(path)
+    book, _ = prepare(extract(path, language="en"))
+    book = clean_typing(book)
+    marked = {
+        "".join(r.text or "" for r in b.runs)[:10]: b.wordPosition.boundary
+        for b in book.blocks()
+    }
+    assert marked["This story"] == "manual"
+    assert marked["It is my h"] is None
+    target = tmp_path / "book.epub"
+    build(book, design, target)
+    compare(book, target, design)
+    # The page after the title page is a file of its own. Chapters stay whole.
+    assert [len(section.blocks) for section in book.sections] == [3, 2, 3]
+    with ZipFile(target) as z:
+        spine = ET.fromstring(z.read("EPUB/content.opf")).findall(".//{*}itemref")
+        assert [i.get("idref") for i in spine] == [
+            "title-page",
+            "front-matter",
+            "chapter-1",
+        ]
+        text = ET.fromstring(z.read("EPUB/front-matter.xhtml"))
+        nav = z.read("EPUB/nav.xhtml")
+    assert text.findtext(".//{*}title") == "Front matter"
+    assert "".join(text.find("{*}body").itertext()).strip().startswith("This story")
+    assert b"front-matter" not in nav
+    assert clean_typing(book) == book
 
 
 def test_inherited_breaks_and_legal_prose(tmp_path):

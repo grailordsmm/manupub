@@ -47,7 +47,9 @@ def test_printed_number(label, number):
     assert printed_number(label) == number
 
 
-@pytest.mark.parametrize("mode", ["classic", "modern", "elegant", "preserve"])
+@pytest.mark.parametrize(
+    "mode", ["fiction-hearth", "fiction-side-a", "fiction-saga", "preserve"]
+)
 def test_split_runs_become_plain_text(tmp_path, mode):
     doc = Document()
     for n in (1, 2):
@@ -67,7 +69,9 @@ def test_split_runs_become_plain_text(tmp_path, mode):
     assert "<span" not in raw and " id=" not in raw and "<strong" not in raw
 
 
-@pytest.mark.parametrize("mode", ["classic", "modern", "elegant", "preserve"])
+@pytest.mark.parametrize(
+    "mode", ["fiction-hearth", "fiction-side-a", "fiction-saga", "preserve"]
+)
 def test_every_class_has_a_rule_and_every_id_a_link(tmp_path, mode):
     from tests.test_phases import rich
 
@@ -114,7 +118,7 @@ def test_edited_page_is_detected(tmp_path, old, new):
     doc.add_heading("Chapter 1", 1)
     p = doc.add_paragraph("The sea was ")
     p.add_run("calm").bold = True
-    book, files = export(doc, tmp_path, "classic")
+    book, files = export(doc, tmp_path, "fiction-hearth")
     changed = files["EPUB/chapter-1.xhtml"].replace(old, new)
     assert changed != files["EPUB/chapter-1.xhtml"]
     path = tmp_path / "changed.epub"
@@ -122,7 +126,7 @@ def test_edited_page_is_detected(tmp_path, old, new):
         for name, data in files.items():
             z.writestr(name, changed if "chapter-1" in name else data)
     with pytest.raises(ValueError, match="mismatch"):
-        compare(book, path, "classic")
+        compare(book, path, "fiction-hearth")
 
 
 def test_edge_spaces_leave_tags_and_words_keep_them(tmp_path):
@@ -135,7 +139,7 @@ def test_edge_spaces_leave_tags_and_words_keep_them(tmp_path):
     p.add_run(" ").bold = True
     p.add_run("joined").bold = True
     p.add_run(" line ").underline = True
-    _, files = export(doc, tmp_path, "classic")
+    _, files = export(doc, tmp_path, "fiction-hearth")
     text = files["EPUB/chapter-1.xhtml"].decode()
     assert "A <strong>bold</strong> word and <strong>two joined</strong>" in text
     assert "<u> line </u>" in text
@@ -146,7 +150,7 @@ def test_section_names(tmp_path):
     for title in ("Dedication", "Prologue", "Chapter 3", "Chapter 4", "Epilogue"):
         doc.add_heading(title, 1)
         doc.add_paragraph("The tide turned.")
-    _, files = export(doc, tmp_path, "classic")
+    _, files = export(doc, tmp_path, "fiction-hearth")
     names = [n[5:-6] for n in files if n.endswith(".xhtml") and "nav" not in n]
     assert names == ["dedication", "prologue", "chapter-3", "chapter-4", "epilogue"]
     package = ET.fromstring(files["EPUB/content.opf"])
@@ -159,7 +163,7 @@ def test_repeated_chapter_numbers_are_counted(tmp_path):
         for n in (1, 2):
             doc.add_heading(f"Chapter {n}", 1)
             doc.add_paragraph("The tide turned.")
-    _, files = export(doc, tmp_path, "classic")
+    _, files = export(doc, tmp_path, "fiction-hearth")
     names = {n[5:-6] for n in files if n.startswith("EPUB/chapter")}
     assert names == {f"chapter-{n}" for n in range(1, 5)}
 
@@ -172,6 +176,14 @@ def test_stylesheet_is_pruned_and_merged():
     used = {("p", frozenset({"a"}))}
     assert tidy(css, used) == (
         ".a {\n  color: red;\n  margin: 2em;\n}\n\np {\n  margin: 0;\n}\n"
+    )
+
+
+def test_stylesheet_ignores_comments():
+    # A comma in a comment is not a selector list, and its braces are not rules.
+    css = "/* Title, {front} matter */ .gone, .a{margin:1em} /* a, b */ p{margin:0}"
+    assert tidy(css, {("p", frozenset({"a"}))}) == (
+        ".a {\n  margin: 1em;\n}\n\np {\n  margin: 0;\n}\n"
     )
 
 

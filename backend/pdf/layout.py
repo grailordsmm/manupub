@@ -26,6 +26,17 @@ class Word:
     # Printed directly after the previous word, across a line break.
     glued: bool = False
 
+    def emphasis(self):
+        marks = []
+        if re.search("bold|black", self.font, re.IGNORECASE):
+            marks.append("bold")
+        if re.search("italic|oblique", self.font, re.IGNORECASE):
+            marks.append("italic")
+        marks.extend(m for m in ("underline", "strike") if m in self.marks)
+        if self.raised:
+            marks.append("superscript")
+        return marks
+
 
 @dataclass
 class Line:
@@ -38,6 +49,9 @@ class Line:
     index: int = 0
     running: bool = False
     isolated: bool = False
+    # Evidence is local to extraction. Only verified text goes into Book JSON.
+    hint: str | None = None
+    evidence: str | None = None
 
     @property
     def left(self):
@@ -250,9 +264,30 @@ def heading(line, body_size):
     return bool(match and re.fullmatch(r"(?:\s*[:—–-].*)?", line.text[match.end() :]))
 
 
-def continuation(a, b, measure=None):
+def continuation(a, b, measure=None, *, ragged=None, leading=None):
+    if a.hint or b.hint:
+        return (
+            a.hint == b.hint == "verse"
+            and a.column == b.column
+            and b.top - a.bottom < 0.8 * max(a.size, b.size)
+        )
+    if a.text == b.text:
+        return False
     if MARKER.fullmatch(b.words[0].text) and (
         MARKER.fullmatch(a.words[0].text) or ENDING.search(a.text)
+    ):
+        return False
+    # Ragged-right manuscripts can have short final lines even with no
+    # additional spacing or first-line indent. Require a sentence boundary.
+    if (
+        ragged
+        and not a.column
+        and not a.ocr
+        and a.right - a.left < 0.55 * ragged
+        and b.right - b.left > 0.6 * ragged
+        and abs(a.left - b.left) < 2
+        and ENDING.search(a.text)
+        and b.text.lstrip("“‘\"'")[:1].isupper()
     ):
         return False
     # In justified print prose a short line with room for the next word is
@@ -271,7 +306,8 @@ def continuation(a, b, measure=None):
         and a.ocr == b.ocr
         and a.page == b.page
         and abs(a.size - b.size) <= max(2, 0.18 * a.size)
-        and b.top - a.bottom < 0.8 * max(a.size, b.size)
+        and b.top - a.bottom
+        < max(0.8 * max(a.size, b.size), (leading or 0) - a.size + 2)
         and b.left - a.left < 0.9 * a.size
     )
 
@@ -281,14 +317,7 @@ def runs(group):
     for line in group:
         prev = None
         for word in line.words:
-            marks = []
-            if re.search("bold|black", word.font, re.IGNORECASE):
-                marks.append("bold")
-            if re.search("italic|oblique", word.font, re.IGNORECASE):
-                marks.append("italic")
-            marks.extend(m for m in ("underline", "strike") if m in word.marks)
-            if word.raised:
-                marks.append("superscript")
+            marks = word.emphasis()
             space = (
                 " "
                 if spans
@@ -317,6 +346,11 @@ def flows(a, b, edges, indent):
     if (
         a.figure
         or b.figure
+        or a.hint
+        or b.hint
+        or b.page > a.page + 1
+        or a.text == b.text
+        or indent
         or a.ocr != b.ocr
         or abs(a.size - b.size) > 0.6
         or not any(c.isalnum() for c in a.text)
@@ -327,7 +361,7 @@ def flows(a, b, edges, indent):
     if start.islower():
         return True
     left, right = edges
-    return bool(start) and a.right - left >= 0.85 * (right - left) and not indent
+    return bool(start) and a.right - left >= 0.85 * (right - left)
 
 
 def opening_lines(body, width, height):

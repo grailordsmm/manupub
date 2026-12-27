@@ -1,0 +1,9 @@
+{
+  "id": "self-help-compass",
+  "version": 3,
+  "genre": "self-help",
+  "name": "Compass",
+  "description": "A compass needle sits below a soft serif title.",
+  "dropCaps": true,
+  "indent": true
+}
