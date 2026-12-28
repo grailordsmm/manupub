@@ -84,21 +84,45 @@ def printed_lines(pdf, index, scale):
     return tuple(result)
 
 
-def bookmarks(pdf):
-    """Top-level bookmarks as (title, page index), when they make a contents list."""
+def bookmark_tree(pdf):
+    """Only use bounded outlines with verified destinations in reading order."""
     found = []
-    try:
-        for entry in pdf.reader.outline:
+
+    def walk(entries, depth):
+        if depth > 12 or len(entries) > 10000:
+            raise ValueError("Oversized PDF outline")
+        valid = False
+        for entry in entries:
             if isinstance(entry, list):
+                if valid:
+                    walk(entry, depth + 1)
                 continue
+            valid = False
             page = pdf.reader.get_destination_page_number(entry)
             title = " ".join(str(entry.title or "").split())[:200]
             if title and page is not None and 0 <= page < len(pdf):
-                found.append((title, page))
-    except (PyPdfError, ValueError, KeyError, AttributeError, TypeError):
+                found.append((title, page, depth))
+                valid = True
+                if len(found) > 10000:
+                    raise ValueError("Oversized PDF outline")
+
+    try:
+        walk(pdf.reader.outline, 0)
+    except (
+        PyPdfError,
+        ValueError,
+        KeyError,
+        AttributeError,
+        TypeError,
+        RecursionError,
+    ):
         return []
-    ordered = [p for _, p in found] == sorted(p for _, p in found)
-    return found if len(found) > 1 and ordered else []
+    pages = [p for _, p, _ in found]
+    return found if len(found) > 1 and pages == sorted(pages) else []
+
+
+def bookmarks(pdf):
+    return [(title, page) for title, page, depth in bookmark_tree(pdf) if depth == 0]
 
 
 def verify_fixed(path, frames, contents=()):
@@ -161,11 +185,14 @@ def build_fixed(pdf, meta, dest, *, dpi=144, quality=None):
             ET.SubElement(parent, NS + "li"), NS + "a", href=f"page-{index + 1}.xhtml"
         ).text = label
 
-    contents = bookmarks(pdf)
+    contents = bookmark_tree(pdf)
     if contents:
-        chapters = listing("toc")
-        for title, index in contents:
-            entry(chapters, title, index)
+        levels = [listing("toc")]
+        for title, index, depth in contents:
+            levels = levels[: depth + 1]
+            if depth == len(levels):
+                levels.append(ET.SubElement(levels[-1][-1], NS + "ol"))
+            entry(levels[-1], title, index)
     ol = listing("page-list" if contents else "toc")
     frames = []
     total = 0
@@ -268,7 +295,7 @@ def fixed(
         steps = [(dpi, None)] if dpi else STEPS
         for scale, quality in steps:
             try:
-                contents = bookmarks(pdf)
+                contents = [(title, page) for title, page, _ in bookmark_tree(pdf)]
                 frames = build_fixed(pdf, meta, dest, dpi=scale, quality=quality)
                 break
             except Refusal as exc:

@@ -5,7 +5,10 @@ import { Button } from "@/components/ui/button";
 import { Confirm } from "@/components/confirm";
 import { Notice } from "@/components/notice";
 import { Frame } from "@/components/frame";
+import { SiteHeader } from "@/components/site";
+import { SiteFooter } from "@/components/site-footer";
 import { Details, Drop, Features, Showcase } from "./landing";
+import { PublishingLogos } from "./publishing-logos";
 import { Steps } from "./steps";
 import { useBook } from "./useBook";
 const steps = ["Upload", "Format", "Details", "Convert", "Download"];
@@ -127,9 +130,17 @@ export default function Home() {
   }, []);
   useEffect(() => {
     if (started || w.gone) {
+      // Starting over should return to the picker, not a previous footer link.
+      if (location.hash) {
+        history.replaceState(
+          history.state,
+          "",
+          location.pathname + location.search,
+        );
+      }
       main.current?.querySelector("h1")?.focus({ preventScroll: true });
       window.scrollTo(0, 0);
-    } else if (available) {
+    } else if (available && !location.hash) {
       main.current
         ?.querySelector<HTMLButtonElement>(".pick")
         ?.focus({ preventScroll: true });
@@ -144,9 +155,13 @@ export default function Home() {
   ]);
   return (
     <div id="top">
+      {!started && <SiteHeader home />}
       <main
         ref={main}
-        className="mx-auto w-full max-w-[1080px] px-4 pb-12 sm:px-6"
+        className={
+          "mx-auto w-full px-4 pb-12 sm:px-6 " +
+          (started ? "max-w-[1080px]" : "max-w-[1128px]")
+        }
       >
         <input
           type="file"
@@ -159,7 +174,7 @@ export default function Home() {
           }}
         />
         {!started ? (
-          <Frame>
+          <Frame className="sm:mt-[45px]">
             <section className="hero grid divide-y divide-border md:grid-cols-[1fr_21rem] md:divide-x md:divide-y-0 lg:grid-cols-[1fr_24rem]">
               <div className="min-w-0 px-4 py-8 sm:px-8 sm:py-10 lg:py-14">
                 <h1 tabIndex={-1} className="display-40 lg:display-56">
@@ -185,6 +200,7 @@ export default function Home() {
             </section>
             {w.caps && (
               <>
+                <PublishingLogos />
                 <Features />
                 <Details caps={w.caps} />
               </>
@@ -202,10 +218,7 @@ export default function Home() {
                   w.info &&
                   w.settings &&
                   !w.busy &&
-                  (w.adjusting ||
-                    ["awaiting_configuration", "ready"].includes(
-                      w.job?.state || "",
-                    ))
+                  w.job?.state === "awaiting_configuration"
                     ? w.go
                     : undefined
                 }
@@ -265,6 +278,7 @@ export default function Home() {
           )}
         </Confirm>
       </main>
+      {!started && w.caps && <SiteFooter caps={w.caps} />}
     </div>
   );
 }

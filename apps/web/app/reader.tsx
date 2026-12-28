@@ -17,6 +17,9 @@ import { Spinner } from "@/components/ui/spinner";
 
 /* What Configure decides about a draft, as the reader frame receives it. */
 export type Edition = {
+  chapters?: Record<string, boolean>;
+  names?: Record<string, string>;
+  template?: boolean;
   existing?: import("./api").Analysis["existingPages"];
   title: string;
   author: string;
@@ -38,13 +41,15 @@ const zooms = [0.5, 0.75, 1, 1.25, 1.5, 2, 2.5, 3];
    section, the bar below turns pages and zooms. */
 export function Reader({
   path,
+  preview,
   failure,
   fixed = false,
   start = 0,
   design,
   edition,
 }: {
-  path: string;
+  path?: string;
+  preview?: string;
   failure: string;
   fixed?: boolean;
   start?: number | "chapter";
@@ -119,11 +124,13 @@ export function Reader({
     setCover(undefined);
     setError("");
     const abort = new AbortController();
-    fetch(path, { signal: abort.signal })
-      .then((r) => {
-        if (!r.ok) throw Error();
-        return r.text();
-      })
+    const load = path
+      ? fetch(path, { signal: abort.signal }).then((r) => {
+          if (!r.ok) throw Error();
+          return r.text();
+        })
+      : Promise.resolve(preview || "");
+    load
       .then((html) => {
         if (abort.signal.aborted) return;
         if (!html.trim()) throw Error();
@@ -142,7 +149,7 @@ export function Reader({
       abort.abort();
       window.removeEventListener("message", message);
     };
-  }, [ready, path, attempt]);
+  }, [ready, path, preview, attempt]);
   function update(changes: object) {
     if (!opening.current.sent) return;
     setUpdating(true);
@@ -260,16 +267,18 @@ export function Reader({
                   <Alert variant="destructive">
                     <AlertDescription>
                       {error}
-                      <Button
-                        type="button"
-                        variant="outline"
-                        onClick={() => {
-                          setError("");
-                          retry((i) => i + 1);
-                        }}
-                      >
-                        Retry Preview
-                      </Button>
+                      {(path || preview) && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => {
+                            setError("");
+                            retry((i) => i + 1);
+                          }}
+                        >
+                          Retry Preview
+                        </Button>
+                      )}
                     </AlertDescription>
                   </Alert>
                 </div>

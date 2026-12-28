@@ -1,6 +1,6 @@
 # Public access and file privacy
 
-Apply these controls before public traffic. Use 50,000,000 bytes per file and one concurrent job per visitor. By owner decision there is no fixed expiry after upload. See [retention](#retention-and-observability). A ticket expires no later than the job. Make service limits configurable and display actual values. A future batch of up to three files still observes the concurrency limit.
+Apply these controls before public traffic. Use 50,000,000 bytes per file and one concurrent job per visitor. See [retention](#retention-and-observability). A ticket expires no later than the job. Make service limits configurable and display actual values. A future batch of up to three files still observes the concurrency limit.
 
 ## Admission and isolation
 
@@ -15,9 +15,19 @@ Apply these controls before public traffic. Use 50,000,000 bytes per file and on
 
 Exclude manuscripts, derived artifacts and transient queues from backups. Log opaque correlation IDs, stage durations, counts and error codes. Never log file contents, original names, raw provider messages, cookies or download tokens. The worker reports a refusal as a code only. The supervisor maps it to a fixed sentence in [reasons.py](../backend/reasons.py) and replaces unknown codes with a general one, so exception text never reaches job state or the page. Show privacy terms before upload and disclose external processing before consent.
 
-Keep a visitor's files as long as the cookies that open them, until Start Over, Convert Another or Delete Files. By default, expire files and cookies after 24 hours of inactivity. Reopening the book renews both deadlines. Clearing cookies ends access at once, while the files stay until that deadline or until an upload in the same session replaces them.
+Keep a visitor's files only for processing. The [store](../backend/jobs/store.py) fixes these limits in code.
 
-On failed attempts remove scratch files immediately. Keep only safe retry inputs and diagnostics until deletion or expiry. Purge rejected unsafe uploads immediately. At deletion or deadline revoke access synchronously and remove source, copies, extracts, covers, previews, AI cache, reports, tickets and queue records. Retry failed deletion and alert on overdue files. A scheduled orphan sweep must work even after Redis loss. Test these controls under [release checks](TESTING.md).
+| Event | Server copy |
+|---|---|
+| Upload that never starts analysis | Deleted after 1 minute |
+| Draft in Format or Details | Deleted after 10 minutes without activity. Activity renews the deadline |
+| Finished EPUB sent to the open tab | Deleted at once. All access ends with the response |
+| Finished EPUB never collected | Deleted after 1 minute. Nothing renews it |
+| Start Over, cancellation or failure | Deleted at once |
+
+Cookies last 20 minutes, twice the draft limit, and renew with it. Clearing cookies ends access at once, while the files stay until their deadline or until an upload in the same session replaces them. The finished EPUB lives only in the browser tab after delivery and cannot be recovered.
+
+On failed attempts remove scratch files immediately. Keep no source or checkpoint after a failure. A retry uploads the file again from the tab. Purge rejected unsafe uploads immediately. At deletion or deadline revoke access synchronously and remove source, copies, extracts, covers, previews, AI cache, reports, tickets and queue records. Retry failed deletion and alert on overdue files. A scheduled orphan sweep must work even after Redis loss. Test these controls under [release checks](TESTING.md).
 
 ## Private staging controls
 

@@ -1,4 +1,4 @@
-"""Serve a local frontend and workers on localhost, keeping uploads on restart."""
+"""Serve a local frontend and workers on localhost, with temporary job storage."""
 
 import time
 from pathlib import Path

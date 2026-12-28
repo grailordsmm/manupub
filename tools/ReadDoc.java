@@ -18,7 +18,19 @@ class ReadDoc {
     static int section = 0;
     /** True while the open field is still in its instruction. */
     static final Deque<Boolean> fields = new ArrayDeque<>();
-    static final Map<Integer, List<String>> bookmarks = new TreeMap<>();
+    static final NavigableMap<Integer, List<String>> bookmarks = new TreeMap<>();
+    static final Map<Integer,String[]> notes = new HashMap<>();
+    static void collectNotes(String kind, Notes source, Range story) {
+        String text = story.text();
+        for (int i=0;i<source.getNotesCount();i++) {
+            int offset=source.getNoteAnchorPosition(i);
+            String body=text.substring(source.getNoteTextStartOffset(i),source.getNoteTextEndOffset(i));
+            if (body.indexOf(1)>=0 || body.indexOf(19)>=0 || body.indexOf(8)>=0 || notes.containsKey(offset)) System.exit(NOTES);
+            body=body.replace("\r","\n").replace("\u0002","").strip();
+            if (clean(body).isBlank()) System.exit(NOTES);
+            notes.put(offset,new String[]{kind,Integer.toString(i+1),body});
+        }
+    }
 
     static void attr(String key, Object value) throws XMLStreamException {
         if (value != null) out.writeAttribute(key, clean(value.toString()));
@@ -108,7 +120,16 @@ class ReadDoc {
         for (int i = 0; i < raw.length(); i++) {
             char c = raw.charAt(i);
             int offset = r.getStartOffset() + i;
-            if (c == 0x13 || c == 0x14 || c == 0x15) {
+            if (notes.containsKey(offset)) {
+                if (c!=2) System.exit(NOTES);
+                text(r,text);
+                String[] note=notes.remove(offset);
+                out.writeStartElement("note");
+                attr("kind",note[0]);
+                attr("id",note[1]);
+                out.writeCharacters(clean(note[2]));
+                out.writeEndElement();
+            } else if (c == 0x13 || c == 0x14 || c == 0x15) {
                 text(r, text);
                 if (c == 0x13) {
                     field("begin");
@@ -166,8 +187,7 @@ class ReadDoc {
                 attr("marker", -1);
             }
         }
-        for (var entry : bookmarks.entrySet()) {
-            if (entry.getKey() < p.getStartOffset() || entry.getKey() >= p.getEndOffset()) continue;
+        for (var entry : bookmarks.subMap(p.getStartOffset(),true,p.getEndOffset(),false).entrySet()) {
             for (String name : entry.getValue()) {
                 out.writeEmptyElement("bookmark");
                 attr("name", name);
@@ -213,9 +233,8 @@ class ReadDoc {
              HWPFDocument opened = new HWPFDocument(input);
              OutputStream output = Files.newOutputStream(target)) {
             doc = opened;
-            if (doc.getFootnotes().getNotesCount() > 0 || doc.getEndnotes().getNotesCount() > 0) {
-                System.exit(NOTES);
-            }
+            if (doc.getFootnotes().getNotesCount()>0) collectNotes("footnote",doc.getFootnotes(),doc.getFootnoteRange());
+            if (doc.getEndnotes().getNotesCount()>0) collectNotes("endnote",doc.getEndnotes(),doc.getEndnoteRange());
             for (int i = 0; i < doc.getBookmarks().getBookmarksCount(); i++) {
                 Bookmark mark = doc.getBookmarks().getBookmark(i);
                 bookmarks.computeIfAbsent(mark.getStart(), k -> new ArrayList<>()).add(mark.getName());
@@ -250,6 +269,7 @@ class ReadDoc {
                     paragraph(p);
                 }
             }
+            if (!notes.isEmpty()) System.exit(NOTES);
             Range boxes = doc.getMainTextboxRange();
             if (!boxes.text().isBlank()) {
                 notice("changed_doc_text_box");

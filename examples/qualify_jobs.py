@@ -135,7 +135,7 @@ def exercise(client, secret):
         == 404
     )
     files = {}
-    for kind in ("epub", "report"):
+    for kind in ("report", "epub"):
         ticket = (
             client.post(jobs + "/ticket", json={"revision": 1, "kind": kind})
             .raise_for_status()
@@ -152,7 +152,7 @@ def exercise(client, secret):
         )
     report = json.loads(files["report"])
     assert sha256(files["epub"]).hexdigest() == report["sha256"]
-    assert client.delete("/api/session/" + key).status_code == 204
+    assert client.get("/api/capabilities").json()["currentJob"] is None
     assert client.get(jobs).status_code == 410
     return {
         "transport": "loopback HTTPS",
@@ -192,7 +192,7 @@ def service(web=False, http_port=None, staging=False, keep=None):
         sys.exit("Configure BOOKHIIV_TEST_REDIS and EPUBCHECK_JAR")
     with TemporaryDirectory() as folder, ExitStack() as stack:
         root = Path(folder)
-        # Uploads outlive the service only when the caller names a folder.
+        # Reuse only the scratch path. Never journal book data to Redis files.
         data = Path(keep or folder).resolve()
         data.mkdir(parents=True, exist_ok=True)
         secret = secrets.token_hex(24)
@@ -208,7 +208,7 @@ def service(web=False, http_port=None, staging=False, keep=None):
                 "--save",
                 "",
                 "--appendonly",
-                "yes" if keep else "no",
+                "no",
             ],
             cwd=data,
             stdout=subprocess.DEVNULL,

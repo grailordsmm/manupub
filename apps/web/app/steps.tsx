@@ -22,6 +22,7 @@ import { Progress } from "@/components/ui/progress";
 import { RadioGroup } from "@/components/ui/radio-group";
 import { Spinner } from "@/components/ui/spinner";
 import {
+  request,
   bytes,
   converting,
   keepsPackage,
@@ -97,7 +98,7 @@ function StartOver({ w, className }: { w: Workspace; className?: string }) {
           await w.ask({
             title: "Delete This Book and Start Over?",
             body:
-              (w.job?.state === "ready"
+              (w.result
                 ? "Save your current EPUB first. This removes your upload, cover, edits and finished EPUB."
                 : "This removes your upload, cover and edits.") +
               " This can’t be undone.",
@@ -258,11 +259,7 @@ function UploadStep({ w }: { w: Workspace }) {
       )}
       <div className="mt-7 flex flex-wrap gap-3">
         {analyzing && w.active && (
-          <Button
-            variant="outline"
-            disabled={w.busy}
-            onClick={() => w.control("cancel")}
-          >
+          <Button variant="outline" disabled={w.busy} onClick={w.cancel}>
             {w.step === 1 ? "Stop File Check" : "Stop Conversion"}
           </Button>
         )}
@@ -449,10 +446,7 @@ function FormatStep({ w }: { w: Workspace }) {
         )
       }
       actions={
-        <Actions
-          w={w}
-          back={w.job?.state === "ready" ? () => w.go(5) : undefined}
-        >
+        <Actions w={w}>
           <Next onClick={() => w.go(3)} />
         </Actions>
       }
@@ -492,6 +486,20 @@ function FormatStep({ w }: { w: Workspace }) {
             {(s.mode === id || !a.modes.includes(id)) && (
               <span className="mt-1 block pl-[1.625rem] text-sm text-muted-foreground">
                 {describe(id)}
+              </span>
+            )}
+            {s.mode === id && ["doc", "docx"].includes(a.format) && (
+              <span className="mt-2 block pl-[1.625rem] text-sm text-muted-foreground">
+                Chapters or scene breaks look wrong? See the{" "}
+                <a
+                  href="/formatting-guidelines/"
+                  target="_blank"
+                  className="text-foreground underline underline-offset-4"
+                >
+                  formatting guidelines
+                  <span className="sr-only"> (opens in a new tab)</span>
+                </a>
+                .
               </span>
             )}
           </ChoiceCard>
@@ -580,17 +588,23 @@ function ChapterRow({ w, row }: { w: Workspace; row: Chapter }) {
           aria-label={name}
           aria-describedby={row.reviewReason ? "reason-" + row.id : undefined}
           checked={checked}
-          onCheckedChange={(on) =>
+          onCheckedChange={(on) => {
+            const wordOverrides = { ...s.wordOverrides };
+            delete wordOverrides[row.id];
             w.change({
+              wordOverrides,
               chapters: { ...s.chapters, [row.id]: on === true },
-            })
-          }
+            });
+          }}
         />
         {!editing && (
           <span className="min-w-0 wrap-anywhere">
             {name}
             {row.reviewReason && (
-              <span id={"reason-" + row.id} className="sr-only">
+              <span
+                id={"reason-" + row.id}
+                className="block text-xs text-muted-foreground"
+              >
                 {row.detected ? "Check this heading" : "Suggested"}.{" "}
                 {row.reviewReason}
               </span>
@@ -651,8 +665,296 @@ function ChapterRow({ w, row }: { w: Workspace; row: Chapter }) {
     </li>
   );
 }
+type RoleRow = {
+  similarGroup?: number;
+  id: string;
+  role: string;
+  reason: string;
+  excerpt: string;
+  editable: boolean;
+  confidence: string;
+  region: number;
+  sourceStyle?: string;
+};
+const OUTLINE = [
+  "book-title",
+  "part-title",
+  "chapter-number",
+  "chapter-title",
+  "chapter-subtitle",
+  "section-title",
+  "subheading",
+];
+function CompareStructure({ w, rows }: { w: Workspace; rows: RoleRow[] }) {
+  const s = w.settings!;
+  const found = rows
+    .filter((r) => r.excerpt)
+    .map((r) => {
+      const chosen = s.chapters?.[r.id];
+      const role =
+        s.wordOverrides?.[r.id] ||
+        (chosen
+          ? "chapter-title"
+          : chosen === false && r.role === "chapter-title"
+            ? "body-paragraph"
+            : r.role);
+      return { ...r, now: role, name: s.chapterNames?.[r.id] || r.excerpt };
+    })
+    .filter(
+      (r) =>
+        OUTLINE.includes(r.now) ||
+        OUTLINE.includes(r.role) ||
+        /heading|title/i.test(r.sourceStyle || ""),
+    );
+  if (!found.length) return null;
+  return (
+    <details className="py-2">
+      <summary>Compare your file with the eBook ({found.length} lines)</summary>
+      <div className="max-h-96 overflow-auto" tabIndex={0}>
+        <table className="my-2 w-full text-left">
+          <thead>
+            <tr>
+              <th scope="col" className="py-1 pr-3">
+                In your file
+              </th>
+              <th scope="col" className="py-1">
+                In the eBook
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {found.map((r) => (
+              <tr key={r.id} className="border-t border-border align-top">
+                <td className="py-2 pr-3 break-words">
+                  {r.excerpt}
+                  <small className="block">{r.sourceStyle || "no style"}</small>
+                </td>
+                <td className="py-2 break-words">
+                  {r.name}
+                  <small className="block">
+                    {r.now.replaceAll("-", " ")}
+                    {r.now !== r.role && " (your change)"}
+                  </small>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </details>
+  );
+}
+function ReviewRoles({ w }: { w: Workspace }) {
+  const [data, setData] = useState<{
+    wordReview: RoleRow[];
+    wordRoles: string[];
+  }>();
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(0);
+  const [error, setError] = useState(false);
+  const [group, setGroup] = useState<number>();
+  const s = w.settings!;
+  const edits = s.wordOverrides || {};
+  const rows =
+    data?.wordReview?.filter(
+      (r) =>
+        (!group || r.similarGroup === group) &&
+        r.editable &&
+        r.excerpt &&
+        (r.excerpt + " " + r.role).toLowerCase().includes(search.toLowerCase()),
+    ) || [];
+  const offered = new Set(w.info?.chapters?.[s.mode]?.map((r) => r.id));
+  const size = 12;
+  return (
+    <details
+      className="px-(--pad) py-3 text-sm"
+      onToggle={async (e) => {
+        if (!e.currentTarget.open || data || !w.job) return;
+        try {
+          setError(false);
+          setData(
+            await request<{ wordReview: RoleRow[]; wordRoles: string[] }>(
+              "analysis/" + w.job.id,
+            ),
+          );
+        } catch {
+          setError(true);
+        }
+      }}
+    >
+      <summary>
+        Review paragraph roles ({Object.keys(edits).length} changes)
+      </summary>
+      {error ? (
+        <p>Could not load the paragraphs. Close and reopen to retry.</p>
+      ) : !data ? (
+        <p>Loading paragraphs…</p>
+      ) : (
+        <>
+          <p className="my-2">
+            Use Chapters and Sections for chapter starts. These changes apply
+            when you convert.
+          </p>
+          <CompareStructure w={w} rows={data.wordReview || []} />
+          <Input
+            aria-label="Search paragraphs"
+            placeholder="Search text or role"
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(0);
+            }}
+          />
+          {group && (
+            <div className="flex flex-wrap gap-3 py-2">
+              <button
+                type="button"
+                className="underline"
+                onClick={() => {
+                  setGroup(undefined);
+                  setPage(0);
+                }}
+              >
+                Show all paragraphs
+              </button>
+              {rows.length > 1 && rows.length <= 1000 && (
+                <NativeSelect
+                  aria-label="Apply role to matching paragraphs"
+                  value=""
+                  onChange={(e) => {
+                    const role = e.target.value;
+                    if (
+                      !role ||
+                      !window.confirm(
+                        "Apply " +
+                          role.replaceAll("-", " ") +
+                          " to " +
+                          rows.length +
+                          " matching paragraphs?",
+                      )
+                    )
+                      return;
+                    const next = { ...edits },
+                      chapters = { ...s.chapters };
+                    for (const r of rows) {
+                      next[r.id] = role;
+                      if (offered.has(r.id))
+                        chapters[r.id] = role === "chapter-title";
+                    }
+                    if (Object.keys(next).length > 1000) {
+                      w.setError("Select fewer paragraphs to edit at once.");
+                      return;
+                    }
+                    w.change({ wordOverrides: next, chapters });
+                  }}
+                >
+                  <NativeSelectOption value="">
+                    Apply to {rows.length} matches
+                  </NativeSelectOption>
+                  {[
+                    "chapter-title",
+                    "section-title",
+                    "subheading",
+                    "body-paragraph",
+                    "quote",
+                    "verse",
+                    "caption",
+                  ].map((value) => (
+                    <NativeSelectOption key={value} value={value}>
+                      {value.replaceAll("-", " ")}
+                    </NativeSelectOption>
+                  ))}
+                </NativeSelect>
+              )}
+            </div>
+          )}
+          {rows.slice(page * size, (page + 1) * size).map((r) => (
+            <div key={r.id} className="block py-2">
+              <span className="block break-words">{r.excerpt}</span>
+              <small className="block">
+                In your file: {r.sourceStyle || "no style"}. In the eBook:{" "}
+                {(edits[r.id] || r.role).replaceAll("-", " ")}. {r.reason}
+              </small>
+              <NativeSelect
+                aria-label={"Role for " + r.excerpt}
+                value={edits[r.id] || ""}
+                onChange={(e) => {
+                  const next = { ...edits };
+                  if (e.target.value) next[r.id] = e.target.value;
+                  else delete next[r.id];
+                  const chapters = { ...s.chapters };
+                  if (offered.has(r.id)) {
+                    if (e.target.value)
+                      chapters[r.id] = e.target.value === "chapter-title";
+                    else delete chapters[r.id];
+                  }
+                  w.change({ wordOverrides: next, chapters });
+                }}
+              >
+                <NativeSelectOption value="">
+                  Automatic · {r.role}
+                </NativeSelectOption>
+                {data.wordRoles
+                  .filter(
+                    (v) =>
+                      !offered.has(r.id) ||
+                      [
+                        "chapter-title",
+                        "section-title",
+                        "subheading",
+                        "quote",
+                        "verse",
+                        "body-paragraph",
+                        "caption",
+                        "scene-break",
+                      ].includes(v),
+                  )
+                  .map((v) => (
+                    <NativeSelectOption key={v} value={v}>
+                      {v.replaceAll("-", " ")}
+                    </NativeSelectOption>
+                  ))}
+              </NativeSelect>
+              {!group && r.similarGroup && (
+                <button
+                  type="button"
+                  className="block py-1 underline"
+                  onClick={() => {
+                    setSearch("");
+                    setPage(0);
+                    setGroup(r.similarGroup);
+                  }}
+                >
+                  Review similar paragraphs
+                </button>
+              )}
+            </div>
+          ))}
+          <div className="flex justify-between py-2">
+            <button
+              type="button"
+              disabled={!page}
+              onClick={() => setPage(page - 1)}
+            >
+              Previous
+            </button>
+            <span>{rows.length} matches</span>
+            <button
+              type="button"
+              disabled={(page + 1) * size >= rows.length}
+              onClick={() => setPage(page + 1)}
+            >
+              Next
+            </button>
+          </div>
+        </>
+      )}
+    </details>
+  );
+}
 function Chapters({ w }: { w: Workspace }) {
   const s = w.settings!;
+  const [showMore, setShowMore] = useState(false);
   const offered = w.info!.chapters?.[s.mode] || [];
   if (s.mode === "preserve_layout" || keepsPackage(w.info!, s)) return null;
   if (!offered.length)
@@ -664,7 +966,10 @@ function Chapters({ w }: { w: Workspace }) {
         </p>
       </Section>
     );
-  const rows = offered.filter((r) => r.detected || r.reviewReason);
+  const primary = offered.filter(
+    (r) => r.detected || r.reviewReason || s.chapters?.[r.id],
+  );
+  const rows = showMore || !primary.length ? offered : primary;
 
   const kept = rows.filter((r) => s.chapters?.[r.id] ?? r.detected).length;
   if (!rows.length)
@@ -687,7 +992,10 @@ function Chapters({ w }: { w: Workspace }) {
         <Info label="About chapters">
           <p>Clearing a box keeps the words in your book.</p>
           <p>The pencil renames a chapter in the table of contents only.</p>
-          <p>You’ll see chapter changes in the finished EPUB.</p>
+          <p>
+            The preview shows chapter breaks. Check final styling after
+            conversion.
+          </p>
         </Info>
       }
       aside={
@@ -697,6 +1005,15 @@ function Chapters({ w }: { w: Workspace }) {
         </Tag>
       }
     >
+      {primary.length > 0 && primary.length < offered.length && (
+        <button
+          type="button"
+          className="px-(--pad) py-3 text-sm underline"
+          onClick={() => setShowMore(!showMore)}
+        >
+          {showMore ? "Hide other headings" : "Show other possible headings"}
+        </button>
+      )}
       <ul className="divide-y divide-border">
         {rows.map((r) => (
           <ChapterRow key={s.mode + r.id} w={w} row={r} />
@@ -893,6 +1210,9 @@ function useEdition(w: Workspace, cover: string): Edition {
     return {
       ...(pages.includes("title") ? details : { ...was, publisher: "" }),
       pageText,
+      chapters: s.chapters,
+      names: s.chapterNames,
+      template,
       pages,
       offered: template
         ? (a.pages || []).filter((id) => !a.existingPages?.[id])
@@ -946,7 +1266,7 @@ function ConfigureStep({ w }: { w: Workspace }) {
     s = w.settings!;
   const kept = keepsPackage(a, s);
   // A cover or a new detail only shows on pages that change.
-  const replacing = w.job!.state === "ready";
+  const replacing = !!w.result;
   const verb = kept
     ? "Check EPUB"
     : replacing
@@ -1129,6 +1449,10 @@ function ConfigureStep({ w }: { w: Workspace }) {
         {previewed && a.cover && <Cover w={w} image={image} />}
         <ExtraPages w={w} tried={tried} />
         <Chapters w={w} />
+        {s.mode === "apply_template" &&
+          ["doc", "docx"].includes(w.info!.format) && (
+            <ReviewRoles key={w.job?.id} w={w} />
+          )}
         {s.mode === "apply_template" && <FontChoices w={w} />}
       </Workbench>
     </form>
@@ -1152,7 +1476,9 @@ function TitlePage({ w, busy }: { w: Workspace; busy?: boolean }) {
 }
 export function Steps({ w }: { w: Workspace }) {
   const { job, step, info, settings, active } = w;
-  const canRetry = job?.error?.retryable || job?.state === "cancelled";
+  const canRetry =
+    w.file && (job?.error?.retryable || job?.state === "cancelled");
+  const canReview = w.file && w.settings && step === 4;
   // A reload loses the file details, so analysis then shows a plain message.
   const analyzing =
     job &&
@@ -1162,6 +1488,30 @@ export function Steps({ w }: { w: Workspace }) {
   // Reading comes before any design, so its page stays plain.
   const page = (busy?: boolean) =>
     step === 1 ? <PlainPage busy={busy} /> : <TitlePage w={w} busy={busy} />;
+  if (job.state === "ready" && !w.result) {
+    return (
+      <Process
+        page={page(!w.transferFailed)}
+        title={
+          w.transferFailed
+            ? "We Couldn't Transfer Your EPUB"
+            : "Sending Your EPUB to This Tab"
+        }
+        lead={
+          w.transferFailed
+            ? "Check your connection and retry now. If the transfer has ended, start over with the original file."
+            : "Keep this tab open. You'll be able to preview and save your EPUB here."
+        }
+      >
+        {w.transferFailed && (
+          <div className="mt-7 flex flex-wrap gap-3">
+            <Button onClick={w.retryTransfer}>Retry Transfer</Button>
+            <StartOver w={w} />
+          </div>
+        )}
+      </Process>
+    );
+  }
   if (active || job.state === "uploaded")
     return (
       <Process
@@ -1192,21 +1542,21 @@ export function Steps({ w }: { w: Workspace }) {
           {info?.format === "pdf"
             ? "Large PDFs and scans may take longer. "
             : ""}
-          You can close this page and return in the same browser.
+          Keep this tab open to receive your EPUB.
         </p>
         {active && (
           <Button
             className="mt-7 self-start"
             disabled={w.busy}
             variant="outline"
-            onClick={() => w.control("cancel")}
+            onClick={w.cancel}
           >
             {w.step === 1 ? "Stop File Check" : "Stop Conversion"}
           </Button>
         )}
       </Process>
     );
-  if ((job.state === "failed" || job.state === "cancelled") && !w.adjusting)
+  if (job.state === "failed" || job.state === "cancelled")
     return (
       <Process
         page={page()}
@@ -1220,48 +1570,39 @@ export function Steps({ w }: { w: Workspace }) {
               : "We Couldn’t Finish Your eBook"
         }
         lead={
-          job.error
-            ? job.error.message
-            : step === 1
-              ? "Your file is still here. Try the check again or start over."
-              : "We kept your file and submitted choices. Try again, review your settings or start over."
+          <>
+            {job.error?.message || "Processing stopped."} The server copy was
+            removed.
+            {(canRetry || canReview) &&
+              " Continuing uploads your original file again."}
+          </>
         }
       >
         <div className="mt-7 flex flex-wrap gap-3">
           {canRetry && (
-            <Button disabled={w.busy} onClick={() => w.control("retry")}>
-              {step === 1 ? "Retry File Check" : "Retry Conversion"}
+            <Button
+              disabled={w.busy}
+              onClick={() => w.reupload(canReview ? 4 : 2)}
+            >
+              {canReview ? "Retry Conversion" : "Retry File Check"}
             </Button>
           )}
-          {job.adjustable && (
+          {canReview && (
             <Button
-              variant={canRetry ? "outline" : "default"}
+              variant="outline"
               disabled={w.busy}
-              onClick={w.adjust}
+              onClick={() => w.reupload(2)}
             >
               Review Settings
             </Button>
           )}
-          {!canRetry && !job.adjustable ? (
-            <Button
-              disabled={w.busy}
-              onClick={async () => {
-                if (
-                  await w.ask({
-                    title: "Remove This Upload?",
-                    body: "This removes the current file and returns you to file selection.",
-                    cancel: "Keep This File",
-                    action: "Remove File",
-                  })
-                )
-                  w.reset();
-              }}
-            >
-              Choose Another File
-            </Button>
-          ) : (
-            <StartOver w={w} />
-          )}
+          <Button
+            variant={canRetry || canReview ? "outline" : "default"}
+            disabled={w.busy}
+            onClick={() => w.reset()}
+          >
+            Choose Another File
+          </Button>
         </div>
       </Process>
     );

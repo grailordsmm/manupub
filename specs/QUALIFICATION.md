@@ -7,7 +7,7 @@ The scope is trusted local manuscript conversion and repair. This milestone make
 | 0 | [Pinned Python environment](../requirements.txt), [POI lock](../tools/poi.json), engine comparison and benchmark below |
 | 1 | [Book JSON](../backend/model.py) enforces version, block shapes, ordered hierarchy, dimensions, style and resource references. Image bytes remain private sidecars. Book.restore checks their hashes. |
 | 2 | [Word adapter](../backend/word.py) and [Java DOC reader](../tools/ReadDoc.java) checked against independently written text, order, mark and chapter expectations for raw and styled Word files. Both binary fixtures use the same two paragraphs as their DOCX equivalents. |
-| 3 | User approved Classic, Modern and Elegant. On 2026-12-24 the owner replaced them with the [genre designs](FORMATTING-ENGINE.md#genre-designs-version-2). Results below that name them describe the earlier designs. Recommendations use local structure rules. |
+| 3 | User approved Classic, Modern and Elegant. On 2026-12-24 the owner replaced them with the [genre designs](FORMATTING-ENGINE.md#genre-designs-version-3). Results below that name them describe the earlier designs. Recommendations use local structure rules. |
 | 4 | [Rich fixture](../tests/test_phases.py) covers verse spaces, line breaks, styled links, notes and returns, image and caption, table cells, heading hierarchy, multilingual text, quotes and lists. [Prose tests](../tests/test_engine.py) reject altered text or missing emphasis. |
 | 5 | [Builder](../backend/epub.py) emits EPUB 3. EPUBCheck 5.4.0 passed for all three templates and preserve. Independent TOC and spine parse plus link clicks in Chromium at 390 and 768 px checked the sample. |
 | 6 | [Repair tests](../tests/test_phases.py) exercise native EPUB 2 NCX and EPUB 3 navigation, missing mimetype, incorrect media type and missing image declaration. Clean copies retain identical bytes. Unresolved links block publication. |
@@ -56,7 +56,7 @@ On 2026-12-21 the [qualification runner](../examples/qualify_pdf.py) generated f
 | Columns | Reflow | 4.56 | Left column followed by right column |
 | Illustrated | Fixed | 4.88 | Portrait 840 × 1120 and landscape 1120 × 840 CSS pixels |
 
-Reflow stayed within 390 and 768 px viewports. Fixed pages filled their declared viewports. [PDF tests](../tests/test_pdf.py) originally compared decoded images against PDFium renders for illustrated and mixed PDFs. They also verify that fixed layout skips OCR and check complete and partial scan text layers for duplication. See the [setup and commands](../README.md#pdf-to-epub-3). Regeneration writes PDFs, EPUBs, screenshots and reports.json under out/pdf/qualification.
+Reflow stayed within 390 and 768 px viewports. Fixed pages filled their declared viewports. [PDF tests](../tests/test_pdf.py) originally compared decoded images against PDFium renders for illustrated and mixed PDFs. They also verify that fixed layout skips OCR and check complete and partial scan text layers for duplication. See the [setup and commands](DEVELOPMENT.md#pdf-to-epub-3). Regeneration writes PDFs, EPUBs, screenshots and reports.json under out/pdf/qualification.
 
 ### Plain and typeset PDF reconstruction
 
@@ -87,7 +87,7 @@ The earlier IDML prototype was removed. Historical results below predate this ch
 
 ## Phase 11 — Backend orchestration
 
-On 2026-12-21 the local backend passed 14 service tests in a full run of 124 passing tests with no skips. Ruff checks on backend, tests, examples and tools passed. Formatting checks on the affected Python files and pip dependency checks passed. [Setup and reproduction](../README.md#local-backend) use a disposable Redis 8.12.2 instance on loopback, Python 3.12 and EPUBCheck 5.4.0.
+On 2026-12-21 the local backend passed 14 service tests in a full run of 124 passing tests with no skips. Ruff checks on backend, tests, examples and tools passed. Formatting checks on the affected Python files and pip dependency checks passed. [Setup and reproduction](DEVELOPMENT.md#local-backend) use a disposable Redis 8.12.2 instance on loopback, Python 3.12 and EPUBCheck 5.4.0.
 
 | Check | Observed result |
 |---|---|

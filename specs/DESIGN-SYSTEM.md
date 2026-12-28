@@ -134,7 +134,7 @@ The page behind a dialog fades to Gray 100 at 80%. It is not darkened.
 
 ## Motion
 
-Colors change over 150 ms with cubic-bezier(0.4, 0, 0.2, 1). Dialogs open over 200 ms with the swift curve, cubic-bezier(0.175, 0.885, 0.32, 1.1). The lines of a plain page dim one after another while the file is read. Nothing else moves by itself. Honor reduced motion everywhere.
+Colors change over 150 ms with cubic-bezier(0.4, 0, 0.2, 1). Dialogs open over 200 ms with the swift curve, cubic-bezier(0.175, 0.885, 0.32, 1.1). The lines of a plain page dim one after another while the file is read. The landing logo and author reviews have their own motion rules below. Honor reduced motion for other effects.
 
 ## Components
 
@@ -168,6 +168,11 @@ Colors change over 150 ms with cubic-bezier(0.4, 0, 0.2, 1). Dialogs open over 2
 | Dialog | A square white sheet. Two joined 56 pixel cells end it, with the white safe choice on the left and the black confirmation on the right, including for deletion. |
 | Note | Hairline box in 14 pixel text. Red text on Red 100 for errors. |
 | Frame | One square hairline box as wide as the content, around the landing page and every step. Sections are cells that share their lines, with no gaps, shadows or rounded corners. On the landing page, from 768 pixels, the thirds line up between sections, and a section title takes the first third. On phones the cells stack. A 21 pixel cross in the hover border color marks the top left and bottom right corners. In the hero the backdrop fills its cell to the edges. |
+| BookHiiv logo | Use the local [GrailHiiv mark](../apps/web/public/bookhiiv.svg) at 32 × 34 pixels, swinging from −75 degrees to upright (−30 degrees) and back with a three-second ease-in-out in each direction. Set BookHiiv in uppercase Geist Sans Medium at 20 pixels, 4 pixels from the mark. The 62 pixel header has a full-width bottom hairline and up to 1,400 pixels of inner width. Leave 45 pixels above the desktop landing frame and 24 on phones. |
+| Site footer | The same on the landing page, blog and written pages. Use a full-width top hairline. Align the links and bottom row to the 1,400 pixel header content. Set 14 pixel medium headings over regular muted links in four columns, two below 768 pixels. |
+| Article | One column up to 46 rem wide, centered in its frame cell. Title in display-40, text in copy-18 and headings in heading-28, 20 and 16. Links are underlined. Wide tables and code scroll by themselves. |
+| Publishing logos | Four plain monochrome logos in a single row, two per row below 768 pixels. Omit headings, links and hover treatments. |
+| Author reviews | Center the stars above a balanced, regular-weight quote, 24 to 40 pixels. Follow it with the author and italic book title. Crossfade reviews over 700 ms and reserve the tallest height. Omit visible controls and counters. |
 | Feature | A quiet 14 pixel label with its icon above one statement in copy-18 |
 | Accordion | Rows in copy-18 without lines or numbers, each with a 16 pixel chevron. A closed row turns light gray under the pointer, with a radius of 6. The answer lines up with the question. |
 | Format icons | The files that go in are white outlines. The EPUB that comes out is black. |

@@ -108,7 +108,7 @@ export function Result({ w }: { w: Workspace }) {
     <Workbench
       preview={
         <Reader
-          path={`/api/preview/${job.id}?revision=${job.revision}`}
+          preview={w.result?.preview}
           fixed={fixed}
           failure="We couldn’t open the preview. Download your EPUB to review it in a reading app."
         />
@@ -145,9 +145,7 @@ export function Result({ w }: { w: Workspace }) {
       />
       {!report && (
         <p role="status" className="mt-4 text-sm text-muted-foreground">
-          {w.reportError
-            ? "We couldn’t load the check details. You can still download your EPUB."
-            : "Loading check details…"}
+          We couldn't load the check details. You can still download your EPUB.
         </p>
       )}
       {recovery && (
@@ -187,20 +185,28 @@ export function Result({ w }: { w: Workspace }) {
           <p>EPUBCheck looks for technical errors in the file.</p>
         </Info>
       </div>
-      {(choices || !kept) && (
-        <Section title="Make Changes" flush>
+      <p className="mt-3 text-sm text-muted-foreground">
+        Save your EPUB before you close or reload this tab. BookHiiv has removed
+        the server copy.
+      </p>
+      {w.file && (choices || !kept) && (
+        <Section
+          title="Make Changes"
+          flush
+          lead="Choosing a change uploads your original file again."
+        >
           {choices && (
             <Change
               icon={Layers}
               label={fixed ? "Change the Format" : "Change the Template"}
-              onClick={() => w.go(2)}
+              onClick={() => w.reupload(2)}
             />
           )}
           {!kept && (
             <Change
               icon={Pencil}
               label="Edit Book Details"
-              onClick={() => w.go(3)}
+              onClick={() => w.reupload(3)}
             />
           )}
           {bare && (
@@ -209,7 +215,7 @@ export function Result({ w }: { w: Workspace }) {
               label="Add a Cover"
               note="No Cover Added"
               className="bare"
-              onClick={() => w.go(3)}
+              onClick={() => w.reupload(3)}
             />
           )}
         </Section>
@@ -223,9 +229,9 @@ export function Result({ w }: { w: Workspace }) {
           onClick={async () => {
             if (
               await w.ask({
-                title: "Delete This Book and Convert Another?",
+                title: "Clear This Tab and Convert Another?",
                 body: "Check that you’ve saved your EPUB. We’ll delete this book and its files before you start another.",
-                action: "Delete and Continue",
+                action: "Clear and Continue",
                 cancel: "Keep This Book",
               })
             )
@@ -244,15 +250,15 @@ export function Result({ w }: { w: Workspace }) {
               await w.ask({
                 title: "Delete This Book’s Files?",
                 body: "We’ll delete your upload, edits, cover and finished EPUB. Copies on your device stay there. This can’t be undone.",
-                action: "Delete Files",
-                cancel: "Keep Files",
+                action: "Clear Book",
+                cancel: "Keep This Book",
               })
             )
-              w.reset("We deleted your book and its files.");
+              w.reset("We cleared this book from the tab.");
           }}
         >
           <Trash2 />
-          Delete Files
+          Clear Book
         </Button>
       </div>
     </Workbench>

@@ -319,3 +319,28 @@ def test_no_promotion_of_ordinary_text(tmp_path):
         "chapter-title",
         "opening-paragraph",
     ] + ["body-paragraph"] * 6
+
+
+def test_lone_hash_is_a_scene_break(tmp_path):
+    prose = "We left the harbour before the rain arrived."
+    d = Document()
+    for n in (1, 2):
+        d.add_paragraph(f"Chapter {n}")
+        for line in (prose, "", "#", "", prose, "#1 was the first boat to leave."):
+            d.add_paragraph(line)
+    d.add_paragraph("#", style="List Bullet")
+    d.add_table(1, 1).cell(0, 0).text = "#"
+    d.save(tmp_path / "hash.docx")
+    book = extract(tmp_path / "hash.docx", language="en")
+    kept = [b for b in book.blocks() if b.type == "sceneBreak"]
+    assert [b.runs[0].text for b in kept] == ["#", "#"]
+    result, _ = prepare(book)
+    for section in result.sections:
+        roles = [b.wordRole for b in section.blocks if b.runs]
+        assert roles[:4] == [
+            "chapter-title",
+            "opening-paragraph",
+            "scene-break",
+            "opening-paragraph",
+        ]
+        assert roles.count("scene-break") == 1

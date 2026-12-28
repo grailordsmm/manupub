@@ -165,6 +165,7 @@ def review(
                     "score": score,
                     **({"candidate": signal} if signal else {}),
                     "excerpt": " ".join(text[i].split())[:120],
+                    "sourceStyle": names[i][:60],
                     "region": pos.region if pos else None,
                 }
             )

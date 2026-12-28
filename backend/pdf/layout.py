@@ -117,6 +117,7 @@ def native(page, fonts, height, number):
 
 
 ENDING = re.compile(r"[.!?…:][\"'”’»)\]*]*$")
+NOTE = re.compile(r"\[\d{1,3}\]")
 MARKER = re.compile(r"(?:\d{1,3}[.)]|[a-zA-Z][.)]|[•●▪■◦○–—*-])")
 
 
@@ -127,6 +128,24 @@ def lines(words, number):
     baseline = {}
     by_edge = sorted(words, key=lambda w: w.right)
     for word in words:
+        if word.confidence is None and re.fullmatch(r"\d{1,3}", word.text):
+            # A note number set small and high, beside the word it belongs to.
+            for base in words:
+                if (
+                    base is not word
+                    and word.size < base.size * 0.8
+                    and any(c.isalpha() for c in base.text)
+                    and base.top - base.size * 0.4 < word.top
+                    and word.bottom < base.bottom - base.size * 0.12
+                    and word.bottom > base.top
+                    and (
+                        -0.5 <= word.left - base.right < 1.5
+                        or -0.5 <= base.left - word.right < 0.4 * base.size
+                    )
+                ):
+                    word.raised = True
+                    baseline[id(word)] = base.bottom
+                    break
         if word.confidence is None and word.text.lower() in {"st", "nd", "rd", "th"}:
             for base in by_edge:
                 if base.right > word.left + 1:
@@ -167,6 +186,46 @@ def lines(words, number):
 
 
 def reading_order(content, width, rules=()):
+    """Order a page. Full-width lines may divide it into groups of columns."""
+    try:
+        return order_columns(content, width, rules)
+    except Refusal:
+        bands = split_bands(content, width)
+        if len(bands) < 2:
+            raise
+        result = []
+        for i, band in enumerate(bands):
+            part = order_columns(band, width, rules)
+            for line in part:
+                # Columns above and below a heading are not one long column.
+                line.column += 4 * i if line.column else 0
+            result += part
+        return result
+
+
+def split_bands(content, width):
+    """Cut a page at lines that cross most of it and have nothing beside them."""
+    ordered = sorted(content, key=lambda l: (l.top, l.left))
+    bands, alone = [], None
+    for line in ordered:
+        single = (
+            not line.figure
+            and line.right - line.left > width * 0.5
+            and not any(
+                other is not line
+                and min(line.bottom, other.bottom) - max(line.top, other.top)
+                > 0.4 * min(line.size, other.size)
+                for other in ordered
+            )
+        )
+        if single != alone:
+            bands.append([])
+            alone = single
+        bands[-1].append(line)
+    return bands
+
+
+def order_columns(content, width, rules=()):
     ordered = sorted(content, key=lambda l: (l.top, l.left))
     pairs = []
     for a, b in itertools.pairwise(ordered):
@@ -180,6 +239,37 @@ def reading_order(content, width, rules=()):
             pairs.append((left, right))
     if not pairs:
         return ordered
+    # Three full columns of prose with stable gutters. Leave short rows to tables.
+    if len(pairs) >= 6:
+        gaps = sorted((a.right, b.left) for a, b in pairs)
+        cuts = []
+        for start, end in gaps:
+            if not cuts or start >= cuts[-1][1]:
+                cuts.append([start, end, 1])
+            else:
+                cuts[-1] = [start, min(end, cuts[-1][1]), cuts[-1][2] + 1]
+        if len(cuts) == 2 and all(
+            count >= 3 and end - start >= width * 0.025 for start, end, count in cuts
+        ):
+            x, y = [(a + b) / 2 for a, b, _ in cuts]
+            if (
+                0.2 * width < x < 0.45 * width
+                and 0.55 * width < y < 0.8 * width
+                and not rules
+                and all(
+                    not l.figure and not (l.left < x < l.right or l.left < y < l.right)
+                    for l in ordered
+                )
+            ):
+                groups = [
+                    [l for l in ordered if lo <= l.left < hi]
+                    for lo, hi in ((-float("inf"), x), (x, y), (y, float("inf")))
+                ]
+                if all(sum(len(l.words) >= 3 for l in group) >= 3 for group in groups):
+                    for col, group in enumerate(groups, 1):
+                        for line in group:
+                            line.column = col
+                    return list(itertools.chain.from_iterable(groups))
     # Require a continuous gutter and multiple aligned rows, not a guessed split.
     x1 = max(a.right for a, _ in pairs)
     x2 = min(b.left for _, b in pairs)
@@ -272,6 +362,9 @@ def continuation(a, b, measure=None, *, ragged=None, leading=None):
             and b.top - a.bottom < 0.8 * max(a.size, b.size)
         )
     if a.text == b.text:
+        return False
+    # Each printed note keeps a paragraph of its own.
+    if NOTE.fullmatch(b.words[0].text) or b.words[0].raised and len(b.words) > 1:
         return False
     if MARKER.fullmatch(b.words[0].text) and (
         MARKER.fullmatch(a.words[0].text) or ENDING.search(a.text)

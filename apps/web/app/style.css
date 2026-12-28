@@ -114,6 +114,16 @@
   --shadow-paper:
     0 0 0 1px #00000014, 0 3px 5px #0000000a, 0 12px 26px -8px #0000001f;
   --color-stage: var(--stage);
+  --animate-brand-swing: brand-swing 3s ease-in-out infinite alternate;
+  @keyframes brand-swing {
+    from {
+      transform: rotate(-75deg);
+    }
+    to {
+      /* The original SVG is tilted 30 degrees clockwise. */
+      transform: rotate(-30deg);
+    }
+  }
   --animate-read: read 2.6s ease-in-out infinite;
   @keyframes read {
     0%,
@@ -319,4 +329,77 @@ body[data-scroll-locked] {
 .page-editor [data-kind="ordered"]::before {
   counter-increment: item;
   content: counter(item) ". ";
+}
+
+/* Text written in Markdown. The classes come from here because Markdown
+   carries none. */
+@layer components {
+  .prose {
+    @apply copy-18 wrap-anywhere;
+  }
+  .prose > * + * {
+    margin-top: 1.25rem;
+  }
+  .prose > :is(h2, h3, h4) {
+    margin-top: 2.5rem;
+  }
+  .prose > :is(h2, h3, h4) + * {
+    margin-top: 0.75rem;
+  }
+  .prose > :first-child {
+    margin-top: 0;
+  }
+  .prose h2 {
+    @apply heading-28;
+  }
+  .prose h3 {
+    @apply heading-20;
+  }
+  .prose h4 {
+    @apply heading-16;
+  }
+  .prose a {
+    @apply underline decoration-border-hover underline-offset-4 transition-colors hover:decoration-foreground;
+  }
+  .prose strong {
+    font-weight: 600;
+  }
+  .prose :is(ul, ol) {
+    padding-inline-start: 1.5rem;
+  }
+  .prose ul {
+    list-style: disc;
+  }
+  .prose ol {
+    list-style: decimal;
+  }
+  .prose li + li {
+    margin-top: 0.5rem;
+  }
+  .prose .contains-task-list {
+    padding-inline-start: 0;
+    list-style: none;
+  }
+  .prose blockquote {
+    @apply border-s-2 border-foreground ps-5 text-muted-foreground;
+  }
+  .prose code {
+    @apply rounded-sm bg-accent px-1 font-mono text-[0.875em];
+  }
+  .prose pre {
+    @apply overflow-x-auto border bg-accent p-4 text-base;
+  }
+  .prose pre code {
+    padding: 0;
+  }
+  /* A wide table scrolls by itself. */
+  .prose table {
+    @apply block overflow-x-auto text-base;
+  }
+  .prose :is(th, td) {
+    @apply border px-3 py-2 text-start wrap-normal;
+  }
+  .prose th {
+    @apply bg-accent font-medium;
+  }
 }

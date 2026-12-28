@@ -90,6 +90,22 @@ def resolved_name(p, chain):
     for style in chain:
         name = (style.name or "").strip().casefold()
         ident = style.style_id.casefold() if style.builtin else ""
+        custom = {
+            "chapterheading": "chapter title",
+            "chtitle": "chapter title",
+            "bookchapter": "chapter title",
+            "chapternumber": "chapter number",
+            "chaptername": "chapter title",
+            "chaptertitle": "chapter title",
+            "scenedivider": "scene break",
+            "pullquote": "quote",
+            "bodyfirst": "opening paragraph",
+            "bodycopy": "body text",
+            "sectionheading": "section heading",
+        }
+        alias = custom.get(re.sub(r"[ _-]", "", name))
+        if alias:
+            return alias
         if (
             name in PARAGRAPH_NAMES
             or LIST_STYLE.fullmatch(name)

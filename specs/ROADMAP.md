@@ -42,3 +42,8 @@ The [local Word benchmark](WORD-BENCHMARK.md) covers whole-book patterns, conten
 | Public capacity | Benchmark safe archive, runtime, rate and queue limits, OCR quality, visual tolerances and cost | Keep public admission closed until limits are tested |
 
 When resolving a row record the date, decision, tested versions, evidence location, remaining limitations and affected specs. Revisit when tools or hosting conditions change.
+
+
+## Local conversion follow-up
+
+The updated rules exceed the synthetic Word role target on the existing generator. Real-world evaluation, broader legacy and multilingual fixtures, OCR error rates, and device checks remain open. See the Word benchmark follow-up and the conversion pipeline limits.

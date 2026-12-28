@@ -167,7 +167,9 @@ def test_list_style_levels_and_explicit_heading_numbering(tmp_path):
     assert heading.level == 1 and len(source.toc) == 1
     assert items.ordered and len(items.items) == 2
     assert items.items[0][1].type == "list" and items.items[0][1].ordered
-    assert any(w.code == "changed_list" for w in source.warnings)
+    assert source.toc[0].label == "1. First crossing"
+    assert heading.runs[0].text == "1. "
+    assert items.listStart == 2
 
 
 def test_plain_sentence_case_chapters_and_dialogue(tmp_path):

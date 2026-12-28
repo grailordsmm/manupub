@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  artifact,
+  collect,
   Failure,
   fileName,
   keepsPackage,
@@ -12,7 +12,6 @@ import {
   type Analysis,
   type Caps,
   type Job,
-  type Report,
   type Settings,
 } from "./api";
 import type { Question } from "@/components/confirm";
@@ -26,13 +25,21 @@ export function useBook() {
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
     [progress, setProgress] = useState<number | null>(null),
-    [report, setReport] = useState<Report | null>(null);
+    [result, setResult] = useState<Awaited<ReturnType<typeof collect>> | null>(
+      null,
+    );
+  const [transferFailed, setTransferFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const resume = useRef<number | null>(null);
+  const delivery = useRef<{
+    id: string;
+    promise: ReturnType<typeof collect>;
+  } | null>(null);
   const [settings, setSettings] = useState<Settings | null>(null),
     [cover, setCover] = useState<File | null>(null),
     [gone, setGone] = useState(false),
     [offline, setOffline] = useState(false);
-  const [language, setLanguage] = useState(""),
-    [adjusting, setAdjusting] = useState(false);
+  const [language, setLanguage] = useState("");
   const [proof, setProof] = useState("");
   const [challenge, setChallenge] = useState(0);
   const [question, setQuestion] = useState<Question | null>(null);
@@ -45,7 +52,6 @@ export function useBook() {
   const stageName = (state: string) =>
     native && state === "generating" ? "Preparing the File" : stages[state];
   const active = job && stageName(job.state);
-  const [reportError, setReportError] = useState(false);
   const [customFonts, setCustomFonts] = useState<Settings["fonts"]>(null);
   const [coverError, setCoverError] = useState("");
   /* Resolves once the visitor answers. A closed dialog counts as no. */
@@ -80,9 +86,12 @@ export function useBook() {
     setInfo(null);
     setCustomFonts(null);
     setCoverError("");
-    setReportError(false);
+    setTransferFailed(false);
+    resume.current = null;
+    delivery.current = null;
+    stored.current = null;
     setSettings(null);
-    setReport(null);
+    setResult(null);
     setCover(null);
     setFile(null);
     go(1);
@@ -93,7 +102,6 @@ export function useBook() {
     setBusy(false);
     setProof("");
     setLanguage("");
-    setAdjusting(false);
   }
   function adopt(a: Analysis) {
     setInfo(a);
@@ -224,21 +232,44 @@ export function useBook() {
           : !info && j.revision === 0;
         go(unread ? 1 : 4);
       } else if (j.state === "awaiting_configuration" || j.state === "ready") {
-        const a = await request<Analysis>("analysis/" + j.id);
-        if (gone) return;
-        adopt(a);
         if (j.state === "ready") {
-          go(5);
-          setReportError(false);
+          go(4);
+          setTransferFailed(false);
           try {
-            const result = await artifact(j, "report");
-            const qa = JSON.parse(await result.text());
-            if (!gone) setReport(qa);
+            const a = await request<Analysis>(
+              "analysis/" + j.id + "?compact=true",
+            );
+            if (gone) return;
+            adopt(a);
+            // Duplicate events must not start a second consuming request.
+            if (delivery.current?.id !== j.id)
+              delivery.current = { id: j.id, promise: collect(j) };
+            const received = await delivery.current.promise;
+            if (gone) return;
+            setResult(received);
+            go(5);
           } catch {
-            if (!gone) setReportError(true);
+            if (!gone) {
+              delivery.current = null;
+              setTransferFailed(true);
+            }
           }
-        } else
-          go(a.reviewItems.some((i) => i.issueId === "epub_review") ? 3 : 2);
+        } else {
+          const a = await request<Analysis>(
+            "analysis/" + j.id + "?compact=true",
+          );
+          if (gone) return;
+          adopt(a);
+          const target = resume.current;
+          if (target !== 4) resume.current = null;
+          go(
+            a.reviewItems.some((i) => i.issueId === "epub_review") ||
+              target === 3 ||
+              target === 4
+              ? 3
+              : 2,
+          );
+        }
       }
     }
     sync().catch((e) => {
@@ -247,7 +278,28 @@ export function useBook() {
     return () => {
       gone = true;
     };
-  }, [job?.id, job?.sequence]);
+  }, [job?.id, job?.sequence, attempt]);
+  // Only activity in an unfinished draft can renew its editing window.
+  useEffect(() => {
+    if (job?.state !== "awaiting_configuration") return;
+    let changed = false;
+    const touch = () => {
+      changed = true;
+    };
+    const events = ["input", "pointerdown", "keydown", "scroll"];
+    for (const name of events) window.addEventListener(name, touch, true);
+    const interval = setInterval(() => {
+      if (!changed) return;
+      changed = false;
+      void request<Caps>("capabilities").catch(() => {
+        changed = true;
+      });
+    }, 30000);
+    return () => {
+      for (const name of events) window.removeEventListener(name, touch, true);
+      clearInterval(interval);
+    };
+  }, [job?.id, job?.state]);
   function select(files: FileList) {
     if (busy || !(caps?.browserToken || caps?.siteKey)) return;
     setGone(false);
@@ -280,6 +332,10 @@ export function useBook() {
       setProgress(0);
       try {
         const live = await request<Caps>("capabilities");
+        if (resume.current && live.currentJob)
+          throw new Error(
+            "Another book is open in this browser. Finish it before uploading again.",
+          );
         receive(
           live.currentJob ||
             (await upload(
@@ -356,12 +412,14 @@ export function useBook() {
           !!info.runningMatter &&
           settings.mode !== "preserve_layout" &&
           (settings.removeRunning ?? true),
+        wordOverrides:
+          settings.mode === "apply_template"
+            ? settings.wordOverrides || {}
+            : {},
         chapters: Object.fromEntries(
           (info.chapters?.[settings.mode] || [])
             .filter(
-              (r) =>
-                (r.detected || r.reviewReason) &&
-                (settings.chapters?.[r.id] ?? r.detected) !== r.detected,
+              (r) => (settings.chapters?.[r.id] ?? r.detected) !== r.detected,
             )
             .map((r) => [r.id, !r.detected]),
         ),
@@ -370,7 +428,6 @@ export function useBook() {
             .filter((r) => {
               const name = settings.chapterNames?.[r.id]?.trim();
               return (
-                (r.detected || r.reviewReason) &&
                 (settings.chapters?.[r.id] ?? r.detected) &&
                 name &&
                 name !== r.label
@@ -390,8 +447,9 @@ export function useBook() {
         b.toString(16).padStart(2, "0"),
       ).join("");
       const updated = await request<Job>("convert", cfg, "POST", key);
-      setReport(null);
-      setAdjusting(false);
+      setResult(null);
+      delivery.current = null;
+
       receive(updated);
     });
   }
@@ -401,56 +459,73 @@ export function useBook() {
     clear();
     setNotice("Upload canceled. Choose a file when you’re ready.");
   }
-  function control(action: "cancel" | "retry") {
+  function cancel() {
     if (!job) return;
     void perform(async () =>
       receive(
         await request<Job>(
-          `jobs/${job.id}/${action}`,
+          `jobs/${job.id}/cancel`,
           { revision: job.revision },
           "POST",
-          action + "-" + job.revision,
         ),
       ),
     );
   }
-  function adjust() {
-    if (!job) return;
-    void perform(async () => {
-      adopt(await request<Analysis>("analysis/" + job.id));
-      setAdjusting(true);
-      go(2);
-    });
+  // Changes and retries start over from the File in this tab. If required,
+  // verification runs again in the upload step.
+  function reupload(target: number) {
+    if (!file || busy) return;
+    resume.current = target;
+    setJob(null);
+    setInfo(null);
+    stored.current = null;
+    change({ coverId: null });
+    go(1);
+    if (!caps?.siteKey) start(file);
   }
+  useEffect(() => {
+    if (
+      resume.current === 4 &&
+      job?.state === "awaiting_configuration" &&
+      step === 3 &&
+      info &&
+      settings &&
+      !busy
+    ) {
+      resume.current = null;
+      convert();
+    }
+  }, [job?.state, step, info, settings, busy]);
   function reset(done = "") {
     void perform(async () => {
-      if (job) await request("session/" + job.id, undefined, "DELETE");
+      if (
+        job &&
+        (job.state !== "ready" || !result) &&
+        !["failed", "cancelled"].includes(job.state)
+      ) {
+        try {
+          await request("session/" + job.id, undefined, "DELETE");
+        } catch (e) {
+          if (!(e instanceof Failure && [404, 410].includes(e.status))) throw e;
+        }
+      }
       clear();
       setNotice(done);
     });
   }
   function download() {
-    if (!job) return;
-    void perform(async () => {
-      const blob = await artifact(job, "epub").catch((e) => {
-        throw e instanceof Failure
-          ? e
-          : new Failure(
-              503,
-              "We couldn’t start the download. Choose Download EPUB to try again.",
-            );
-      });
-      const link = document.createElement("a");
-      link.href = URL.createObjectURL(blob);
-      link.download = fileName(
-        info?.lastConfig?.metadata?.title || info?.metadata.title,
-      );
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(link.href), 30000);
-      setNotice(
-        `Download requested for ${link.download}. Check your browser’s downloads.`,
-      );
-    });
+    if (!result) return;
+    const blob = result.epub;
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = fileName(
+      info?.lastConfig?.metadata?.title || info?.metadata.title,
+    );
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+    setNotice(
+      `Download requested for ${link.download}. Check your browser’s downloads.`,
+    );
   }
   return {
     caps,
@@ -458,8 +533,10 @@ export function useBook() {
     setProof,
     language,
     setLanguage,
-    adjusting,
-    adjust,
+    reupload,
+    result,
+    transferFailed,
+    retryTransfer: () => setAttempt((n) => n + 1),
     challenge,
     file,
     job,
@@ -470,7 +547,7 @@ export function useBook() {
     },
     info,
     settings,
-    report,
+    report: result?.report,
     busy,
     progress,
     active,
@@ -485,7 +562,7 @@ export function useBook() {
     stopUpload,
     native,
     stageName,
-    reportError,
+
     customFonts,
     setCustomFonts,
     coverError,
@@ -500,7 +577,7 @@ export function useBook() {
     reset,
     change,
     convert,
-    control,
+    cancel,
     download,
     cover,
     setCover,

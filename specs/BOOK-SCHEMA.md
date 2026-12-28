@@ -60,3 +60,8 @@ Optional wordPosition records the one-based top-level source ordinal (paragraph)
 Optional wordPosition.contentsEntry identifies a cached Word contents row. Style.leftIndentPt retains paragraph inset separately from first-line indentation. The optional wordRole on a derived Word block identifies a preset presentation class. Omit it when unset. Keep the baseline unchanged. The original sourceRef and ordered runs survive section changes.
 
 The optional title-page sequence is `book-title`, `subtitle`, `tagline`, `author-name`. The tagline holds a separate introductory line and never supplies author metadata. A `chapter-subtitle` may sit between `chapter-title` and `opening-paragraph`. Both subtitle roles and the tagline retain their original runs and do not start sections.
+
+
+## Source accounting
+
+Source.inventory optionally holds integer counts from extraction. Word records raw XML counts, normalized drawing counts, generated heading counts and checked text length when applicable. PDF records counts for native cells, recognized words, retained pictures, image pages, removals and hyphen joins. Block.listStart optionally specifies the first ordinal of a continued or restarted ordered list.

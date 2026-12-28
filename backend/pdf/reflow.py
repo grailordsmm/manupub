@@ -3,17 +3,21 @@
 import itertools
 import os
 import re
+from base64 import b64encode
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field, replace
 from hashlib import sha256
 from io import BytesIO
 from statistics import median
 
-from PIL import ImageDraw
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 from ..layouts import look
 from ..model import Asset, Block, Book, Bounds, Cell, Node, Run, Section, Style
+from ..notes import link_runs
 from ..reasons import Refusal
+from ..word_chapters import chapter_line
+from ..word_elements import CONTENTS
 from ..word_simplify import clean_url
 from ..word_structure import element_counts
 from .evidence import annotate
@@ -36,12 +40,22 @@ from .layout import (
     reading_order,
     runs,
 )
-from .ocr import recognize
+from .ocr import document_ocr, recognize
 from .source import open_pdf, png, render
-from .structure import STARTS, analyze, double_spacing, identify, pair_title
+from .structure import (
+    MATTER,
+    STARTS,
+    analyze,
+    double_spacing,
+    identify,
+    split_number,
+    title_lines,
+)
 
 # One page that cannot flow becomes a picture. The other pages keep their text.
 PAGE_ISSUES = {"pdf_complex", "pdf_ocr_language", "pdf_ocr_failed"}
+# Enough to judge a scan without growing the analysis response.
+CROPS = 40
 PROSE = {"prose", "compact", "indented"}
 
 
@@ -239,6 +253,142 @@ def graphics(page, geometry, pdf, words, assets, files, warn):
     return figures + found, words, [s for s in rest if s.kind == "rule"]
 
 
+def residual_graphics(image, words, x, y, scale=3):
+    """Find drawings left once the recognized words are erased, as page boxes.
+
+    Compare ink with the local paper shade, so grey scans stay readable. Dust,
+    printed rules and shadows along the page edge are not drawings. Unread text is
+    returned as None, because its place in the reading order is unknown.
+    """
+    grey = image.convert("L")
+    # The usual paper shade limits how dark a local background may be.
+    histogram = grey.histogram()
+    usual = max(range(96, 256), key=histogram.__getitem__)
+    small = grey.reduce(12).filter(ImageFilter.MaxFilter(9))
+    paper = small.filter(ImageFilter.GaussianBlur(4)).resize(
+        grey.size, Image.Resampling.BILINEAR
+    )
+    paper = paper.point([max(v, usual - 60) for v in range(256)])
+    ink = ImageChops.subtract(paper, grey).point([255 * (v > 45) for v in range(256)])
+    draw = ImageDraw.Draw(ink)
+    for word in words:
+        draw.rectangle(
+            (
+                (word.left - x) * scale - 3,
+                (word.top - y) * scale - 3,
+                (word.right - x) * scale + 3,
+                (word.bottom - y) * scale + 3,
+            ),
+            fill=0,
+        )
+    step = 6
+    cells = ink.reduce(step)
+    wide, high = cells.size
+    # Two points per cell. A hairline still covers an eighth of its cells.
+    dark = {i for i, v in enumerate(cells.tobytes()) if v > 28}
+    unit = step / scale
+    text_size = median(w.size for w in words) if words else 12
+    found, letters = [], 0
+    while dark:
+        stack = [dark.pop()]
+        left = right = stack[0] % wide
+        top = bottom = stack[0] // wide
+        while stack:
+            i = stack.pop()
+            column, row = i % wide, i // wide
+            left, right = min(left, column), max(right, column)
+            top, bottom = min(top, row), max(bottom, row)
+            for dx in (-1, 0, 1):
+                if not 0 <= column + dx < wide:
+                    continue
+                for dy in (-wide, 0, wide):
+                    if (j := i + dx + dy) in dark:
+                        dark.remove(j)
+                        stack.append(j)
+        across, down = right - left + 1, bottom - top + 1
+        thin, long = sorted((across * unit, down * unit))
+        if long <= 1.6 * text_size:
+            letters += long >= 0.5 * text_size
+            continue
+        shadow = ((left == 0 or right == wide - 1) and across <= 0.06 * wide) or (
+            (top == 0 or bottom == high - 1) and down <= 0.06 * high
+        )
+        if shadow or (thin <= 4 and long >= 5 * thin):
+            continue
+        found.append(
+            [
+                x + left * unit,
+                y + top * unit,
+                x + (right + 1) * unit,
+                y + (bottom + 1) * unit,
+            ]
+        )
+    return None if letters >= 20 else found
+
+
+def word_crop(image, word, n, x, y, scale):
+    """A small picture of one uncertain word with its neighbors, for review."""
+    side = 4 * word.size
+    part = image.crop(
+        (
+            max(0, round((word.left - x - side) * scale)),
+            max(0, round((word.top - y - 3) * scale)),
+            min(image.width, round((word.right - x + side) * scale)),
+            min(image.height, round((word.bottom - y + 3) * scale)),
+        )
+    ).convert("L")
+    part.thumbnail((420, 60))
+    data = b64encode(png(part.quantize(16))).decode()
+    return {
+        "page": n,
+        "text": word.text[:80],
+        "confidence": round(word.confidence, 1),
+        "image": "data:image/png;base64," + data,
+    }
+
+
+def separate_graphics(boxes, words):
+    """Group drawings into bands with their labels. Return bands and other words."""
+    bands = [list(b) for b in boxes]
+    rest = list(words)
+    changed = True
+    while changed:
+        changed = False
+        for word in list(rest):
+            for band in bands:
+                if (
+                    word.left < band[2] + 4
+                    and word.right > band[0] - 4
+                    and word.top < band[3]
+                    and word.bottom > band[1]
+                ):
+                    band[:] = (
+                        min(band[0], word.left),
+                        min(band[1], word.top),
+                        max(band[2], word.right),
+                        max(band[3], word.bottom),
+                    )
+                    rest.remove(word)
+                    changed = True
+                    break
+        bands.sort(key=lambda b: b[1])
+        merged = []
+        for band in bands:
+            if merged and band[1] <= merged[-1][3] + 10:
+                last = merged[-1]
+                last[:] = (
+                    min(last[0], band[0]),
+                    last[1],
+                    max(last[2], band[2]),
+                    max(last[3], band[3]),
+                )
+                changed = True
+            else:
+                merged.append(band)
+        bands = merged
+    return bands, rest
+
+
 def regions(
     page,
     geometry,
@@ -251,6 +401,7 @@ def regions(
     warn,
     *,
     illustration=False,
+    crops=None,
 ):
     n = geometry.number
     raster = None
@@ -323,9 +474,53 @@ def regions(
                 stats["ocrPages"].append(n)
             sure = sum(w.confidence >= 80 for w in found)
             stats["scanned"][n] = stats["scanned"].get(n, 0) + sure
+            if crop.info.get("ocr_rotation") and (overlap or fraction < 0.90 or words):
+                raise complex_page(n, "Rotated text within artwork")
+            drawn = []
             if found:
+                scale = crop.info.get("ocr_scale", 3)
+                upright = crop
+                if angle := crop.info.get("ocr_rotation"):
+                    upright = crop.rotate(angle, expand=True, fillcolor="white")
+                drawn = residual_graphics(upright, found, x, y, scale)
+            if drawn or drawn is None:
+                if overlap:
+                    raise complex_page(n, "Graphics behind a text layer")
+                bands, rest = separate_graphics(drawn or [], found)
+                warn(
+                    "image_review",
+                    n,
+                    "We kept a graphic with text as a picture. Check it in the preview.",
+                )
+                # Most of the text must stand clear of the drawings to flow.
+                if drawn is None or len(rest) < max(8, len(found) / 2):
+                    objects.append(artwork(crop, n, box, assets, files))
+                    continue
+                for band in bands:
+                    area = (
+                        max(x, band[0] - 2),
+                        max(y, band[1] - 2),
+                        min(x + upright.width / scale, band[2] + 2),
+                        min(y + upright.height / scale, band[3] + 2),
+                    )
+                    part = upright.crop(
+                        tuple(
+                            round((v - o) * scale)
+                            for v, o in zip(area, (x, y, x, y), strict=True)
+                        )
+                    )
+                    objects.append(artwork(part, n, area, assets, files))
+                found = rest
+            if found:
+                if crop.info.get("ocr_rotation"):
+                    warn(
+                        "ocr_rotation",
+                        n,
+                        "We straightened scanned text. Review positions are on the corrected page.",
+                    )
                 stats["ocrWords"] += len(found)
-                uncertain = [w for w in found if w.confidence < 80]
+                # Tesseract often reads a capital I that stands alone as a bar.
+                uncertain = [w for w in found if w.confidence < 80 or w.text == "|"]
                 for w in uncertain:
                     stats["uncertainWords"].append(
                         {
@@ -335,6 +530,8 @@ def regions(
                             "confidence": round(w.confidence, 1),
                         }
                     )
+                    if crops is not None and len(crops) < CROPS:
+                        crops.append(word_crop(upright, w, n, x, y, scale))
                 warn(
                     "ocr_review",
                     n,
@@ -405,6 +602,8 @@ class Reading:
     front: dict = field(default_factory=dict)
     illustrated: set = field(default_factory=set)
     ruled: set = field(default_factory=set)
+    listings: set = field(default_factory=set)
+    crops: list = field(default_factory=list)
     reviews: dict = field(default_factory=dict)
     raw: bytes = b""
     joiner: object = None
@@ -440,6 +639,8 @@ class Reading:
         self.front.pop(n, None)
         self.illustrated.discard(n)
         self.ruled.discard(n)
+        self.listings.discard(n)
+        self.crops = [c for c in self.crops if c["page"] != n]
 
 
 def arrange(content, width, rules=()):
@@ -469,6 +670,290 @@ def inventory_lines(content):
                     yield from cell
         else:
             yield line
+
+
+def text_rows(rows, i):
+    """Count rows of short words set in columns with far more gap than text."""
+    first = rows[i]
+    if not 2 <= len(first) <= 6:
+        return 0
+    if not any(len(row) == 1 and len(row[0].words) > 5 for row in rows):
+        # A page made only of columns is prose, verse or an index.
+        return 0
+    lefts = [l.left for l in first]
+    count = 0
+    for before, row in zip([None, *rows[i:]], rows[i:]):
+        if (
+            len(row) != len(first)
+            or any(l.figure or l.ocr or len(l.words) > 5 for l in row)
+            or any(abs(l.left - x) >= 4 for l, x in zip(row, lefts, strict=True))
+            # Sentences, continued lines and index entries belong to columns.
+            or any(re.search(r"[.!?,;:—-]$|^[a-z]", l.text) for l in row)
+            or re.search(r"\d$", row[0].text)
+            # Columns of prose fill their measure. Table cells do not.
+            or any(
+                l.right - l.left > 0.6 * (x - l.left)
+                for l, x in zip(row, lefts[1:], strict=False)
+            )
+            or before
+            and row[0].top - before[0].top >= 3 * first[0].size
+        ):
+            break
+        count += 1
+    return count
+
+
+def table_line(rows):
+    """One line that holds a whole table. Each cell lists its printed lines."""
+    words = [c for row in rows for cell in row for c in cell]
+    box = (
+        min(c.left for c in words),
+        min(c.top for c in words),
+        max(c.right for c in words),
+        max(c.bottom for c in words),
+    )
+    return Line(
+        words[0].page,
+        [Word("", *box, 12)],
+        table=[[(cell, 1, 1) for cell in row] for row in rows],
+    )
+
+
+def wrapped_rows(rows, i):
+    """Read a table whose cells run over several printed lines.
+
+    Printed rows must stand clearly further apart than the lines within a cell.
+    Return its cells and the number of lines used, or None.
+    """
+    first = rows[i]
+    if text_rows(rows, i) < 1:
+        return None
+    lefts = [l.left for l in first]
+    cells, used = [[[l] for l in first]], 1
+    apart, within = [], []
+    for before, row in itertools.pairwise(rows[i:]):
+        step = row[0].top - before[0].top
+        places = [
+            next((k for k, x in enumerate(lefts) if abs(l.left - x) < 4), None)
+            for l in row
+        ]
+        if (
+            None in places
+            or len(set(places)) != len(places)
+            or step >= 4 * first[0].size
+            or any(l.figure or l.ocr or len(l.words) > 6 for l in row)
+            or any(
+                k + 1 < len(lefts) and l.right > lefts[k + 1] - 0.5 * l.size
+                for k, l in zip(places, row, strict=True)
+            )
+        ):
+            break
+        if len(row) == len(first):
+            if any(re.search(r"[.!?]$", l.text) for l in row):
+                break
+            cells.append([[l] for l in row])
+            apart.append(step)
+        else:
+            if step >= 1.7 * first[0].size:
+                break
+            for k, l in zip(places, row, strict=True):
+                cells[-1][k].append(l)
+            within.append(step)
+        used += 1
+    if len(cells) < 3 or not within or min(apart) < 1.25 * max(within):
+        return None
+    return cells, used
+
+
+def join_tables(reading):
+    """Continue a table at the top of the next page when its columns agree."""
+
+    def edge(content, last):
+        body = [l for l in content if not l.running]
+        return body[-1 if last else 0] if body else None
+
+    def lefts(rows):
+        return [
+            min((l.left for l in cell), default=None)
+            for row in rows[:1]
+            for cell, _, _ in row
+        ]
+
+    start = None
+    for content, geometry in zip(reading.pages, reading.source.pages, strict=True):
+        table = edge(content, False)
+        if (
+            start
+            and table is not None
+            and table.table
+            and all(tall == wide == 1 for row in table.table for _, tall, wide in row)
+            and len(old := lefts(start.table)) == len(new := lefts(table.table))
+            and None not in old + new
+            and abs(old[0] - new[0]) < 4
+            and all(abs(a - b) < 30 for a, b in zip(old, new, strict=True))
+        ):
+            start.table = [*start.table, *table.table]
+            content.remove(table)
+            reading.stats["joinedTables"] += 1
+            if any(not l.running for l in content):
+                start = None
+        else:
+            start = None
+        table = edge(content, True)
+        if table is not None and table.table:
+            start = table if table.bottom > geometry.heightPt * 0.6 else None
+
+
+def numeric_tables(content):
+    """Only turn repeated, aligned rows with numeric data into borderless tables."""
+    rows = []
+    for line in sorted(content, key=lambda l: (l.top, l.left)):
+        if not rows or abs(rows[-1][0].top - line.top) > 2:
+            rows.append([])
+        rows[-1].append(line)
+    result = []
+    i = 0
+    while i < len(rows):
+        first = rows[i]
+        j = i + 1
+        if 2 <= len(first) <= 10 and all(not c.figure and not c.ocr for c in first):
+            while (
+                j < len(rows)
+                and len(rows[j]) == len(first)
+                and rows[j][0].top - rows[j - 1][0].top < 3 * first[0].size
+                and all(
+                    not b.figure
+                    and not b.ocr
+                    and (abs(a.left - b.left) < 4 or k and abs(a.right - b.right) < 4)
+                    and (k == 0 or re.fullmatch(r"[$€£+-]?[0-9][0-9.,]*%?", b.text))
+                    for k, (a, b) in enumerate(zip(first, rows[j], strict=True))
+                )
+            ):
+                j += 1
+        if j - i < 4 and (wrapped := wrapped_rows(rows, i)):
+            cells, used = wrapped
+            result.append(table_line(cells))
+            i += used
+            continue
+        if j - i < 4 and (k := text_rows(rows, i)) >= 3:
+            j = i + k
+        if j - i >= 4 or j - i == 3 and text_rows(rows, i) >= 3:
+            region = rows[i:j]
+            above = result[-len(first) :]
+            if (
+                len(above) == len(first)
+                and not any(l.figure or l.ocr for l in above)
+                and max(l.top for l in above) - min(l.top for l in above) <= 2
+                and 0 < first[0].top - above[0].top < 3 * first[0].size
+                and all(
+                    abs(a.left - b.left) < 4
+                    or abs(a.right - b.right) < 4
+                    or abs(a.left + a.right - b.left - b.right) < 8
+                    for a, b in zip(above, first, strict=True)
+                )
+            ):
+                # Column names sit over the numbers, whatever their alignment.
+                region = [above, *region]
+                del result[-len(first) :]
+            cells = [c for row in region for c in row]
+            box = (
+                min(c.left for c in cells),
+                min(c.top for c in cells),
+                max(c.right for c in cells),
+                max(c.bottom for c in cells),
+            )
+            result.append(
+                Line(
+                    first[0].page,
+                    [Word("", *box, 12)],
+                    table=[[([c], 1, 1) for c in row] for row in region],
+                )
+            )
+            i = j
+        else:
+            result.extend(first)
+            i += 1
+    return result
+
+
+def isolate(content, geometry, pdf, assets, files):
+    """Keep only the part of a page whose order is unclear as a picture.
+
+    Return the remaining lines with that picture in place, and the pictured lines.
+    Return None when most of the page is unclear.
+    """
+    n = geometry.number
+    text = sorted((l for l in content if not l.figure), key=lambda l: (l.top, l.left))
+    clash = set()
+    for i, a in enumerate(text):
+        for b in text[i + 1 :]:
+            if b.top >= a.bottom:
+                break
+            if min(a.bottom, b.bottom) - max(a.top, b.top) > 0.4 * min(a.size, b.size):
+                clash.update((id(a), id(b)))
+    bands = []
+    for line in text:
+        if id(line) not in clash:
+            continue
+        if bands and line.top - bands[-1][1] < 3 * line.size:
+            bands[-1][1] = max(bands[-1][1], line.bottom)
+        else:
+            bands.append([line.top, line.bottom])
+    if not bands:
+        return None
+    pictured = [
+        l
+        for l in text
+        if any(l.top < bottom and l.bottom > top for top, bottom in bands)
+    ]
+    taken = set(map(id, pictured))
+    kept = [l for l in content if id(l) not in taken]
+    spared = sum(len(l.words) for l in kept if not l.figure)
+    if (
+        any(l.ocr for l in pictured)
+        or spared < max(20, 0.35 * sum(len(l.words) for l in text))
+        or any(
+            l.figure and l.top < bottom and l.bottom > top
+            for l in kept
+            for top, bottom in bands
+        )
+    ):
+        return None
+    page = render(pdf, n - 1, 3)
+    for top, bottom in bands:
+        inside = [l for l in pictured if l.top < bottom and l.bottom > top]
+        box = (
+            max(0, min(l.left for l in inside) - 4),
+            max(0, min(l.top for l in inside) - 2),
+            min(geometry.widthPt, max(l.right for l in inside) + 4),
+            min(geometry.heightPt, max(l.bottom for l in inside) + 2),
+        )
+        kept.append(
+            artwork(page.crop(tuple(round(v * 3) for v in box)), n, box, assets, files)
+        )
+        words = " ".join(l.text for l in inside)
+        assets[-1].alt = f"Part of page {n}, shown as a picture: {words}"[:900]
+    return kept, pictured
+
+
+def page_kind(content):
+    """Name what a page holds, from the lines that will be used."""
+    if not content:
+        return "blank"
+    text = [l for l in content if not l.asset]
+    if not text:
+        return "picture"
+    if all(l.ocr for l in text if not l.table):
+        if any(l.asset for l in content):
+            return "scan-illustrated"
+        return "scan" if any(not l.table for l in text) else "table"
+    if any(l.ocr for l in text if not l.table):
+        return "mixed"
+    if any(l.column for l in text):
+        return "columns"
+    if any(l.table for l in text):
+        return "table"
+    return "illustrated" if any(l.asset for l in content) else "text"
 
 
 def read_page(pdf, reading, geometry):
@@ -596,6 +1081,7 @@ def read_page(pdf, reading, geometry):
             stats,
             warn,
             illustration=n in reading.illustrated,
+            crops=reading.crops,
         )
     if not content:
         raise complex_page(n, "No recoverable content")
@@ -621,13 +1107,42 @@ def read_page(pdf, reading, geometry):
                 if (other.top > line.bottom - 1 if top else other.bottom < line.top + 1)
             ]
             line.isolated = not gaps or min(gaps) > 0.6 * line.size
+    # A printed contents list also has aligned numbers, but is not a table.
+    listing = any(l.text.strip().casefold() in CONTENTS for l in content) or (
+        n - 1 in reading.listings
+        and sum(bool(re.search(r"\d$", l.text)) for l in content) >= 0.4 * len(content)
+    )
+    if listing:
+        reading.listings.add(n)
+    if not listing and not reading.rules.get(n) and not any(l.figure for l in content):
+        content = numeric_tables(content)
+        if any(l.table for l in content):
+            warn(
+                "pdf_table",
+                n,
+                "We reconstructed an aligned numeric table. Check the cells in the preview.",
+            )
     # Check the order now, while a failing page can still be rendered in turn.
-    ordered = arrange(content, geometry.widthPt, reading.rules.get(n, ()))
+    pictured = []
+    try:
+        ordered = arrange(content, geometry.widthPt, reading.rules.get(n, ()))
+    except Refusal:
+        parted = isolate(content, geometry, pdf, assets, files)
+        if not parted:
+            raise
+        ordered = arrange(parted[0], geometry.widthPt, reading.rules.get(n, ()))
+        pictured = parted[1]
+        stats["regionPages"].append(n)
+        warn(
+            "region_picture",
+            n,
+            "Part of a page, such as a table, had no clear reading order, so it was kept as a picture. The text around it can be resized.",
+        )
     # Each extracted cell must survive grouping exactly once, including those
     # inside a ruled table. Keep a page picture if the extraction lost a cell.
     retained = Counter(
         id(word)
-        for line in inventory_lines(ordered)
+        for line in itertools.chain(inventory_lines(ordered), pictured)
         if not line.asset and not line.ocr
         for word in line.words
     )
@@ -642,6 +1157,7 @@ def survey(pdf, source, looks):
         looks.append(look(pdf.page(geometry.number - 1).get_page(), geometry))
 
 
+@document_ocr()
 def read_pages(pdf, source, meta, looks=None):
     """Read every page. Looks collects layout evidence, even from a refusal."""
     looks = [] if looks is None else looks
@@ -658,6 +1174,9 @@ def read_pages(pdf, source, meta, looks=None):
         overprintedWords=0,
         blankPages=[],
         imagePages=[],
+        regionPages=[],
+        joinedTables=0,
+        pageKinds=[],
         droppedLinks=0,
         omittedRules=0,
         scanned={},
@@ -691,6 +1210,7 @@ def read_pages(pdf, source, meta, looks=None):
             reading.assets[-1].alt = f"Page {n} of the original, shown as a picture"
             stats["imagePages"].append(n)
             content = [line]
+        stats["pageKinds"].append(page_kind(content))
         reading.pages.append(content)
     if failure and not (stats["nativeWords"] or stats["ocrWords"]):
         raise failure
@@ -719,6 +1239,7 @@ def read_pages(pdf, source, meta, looks=None):
         )
     annotate(pdf, reading)
     find_running(reading)
+    join_tables(reading)
     identify(reading)
     reading.joiner = Joiner(
         meta.language,
@@ -742,8 +1263,11 @@ def find_running(reading):
     lonely = defaultdict(set)
     rows = []
     for content, geometry in zip(reading.pages, reading.source.pages, strict=True):
-        for line in content:
-            if line.evidence:
+        for i, line in enumerate(content):
+            if line.evidence or (
+                # "Chapter" repeats on every opening page, above its number.
+                i + 1 < len(content) and split_number(line, content[i + 1])
+            ):
                 continue
             key = margin_key(line, geometry.heightPt)
             if not key:
@@ -764,15 +1288,30 @@ def find_running(reading):
     def band(line, key):
         return key[0], round(line.top / 2), round(line.size)
 
-    bands = Counter(band(line, key) for line, key in rows if key in recurring)
+    variants = defaultdict(set)
+
+    def pattern(line, key):
+        return band(line, key), re.sub(r"\b\d+\b", "#", key[1])
+
+    for line, key in rows:
+        variants[pattern(line, key)].add(line.page)
     for line, key in rows:
         # A header that names the chapter changes, but keeps its place on the page.
         line.running = key in recurring or (
-            line.isolated and bands[band(line, key)] >= max(4, count * 0.2)
+            line.isolated
+            and len(variants[pattern(line, key)]) >= 3
+            and not chapter_line(line.text.strip())
+            and line.text.casefold() not in MATTER
         )
     if len(reading.ruled) >= 3:
         for content in reading.pages:
-            if content and content[0].page in reading.ruled and not content[0].evidence:
+            if (
+                content
+                and content[0].page in reading.ruled
+                and not content[0].evidence
+                and not chapter_line(content[0].text.strip())
+                and content[0].text.casefold() not in MATTER
+            ):
                 content[0].running = True
     found = [line for content in reading.pages for line in content if line.running]
     if found and not any(
@@ -1033,9 +1572,11 @@ def _assemble(reading, remove_running, *, recovery):
                 groups.append((True, opener))
                 i += len(opener)
                 continue
-            if line.hint in ("chapter-title", "part-title") and pair_title(ordered, i):
-                groups.append((True, ordered[i : i + 2]))
-                i += 2
+            if line.hint in ("chapter-title", "part-title") and (
+                count := title_lines(ordered, i)
+            ):
+                groups.append((True, ordered[i : i + count]))
+                i += count
                 continue
             i += 1
             level = (
@@ -1099,6 +1640,15 @@ def _assemble(reading, remove_running, *, recovery):
             ),
             default=None,
         )
+        column_edges = {}
+        for row in ordered:
+            if row.figure or row.running:
+                continue
+            left_edge, right_edge = column_edges.get(row.column, (geometry.widthPt, 0))
+            column_edges[row.column] = (
+                min(left_edge, row.left),
+                max(right_edge, row.right),
+            )
         for group_index, (level, group) in enumerate(groups):
             if not recovery and group[0].hint != "verse":
                 group, dropped = join_words(group, joiner, stats)
@@ -1172,11 +1722,11 @@ def _assemble(reading, remove_running, *, recovery):
                 and len(group) > 1
                 and (
                     divider
-                    or first.text.lower().startswith(("part ", "chapter "))
+                    or (first.text.lower() + " ").startswith(("part ", "chapter "))
                     or first.text.lower() == "introduction"
                 )
             )
-            if split_label and first.text.lower().startswith("part "):
+            if split_label and (first.text.lower() + " ").startswith("part "):
                 role = "part-title"
             title_line = group[1] if split_label else first
             family = family_name(title_line.words[0].font) or None
@@ -1185,16 +1735,7 @@ def _assemble(reading, remove_running, *, recovery):
             )
             prose = role in PROSE and first.hint in (None, "paragraph")
             last = group[-1]
-            column = [
-                l
-                for l in ordered
-                if l.column == last.column and not l.figure and not l.running
-            ]
-            edges = (
-                (min(l.left for l in column), max(l.right for l in column))
-                if column
-                else (0, geometry.widthPt)
-            )
+            edges = column_edges.get(last.column, (0, geometry.widthPt))
             if not recovery and previous and prose and not level:
                 block, tail, tail_edges = previous
                 moved = tail.page != first.page or tail.column != first.column
@@ -1388,6 +1929,13 @@ def _assemble(reading, remove_running, *, recovery):
                     )
                 )
             sections[-1].blocks.append(block)
+            if sublevel and first.evidence and not starts_section:
+                branch = toc[-1].children
+                if sublevel == 3 and branch:
+                    branch = branch[-1].children
+                branch.append(
+                    Node(label=" ".join(l.text for l in group), target=block.id)
+                )
         if (
             not recovery
             and front_pages.get(geometry.number) == "Copyright"
@@ -1410,6 +1958,21 @@ def _assemble(reading, remove_running, *, recovery):
             n,
             f"We kept a paragraph break where the next page or column was unclear, starting on PDF page {n}.",
         )
+    source = source.model_copy(
+        update={
+            "inventory": {
+                "pages": len(source.pages),
+                "nativeCells": stats["nativeWords"],
+                "recognizedWords": stats["ocrWords"],
+                "picturePages": len(stats["imagePages"]),
+                "removedMargins": sum(
+                    item["removed"] for item in stats["runningMatter"]
+                ),
+                "retainedPictures": sum(bool(line.asset) for line in inventory),
+                "removedHyphens": stats["hyphens"],
+            }
+        }
+    )
     book = Book(
         source=source,
         metadata=meta,
@@ -1424,14 +1987,202 @@ def _assemble(reading, remove_running, *, recovery):
         stats["elementCounts"] = element_counts(book)
     else:
         analyze(book, stats, candidates)
+    # Require each within-line word boundary even when lines are rewrapped.
+    boundaries = set()
+    offset = 0
+    for line in inventory:
+        if line.asset:
+            continue
+        for j, word in enumerate(line.words):
+            if (
+                j
+                and not word.glued
+                and not word.raised
+                and not (
+                    front_pages.get(line.page) == "Copyright"
+                    and line.words[j - 1].text.lower().endswith("www.")
+                )
+                and word.left - line.words[j - 1].right > word.size * 0.12
+            ):
+                boundaries.add(offset)
+            offset += sum(not c.isspace() for c in word.text)
+    if boundaries:
+        offset = 0
+        if stats["hyphens"]:
+            # Map the original offsets through only the verified hyphen removals.
+            shifted = set()
+            actual = iter(book_items(book))
+            current = next(actual, None)
+            pos = removed = 0
+            for value, end in source_items(inventory):
+                if pos in boundaries:
+                    shifted.add(pos - removed)
+                if value == current:
+                    current = next(actual, None)
+                elif end and value[0] in HYPHENS:
+                    removed += 1
+                if len(value) == 3:
+                    pos += 1
+            boundaries = shifted
+        for block in book.blocks():
+            space = True
+            for run in block.runs:
+                for char in run.text or " ":
+                    if char.isspace():
+                        space = True
+                    else:
+                        if offset in boundaries and not space:
+                            raise Refusal("content_check", "Missing PDF word boundary")
+                        offset += 1
+                        space = False
     if not same_words(source_items(inventory), book_items(book), stats["hyphens"]):
         raise Refusal(
             "content_check",
             "PDF text, emphasis, link or picture mismatch. Review original.",
         )
+    stats["linkedNotes"] = link_printed_notes(book) if not recovery else 0
     stats["retainedWords"] = sum(len(l.words) for l in inventory if not l.asset)
     stats["reviewRequired"] = bool(book.warnings)
     return book, stats
+
+
+def raised(run):
+    return "superscript" in run.marks
+
+
+NOTE_START = re.compile(r"^(?:\[(\d{1,3})\]\s+|([*†‡§]|\*\*)\s*(?=\S))")
+NOTE_REFERENCE = re.compile(r"\[(\d{1,3})\]|(?<=[^\s*])(\*\*|[*†‡§])(?=\s|$)")
+ENDNOTE = re.compile(r"^\[?(\d{1,3})(?:[.\])]\s*|\s+|$)")
+
+
+def note_label(block):
+    """The number or symbol that opens a printed note, if any."""
+    first = block.runs[0].text or ""
+    if raised(block.runs[0]) and len(block.runs) > 1:
+        return first.strip() if re.fullmatch(r"\d{1,3}\s*|[*†‡§]+\s*", first) else None
+    match = NOTE_START.match(first)
+    return match and (match[1] or match[2])
+
+
+def join_continued_notes(book, notes, size):
+    """Move a note's last lines from the foot of the next page back into it."""
+    last = {}
+    for (page, _), blocks in notes.items():
+        for block in blocks:
+            if page not in last or block.bounds.yPt > last[page].bounds.yPt:
+                last[page] = block
+    for section in book.sections:
+        for block in list(section.blocks):
+            if block.type != "paragraph" or not block.bounds or not block.runs:
+                continue
+            page = block.bounds.page
+            note = last.get(page - 1)
+            text = "".join(r.text or "" for r in block.runs)
+            if (
+                note is None
+                or block is note
+                or note.type != "note"
+                or note not in section.blocks
+                or block.bounds.yPt < book.source.pages[page - 1].heightPt * 0.72
+                or not re.match(r"[a-z]", text)
+                or abs(size(block) - size(note)) > 0.3
+                or re.search(r"[.!?][\"'”’)]*\s*$", note.runs[-1].text or "")
+                # Only the first small line at the foot can continue the note.
+                or any(
+                    other is not block
+                    and other.bounds
+                    and other.bounds.page == page
+                    and other.bounds.yPt < block.bounds.yPt
+                    and abs(size(other) - size(note)) <= 0.3
+                    for other in section.blocks
+                )
+            ):
+                continue
+            tail = note.runs[-1]
+            if not (tail.text or "").endswith((" ", "-")):
+                note.runs[-1] = tail.model_copy(update={"text": tail.text + " "})
+            note.runs = [*note.runs, *block.runs]
+            section.blocks.remove(block)
+
+
+def link_printed_notes(book):
+    """Link each unambiguous number or symbol to its footnote or endnote."""
+    references = defaultdict(list)
+    notes = defaultdict(list)
+    endnotes = defaultdict(list)
+
+    def size(block):
+        return book.styles[block.style].sizePt or 12 if block.style else 12
+
+    def collect(block, outer):
+        page = outer.bounds.page
+        for run in block.runs:
+            if raised(run) and not run.href:
+                if match := re.fullmatch(r"(\d{1,3}|[*†‡§]+)\s*", run.text or ""):
+                    references[page, match[1]].append((outer, run, match))
+            elif run.text and not run.href and not run.target:
+                for match in NOTE_REFERENCE.finditer(run.text):
+                    key = page, match[1] or match[2]
+                    references[key].append((outer, run, match))
+
+    listing = False
+    for section in book.sections:
+        for block in section.blocks:
+            text = "".join(r.text or "" for r in block.runs).strip()
+            if block.type == "heading":
+                if text.casefold() in {"notes", "endnotes"}:
+                    listing = True
+                elif block.level == 1:
+                    listing = False
+            if block.type == "table" and block.bounds:
+                for row in block.rows:
+                    for cell in row:
+                        for inner in cell.blocks:
+                            collect(inner, block)
+            if block.type != "paragraph" or not block.bounds or not block.runs:
+                continue
+            if listing:
+                if (match := ENDNOTE.match(text)) and len(text) > match.end():
+                    endnotes[match[1]].append(block)
+                continue
+            page = block.bounds.page
+            foot = book.source.pages[page - 1].heightPt * 0.72
+            label = note_label(block)
+            if label and block.bounds.yPt >= foot:
+                notes[page, label].append(block)
+                continue
+            collect(block, block)
+    changes = defaultdict(list)
+
+    def link(reference, target, role):
+        _, run, match = reference
+        target.type = "note"
+        target.wordRole = role
+        changes[id(run)].append((match, target.id))
+
+    linked = set()
+    for key, targets in notes.items():
+        if len(targets) != 1 or len(references[key]) != 1:
+            continue
+        target = targets[0]
+        block = references[key][0][0]
+        if block.bounds.yPt >= target.bounds.yPt or (
+            # Cell text has no size of its own.
+            block.type != "table" and size(target) >= size(block)
+        ):
+            continue
+        link(references[key][0], target, "footnotes")
+        linked.add(key)
+    # Endnotes match across the book, so a number used in two chapters stays plain.
+    everywhere = defaultdict(list)
+    for key, found in references.items():
+        if key not in linked:
+            everywhere[key[1]] += found
+    for label, targets in endnotes.items():
+        if len(targets) == len(everywhere[label]) == 1:
+            link(everywhere[label][0], targets[0], "endnotes")
+    join_continued_notes(book, notes, size)
+    return link_runs(book, changes)
 
 
 def source_items(lines):

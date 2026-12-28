@@ -195,7 +195,7 @@ def exercise(case, origin, cert, folder):
                 cursor = states[-1]["sequence"]
                 timing[stage] = round(time.perf_counter() - start, 3)
             files = {}
-            for kind in ("epub", "report"):
+            for kind in ("report", "epub"):
                 ticket = post(job + "/ticket", json={"kind": kind, "revision": 1})
                 files[kind] = get(
                     "download/" + key,

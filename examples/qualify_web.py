@@ -39,6 +39,15 @@ def main():
         page = browser.new_page(ignore_https_errors=True)
         page.set_default_timeout(12000)
         errors = []
+        reports = []
+
+        def record(response):
+            if "/api/download/" in response.url and response.url.endswith(
+                "?kind=report"
+            ):
+                reports.append(response)
+
+        page.on("response", record)
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.on("console", lambda m: print(m.text[:160]) if m.type == "error" else None)
 
@@ -70,20 +79,45 @@ def main():
             button("Try Again").click()
             expect(button("Select File")).to_be_enabled()
             expect(page.locator("main [role=alert]")).to_be_empty()
-            expect(page.locator("header, footer, link[rel~=icon]")).to_have_count(0)
+            expect(page.locator("header")).to_have_css("border-bottom-width", "1px")
+            expect(page.locator("header nav, link[rel~=icon]")).to_have_count(0)
+            marks = page.locator('img[src="/bookhiiv.svg"]')
+            expect(marks).to_have_count(1)
+            footer = page.get_by_role("contentinfo")
+            expect(footer.locator("img")).to_have_count(0)
+            expect(footer).not_to_contain_text("BookHiiv")
+            expect(footer.get_by_role("heading")).to_have_count(4)
+            for link in footer.get_by_role("link").all():
+                target = link.get_attribute("href")
+                if target.startswith("/"):
+                    assert page.request.get(origin + target).status == 200
+                    continue
+                assert target.startswith("#")
+                expect(page.locator(target)).to_have_count(1)
+            footer.get_by_role("link", name="File retention").click()
+            retention = button("How Long Do You Keep My Files?")
+            expect(retention).to_have_attribute("aria-expanded", "true")
+            expect(retention).to_be_focused()
+            retention.click()
+            footer.get_by_role("link", name="Back to top").click()
+            page.wait_for_function("window.scrollY === 0")
+            expect(page.locator("h1")).to_be_in_viewport()
             assert page.request.get(origin + "/favicon.ico").status == 204
             shot("landing")
             expect(page.locator(".showcase")).to_have_css(
                 "background-color", "rgb(246, 247, 248)"
             )
-            assert "Opening preview" not in page.request.get(origin + "/reader.html").text()
+            assert (
+                "Opening preview"
+                not in page.request.get(origin + "/reader.html").text()
+            )
             expect(button("Select File")).to_have_css(
                 "background-color", "rgb(23, 23, 23)"
             )
             expect(page.locator(".hero .formats")).to_be_visible()
             expect(page.locator(".drop")).to_contain_text("50 MB")
             expect(page.locator(".drop")).to_contain_text(
-                "Files deleted after 24 hours of inactivity"
+                "Files are kept only for processing and deleted immediately afterwards."
             )
             expect(page.locator("h1")).to_have_text(
                 "Turn Your Manuscript Into an eBook"
@@ -97,6 +131,28 @@ def main():
             for removed in ("Privacy", "Terms"):
                 expect(page.get_by_text(removed, exact=True)).to_have_count(0)
             expect(page.locator(".providers")).to_have_count(0)
+            logos = page.get_by_role("list", name="EPUB publishing platforms")
+            expect(logos.get_by_role("link")).to_have_count(0)
+            expect(logos.get_by_role("img")).to_have_count(4)
+            for logo in logos.locator("img").all():
+                expect(logo).to_have_attribute("src", re.compile("^/publishing/"))
+                assert logo.evaluate(
+                    "img => img.decode().then(() => img.naturalWidth > 0)"
+                )
+
+            reviews = page.get_by_role("region", name="Sample Author Reviews")
+            expect(reviews.get_by_role("button")).to_have_count(0)
+            expect(reviews).not_to_contain_text("Sample review")
+            reviews.focus()
+            current = reviews.get_by_role("figure")
+            expect(current).to_have_count(1)
+            expect(current.get_by_role("img", name="5 out of 5 stars")).to_be_visible()
+            quote = current.locator("blockquote")
+            first = quote.inner_text()
+            reviews.press("ArrowLeft")
+            expect(quote).not_to_have_text(first)
+            reviews.press("ArrowRight")
+            expect(quote).to_have_text(first)
 
             for ext in ("idml", "indd"):
                 expect(page.locator("main")).not_to_contain_text(ext.upper())
@@ -118,6 +174,8 @@ def main():
                 page.keyboard.press("Enter")
             chooser.value.set_files(source)
             expect(page.locator(".process h1")).to_contain_text("Your File")
+            expect(footer).to_have_count(0)
+            expect(marks).to_have_count(0)
             expect(page.locator("main [role=alert]")).to_be_empty()
             # A Word file has nothing to decide, so reading starts by itself.
             expect(button("Review Details")).to_have_count(0)
@@ -144,7 +202,7 @@ def main():
             toolbar = page.get_by_role("group", name="Preview controls")
             expect(toolbar).to_be_visible()
             expect(toolbar.locator(".font-mono").first).to_have_css(
-                "font-family", re.compile("GeistMono", re.I)
+                "font-family", re.compile("GeistMono", re.IGNORECASE)
             )
             pages = page.get_by_label("Table of contents")
             expect(pages.locator("option")).to_have_text(["Chapter 1", "Chapter 2"])
@@ -175,6 +233,26 @@ def main():
                 "The Harbour at Dawn"
             )
             live = page.frame_locator("iframe").locator("body")
+            roles = (
+                page.locator("summary").filter(has_text="Review paragraph roles").first
+            )
+            roles.click()
+            compare = page.locator("summary").filter(
+                has_text="Compare your file with the eBook"
+            )
+            compare.click()
+            row = page.get_by_role("row").filter(has_text="Chapter 1").first
+            expect(row).to_contain_text("Heading 1", ignore_case=True)
+            expect(row).to_contain_text("chapter title")
+            shot("compare")
+            compare.click()
+            search = page.get_by_label("Search paragraphs")
+            search.fill("The tide turned.")
+            role = page.get_by_label("Role for The tide turned.", exact=True)
+            role.select_option("quote")
+            expect(roles).to_contain_text("1 changes")
+            role.select_option("")
+            roles.click()
             expect(page.locator("#titlePage")).not_to_be_checked()
             expect(live).to_contain_text("The tide turned.")
             expect(live).not_to_contain_text("The Harbour at Dawn")
@@ -212,6 +290,7 @@ def main():
             notice.fill("Custom notice by Lee Park")
             notice.press("ControlOrMeta+a")
             button("Bold").click()
+            page.mouse.move(0, 0)  # Check the pressed colour without hover.
             expect(notice.locator("strong")).to_have_text("Custom notice by Lee Park")
             expect(button("Bold")).to_have_css("background-color", "rgb(23, 23, 23)")
             button("Center").click()
@@ -276,7 +355,6 @@ def main():
             expect(button("Start Over")).to_be_focused()
             button("Convert to EPUB").click()
             expect(button("Stop Conversion")).to_be_visible()
-            page.reload()
             expect(button("Download EPUB")).to_be_visible(timeout=30000)
             frame = page.frame_locator("iframe")
             expect(frame.locator("body")).to_contain_text("The Harbour at Dawn")
@@ -327,27 +405,19 @@ def main():
                 return event.value.path().read_bytes()
 
             def delete():
-                button("Delete Files").click()
+                button("Clear Book").click()
                 dialog = page.get_by_role("alertdialog")
-                dialog.get_by_role("button", name="Delete Files").click()
-                expect(page.locator("main")).to_contain_text("We deleted your book")
+                dialog.get_by_role("button", name="Clear Book").click()
+                expect(page.locator("main")).to_contain_text("We cleared this book")
 
             def qa():
-                """Read the report the page itself uses through the public API."""
-                return page.evaluate(
-                    """async () => {
-                    const caps = await (await fetch('/api/capabilities')).json();
-                    const { id, revision } = caps.currentJob;
-                    const ticket = await (await fetch(`/api/jobs/${id}/ticket`, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': caps.csrfToken },
-                        body: JSON.stringify({ kind: 'report', revision }),
-                    })).json();
-                    return (await fetch(`/api/download/${id}?kind=report`, {
-                        headers: { Authorization: 'Bearer ' + ticket.token },
-                    })).json();
-                }"""
+                """Use the observed report. The server copy is already gone."""
+                assert not list((root / "jobs").iterdir())
+                assert (
+                    page.request.get(origin + "/api/capabilities").json()["currentJob"]
+                    is None
                 )
+                return reports[-1].json()
 
             checked = []
             for revision in [1, 2]:
@@ -355,7 +425,7 @@ def main():
                 report = qa()
                 assert (
                     report["sha256"] == sha256(raw).hexdigest()
-                    and report["revision"] == revision
+                    and report["revision"] == 1
                 )
                 checked.append(report["design"])
                 if revision == 1:
@@ -390,8 +460,9 @@ def main():
                     )
                     page.keyboard.press("Tab")
                     expect(button("Replace EPUB")).to_be_focused()
+                    # A white ring inside the black button, where grey would not show.
                     expect(button("Replace EPUB")).to_have_css(
-                        "outline-color", "rgb(77, 77, 77)"
+                        "outline-color", "rgb(255, 255, 255)"
                     )
                     assert download("Download Current EPUB") == raw
                     expect(dialog.get_by_role("status")).to_contain_text(
@@ -418,7 +489,6 @@ def main():
             button("Check EPUB").click()
             expect(button("Download EPUB")).to_be_visible(timeout=30000)
             assert qa()["route"] == "native"
-            page.reload()
             expect(button("Download EPUB")).to_be_visible(timeout=30000)
             button("Change the Template").click()
             page.locator("[role=radio][value=apply_template]").check()
@@ -574,7 +644,6 @@ def main():
             expect(page.locator("main")).not_to_contain_text("extracting")
             shot("locked")
             button("Choose Another File").click()
-            button("Remove File").click()
             expect(button("Select File")).to_be_enabled()
 
             # Repeated headers are left out by default. Chapters can be corrected.
@@ -717,28 +786,37 @@ def main():
             enter("Retry Conversion")
             expect(button("Download EPUB")).to_be_visible(timeout=30000)
             assert download("Download EPUB").startswith(b"PK")
+            assert not list((root / "jobs").iterdir())
+            assert (
+                page.request.get(origin + "/api/capabilities").json()["currentJob"]
+                is None
+            )
+            # A second download is local even with the network disconnected.
+            page.context.set_offline(True)
+            try:
+                assert (
+                    sha256(download("Download EPUB")).hexdigest()
+                    == reports[-1].json()["sha256"]
+                )
+            finally:
+                page.context.set_offline(False)
+            page.reload()
+            expect(button("Select File")).to_be_enabled()
+            expect(button("Download EPUB")).to_have_count(0)
+            # Unfinished drafts still time out, independently of completed books.
+            page.locator("#browse").set_input_files(source)
+            expect(button("Review Details")).to_be_visible(timeout=20000)
             db = Redis.from_url(url)
             job_id = page.request.get(origin + "/api/capabilities").json()[
                 "currentJob"
             ]["id"]
             key = "bh:job:" + job_id
             job = json.loads(db.get(key))
-            assert 86300 < job["deadline"] - time.time() <= 86400
-            for name in ("bh_session", "bh_job", "bh_csrf"):
-                cookie = next(c for c in page.context.cookies() if c["name"] == name)
-                assert 86300 < cookie["expires"] - time.time() <= 86401, cookie
-            page.reload()
-            expect(button("Download EPUB")).to_be_visible()
-            # Let the page finish loading, or it finds the expiry before the click.
-            expect(page.locator(".pager [role=status]")).to_contain_text("Page")
-            # Files that are gone lead back to the upload page with a notice.
+            assert 590 < job["deadline"] - time.time() <= 600
             job["deadline"] = time.time() - 1
             db.set(key, json.dumps(job), keepttl=True)
-            button("Download EPUB").click()
-            expect(page.locator("main [role=alert]")).to_contain_text("can’t reopen")
-            button("Dismiss Message").click()
-            expect(button("Select File")).to_be_focused()
-            expect(page.locator("main [role=alert]")).to_be_empty()
+            page.reload()
+            expect(button("Select File")).to_be_enabled()
             for _ in range(60):
                 if not list((root / "jobs").iterdir()):
                     break
@@ -778,7 +856,7 @@ def main():
                             "keyboard navigation",
                             "cancel",
                             "retry",
-                            "cookie retention and cleanup",
+                            "automatic purge, offline download and draft expiry",
                         ],
                     },
                     indent=2,

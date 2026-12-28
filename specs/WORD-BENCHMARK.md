@@ -1,6 +1,24 @@
 # Word manuscript detection benchmark
 
-## Local evaluation on 2026-12-26
+## Local evaluation on 2026-12-28
+
+The [pattern rules](FORMATTING-ENGINE.md#patterns-across-a-manuscript) ran on the same fixed set of 100 synthetic DOCX files. These files also guided the changes, so the scores show regression coverage and not accuracy on unseen books. The benchmark stops at structure detection. It cannot establish real-world accuracy, final EPUB fidelity or release readiness.
+
+| Measure | Promotions disabled | Promotions enabled |
+|---|---:|---:|
+| Macro F1 across block roles | 91.43% | 99.74% |
+| Correct role across 3,769 blocks | 92.92% | 99.47% |
+| Correct chapter starts out of 549 | 335 | 549 |
+| Extra chapter starts | 0 | 0 |
+| Chapter F1 | 75.79% | 100% |
+| Books with every chapter start correct | 45 | 100 |
+| Books with every scored decision correct | 45 | 90 |
+
+Section-title F1 was 96.48%. The ten remaining books are all academic and miss one section title each. The [independent set](#independent-authorized-manuscripts) is still needed to test real manuscripts.
+
+Extraction of a synthetic 30-chapter DOCX took a median 0.54 seconds against 0.84 at commit 580cfbf. A 60-page native PDF took 4.98 seconds against 5.03. Peak memory did not change. These are three local runs each on one computer.
+
+## Earlier evaluation on 2026-12-26
 
 The [pattern rules](FORMATTING-ENGINE.md#patterns-across-a-manuscript) improved chapter recall on a fixed set of 100 synthetic DOCX files. The **95% macro F1 target remains open**. All reference lines matched, and ordered block IDs and runs survived interpretation in both runs. The benchmark stops at structure detection. It cannot establish real-world accuracy, final EPUB fidelity or release readiness.
 
@@ -35,7 +53,7 @@ The memoir layout interleaves plain chapter names and subsection names in conten
 
 ## How to reproduce
 
-Run from the project root with the [local Python environment](../README.md). Choose fresh paths for each run. The command refuses to overwrite an existing report.
+Run from the project root with the [local Python environment](DEVELOPMENT.md). Choose fresh paths for each run. The command refuses to overwrite an existing report.
 
 ```powershell
 python -m examples.word_benchmark --baseline --out out/word-patterns/baseline-new.json
@@ -77,3 +95,8 @@ python -m examples.word_benchmark --corpus "D:\Private\AuthorizedWord" --out out
 ```
 
 The evaluator rejects stale or duplicate source digests, unknown roles, mismatched block counts, invalid chapter positions and differing reference lines. Output contains aggregate scores only. Keep private evaluation separate from calibration. Before making a field accuracy claim, verify the target of at least 95% macro F1 and zero unexplained text loss on an independent, human-reviewed mix of real uploads, and inspect missed chapters and any extra starts separately.
+
+
+## 2026-12-28 local follow-up
+
+On the same 100 synthetic evaluation layouts, the revised rules found 549 of 549 chapters with no extra starts in both modes. Template macro F1 was 97.04%, block accuracy 95.28%, and 66 books matched every scored decision. Inferred sustained-prose matches require review. The earlier evaluation informed these changes, so this is regression evidence only. Candidate calibration error rose to 0.0707 on the 241 scored candidates of 293. Keep the original calibration unchanged until independently evaluated.

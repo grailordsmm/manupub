@@ -16,7 +16,8 @@ import { Button } from "@/components/ui/button";
 import { BookPage } from "@/components/book-page";
 import { tag } from "@/components/tag";
 import type { Caps } from "./api";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { AuthorReviews } from "./author-reviews";
 import genres from "./templates.json";
 export function Formats({ staging = false }: { staging?: boolean }) {
   return (
@@ -83,20 +84,8 @@ export function Formats({ staging = false }: { staging?: boolean }) {
     </div>
   );
 }
-function retention(caps: Caps) {
-  const seconds = caps.retentionSeconds;
-  if (seconds === 86400) return "24 hours";
-  for (const [unit, n] of [
-    ["day", 86400],
-    ["hour", 3600],
-    ["minute", 60],
-    ["second", 1],
-  ] as const) {
-    if (seconds && seconds % n === 0)
-      return String(seconds / n) + " " + unit + (seconds === n ? "" : "s");
-  }
-  return "a period";
-}
+const filePolicy =
+  "Files are kept only for processing and deleted immediately afterwards.";
 const browse = () => document.getElementById("browse")?.click();
 export function Drop({
   caps,
@@ -185,16 +174,14 @@ export function Drop({
             </p>
           )}
           <a
-            href="#faq"
+            href="#faq-retention"
             className={
               tag +
-              " mt-3 py-0.5 text-center text-balance transition-colors hover:bg-border-hover pointer-coarse:min-h-11"
+              " mt-3 max-w-full rounded-lg py-1.5 text-center text-balance transition-colors hover:bg-border-hover pointer-coarse:min-h-11"
             }
           >
             <Clock size={14} className="shrink-0" aria-hidden="true" />
-            {caps.retentionSeconds
-              ? `Files deleted after ${retention(caps)} of inactivity`
-              : "Files are deleted automatically"}
+            <span>{filePolicy}</span>
           </a>
         </>
       )}
@@ -213,7 +200,10 @@ const designCount = genres.reduce((count, g) => count + g.templates.length, 0);
 export function Showcase() {
   const [design, choose] = useState(shown[0][0]);
   return (
-    <div className="showcase flex min-w-0 flex-col justify-center bg-stage px-2 pt-8 pb-5 lg:px-5">
+    <div
+      id="designs"
+      className="showcase flex min-w-0 scroll-mt-6 flex-col justify-center bg-stage px-2 pt-8 pb-5 lg:px-5"
+    >
       <BookPage design={design} className="mx-auto max-w-68 lg:max-w-78" />
       <div
         role="group"
@@ -241,7 +231,7 @@ const thirds =
   "grid divide-y divide-border md:grid-cols-3 md:divide-x md:divide-y-0";
 export function Features() {
   return (
-    <div className={"features " + thirds}>
+    <div id="features" className={"features scroll-mt-6 " + thirds}>
       {(
         [
           [
@@ -279,6 +269,28 @@ const title = "heading-28 sm:heading-32";
 /* Counts a list the way a printed contents page does. */
 const ordinal = (i: number) => String(i + 1).padStart(2, "0");
 export function Details({ caps }: { caps: Caps }) {
+  const [answer, setAnswer] = useState("");
+
+  // The targets mount after capabilities load, including on a direct visit.
+  useEffect(() => {
+    function followLink() {
+      const id = location.hash.slice(1);
+      if (!id) return;
+      const target = document.getElementById(id);
+      if (!target) return;
+      if (id.startsWith("faq-")) {
+        setAnswer(id);
+        target.querySelector("button")?.focus({ preventScroll: true });
+        target.scrollIntoView({ block: "center" });
+      } else {
+        target.scrollIntoView();
+      }
+    }
+    followLink();
+    window.addEventListener("hashchange", followLink);
+    return () => window.removeEventListener("hashchange", followLink);
+  }, []);
+
   return (
     <>
       <section id="formats" className={block}>
@@ -286,23 +298,27 @@ export function Details({ caps }: { caps: Caps }) {
         <dl className="divide-y divide-border md:col-span-2">
           {[
             [
+              "word",
               !caps?.inputs.includes("doc") ? "DOCX" : "DOC & DOCX",
               "We look for chapters even if you didn’t use heading styles. Review the headings we find before converting.",
             ],
             [
+              "pdf",
               "PDF",
               "For text-heavy PDFs, try flowing text that readers can resize. For illustrated books, keep the page layout. Check scanned text for mistakes.",
             ],
             [
+              "epub",
               "EPUB",
               "Check an EPUB and fix supported errors. If a new design is available, you can preview it first.",
             ],
           ]
-            .filter(([term]) => term !== "PDF" || caps?.inputs.includes("pdf"))
-            .map(([term, desc]) => (
+            .filter(([id]) => id !== "pdf" || caps.inputs.includes("pdf"))
+            .map(([id, term, desc]) => (
               <div
-                key={term}
-                className="grid gap-1 px-4 py-6 sm:grid-cols-[8.5rem_1fr] sm:gap-4 sm:px-8"
+                id={id}
+                key={id}
+                className="grid scroll-mt-6 gap-1 px-4 py-6 sm:grid-cols-[8.5rem_1fr] sm:gap-4 sm:px-8"
               >
                 <dt className="font-medium">{term}</dt>
                 <dd className="text-muted-foreground">{desc}</dd>
@@ -310,7 +326,7 @@ export function Details({ caps }: { caps: Caps }) {
             ))}
         </dl>
       </section>
-      <section>
+      <section id="how-it-works" className="scroll-mt-6">
         <h2 className={cell + " " + title}>How It Works</h2>
         <ol className={"border-t " + thirds}>
           {[
@@ -340,31 +356,48 @@ export function Details({ caps }: { caps: Caps }) {
           ))}
         </ol>
       </section>
+      <AuthorReviews />
       <section id="faq" className={block}>
         <h2 className={cell + " " + title}>Frequently Asked Questions</h2>
         <Accordion
           type="single"
           collapsible
+          value={answer}
+          onValueChange={(value) => {
+            setAnswer(value);
+            // A closed answer must be reachable again from the same link.
+            if (location.hash.startsWith("#faq-")) {
+              history.replaceState(
+                history.state,
+                "",
+                location.pathname + location.search,
+              );
+            }
+          }}
           className="px-1 py-4 sm:px-5 sm:py-6 md:col-span-2"
         >
           {[
             [
+              "faq-retention",
               "How Long Do You Keep My Files?",
-              `Return in this browser to reopen your book. Clearing cookies ends your access but leaves the files on the server. To delete them, confirm Start Over, Convert Another or Delete Files. Otherwise, we remove them after ${retention(caps)} of inactivity. Reopening your book resets the timer.`,
+              filePolicy + ` We send the finished EPUB to this tab and delete the server copy. Save it before closing or reloading. If the transfer never starts, the result expires in one minute. Drafts expire after ${caps.draftIdleSeconds / 60} minutes of inactivity. Start Over removes a draft sooner.`,
             ],
             ...(caps?.inputs.includes("pdf")
               ? [
                   [
+                    "faq-resize",
                     "Should Readers Be Able to Resize the Text?",
                     "For novels and other text-heavy books, choose flowing text. It adjusts to the screen. For comics and picture books, fixed pages keep words and pictures together.",
                   ],
                   [
+                    "faq-layout",
                     "Will My Pages Look the Same?",
                     "Flowing text changes line and page breaks as readers adjust the font size. A fixed PDF layout keeps each page as an image. Zoom in to check small print.",
                   ],
                 ]
               : []),
             [
+              "faq-locked",
               "Can I Use a Locked File?",
               "Use an unlocked copy you have permission to convert. We can’t change protected EPUBs." +
                 (caps?.inputs.includes("pdf")
@@ -372,6 +405,7 @@ export function Details({ caps }: { caps: Caps }) {
                   : ""),
             ],
             [
+              "faq-text",
               "Will You Rewrite My Book?",
               "We format your text without rewriting your prose. Review any changes we flag, especially tracked edits and pictures." +
                 (caps?.inputs.includes("pdf")
@@ -379,15 +413,17 @@ export function Details({ caps }: { caps: Caps }) {
                   : ""),
             ],
             [
+              "faq-validation",
               "What Does EPUBCheck Do?",
               "It checks the structure of your EPUB for technical errors. Review the words, pictures and layout in the preview before you publish.",
             ],
             [
+              "faq-templates",
               "Can I Change the Template After Conversion?",
-              "If your book supports other templates, choose Change the Template. Download the current EPUB first. Starting a new conversion removes the current download.",
+              "Save your EPUB first. Choose Change the Template to upload the original again from this tab. If that option isn’t available, select your file again to start a new conversion.",
             ],
-          ].map(([q, a]) => (
-            <AccordionItem key={q} value={q}>
+          ].map(([id, q, a]) => (
+            <AccordionItem key={id} id={id} value={id}>
               <AccordionTrigger>{q}</AccordionTrigger>
               <AccordionContent>{a}</AccordionContent>
             </AccordionItem>

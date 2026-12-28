@@ -31,4 +31,4 @@ Start with [product scope](specs/PRODUCT-SPEC.md) and [milestones](specs/ROADMAP
 - Start with conversion fixtures and the engine. Keep parsers, formatting, packaging and validation independently testable. Never replace source files, silently drop content or expose unfinished routes.
 - Keep real manuscripts, temporary output, credentials and provider payloads outside version control. Use synthetic or authorized fixtures.
 - Run tests only for major changes, and only those that cover the change. For minor ones, such as styling, wording or a small fix, run no test suite. Never run conversions or EPUBCheck for a change to the interface alone. See [when to test](specs/TESTING.md#when-to-test).
-- Document what actually passed, what was skipped and why. Do not claim release readiness from a prototype or a valid EPUB alone. See the [local development instructions](README.md) for commands.
+- Document what actually passed, what was skipped and why. Do not claim release readiness from a prototype or a valid EPUB alone. See the [local development instructions](specs/DEVELOPMENT.md) for commands.

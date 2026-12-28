@@ -10,7 +10,7 @@ MESSAGES = {
     "word_image": "A picture in this Word file is damaged or too large. Replace it with a JPG or PNG under 40 megapixels and upload again.",
     "word_empty": "We couldn’t find readable text. Save a DOCX copy with editable text and upload it again.",
     "word_structure": "Part of this Word file couldn’t be read reliably. Save a new copy as DOCX and upload that copy.",
-    "doc_notes": "This DOC file has footnotes or endnotes, which we can only read from DOCX. Open it in Word, choose Save As, pick DOCX and upload that copy.",
+    "doc_notes": "Some notes in this DOC could not be matched safely. Open it in Word, choose Save As, pick DOCX and upload that copy.",
     "doc_damaged": "We couldn’t read this older DOC file. Open it in Word, choose Save As, pick DOCX and upload that copy.",
     "doc_setup": "DOC conversion isn’t set up on this installation. Save the file as DOCX and upload that copy.",
     "pdf_damaged": "This PDF is damaged or incomplete. Export a new PDF from the original document and upload that copy.",

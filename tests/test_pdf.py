@@ -109,6 +109,8 @@ def test_scan(corpus):
 
 
 def test_uncertain_ocr(corpus, monkeypatch):
+    # Isolate the confidence report from the separate residual-ink check.
+    monkeypatch.setattr(reflow, "residual_graphics", lambda *_: False)
     monkeypatch.setattr(
         reflow,
         "recognize",

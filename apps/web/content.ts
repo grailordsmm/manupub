@@ -1,0 +1,92 @@
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import matter from "gray-matter";
+
+type Kind = "posts" | "pages";
+export type Entry = {
+  slug: string;
+  title: string;
+  description: string;
+  body: string;
+  /* Year, month and day. Posts only. */
+  date: string;
+  category?: string;
+  image?: string;
+  imageAlt: string;
+};
+
+/* Addresses that belong to the site itself. */
+const reserved = [
+  "api",
+  "index",
+  "media",
+  "posts",
+  "privacy",
+  "publishing",
+  "samples",
+  "security",
+];
+
+function read(kind: Kind, name: string) {
+  const file = `content/${kind}/${name}`;
+  const fail = (reason: string): never => {
+    throw new Error(`${file}: ${reason}`);
+  };
+  const slug = name.slice(0, -3);
+  if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug))
+    fail("use lowercase letters, numbers and single hyphens in the file name.");
+  if (kind === "pages" && reserved.includes(slug))
+    fail("this address is already in use. Rename the file.");
+  const { data, content } = matter(
+    readFileSync(join(process.cwd(), file), "utf8"),
+  );
+  for (const field of ["title", "description"])
+    if (typeof data[field] !== "string" || !data[field].trim())
+      fail(`add a ${field}.`);
+  if (data.draft !== undefined && typeof data.draft !== "boolean")
+    fail("set draft to true or false, without quotes.");
+  // YAML reads an unquoted date as midnight UTC.
+  const date =
+    data.date instanceof Date && !Number.isNaN(data.date.getTime())
+      ? data.date.toISOString().slice(0, 10)
+      : "";
+  if (kind === "posts" && !date) fail("add a date, such as 2026-12-28.");
+  if (data.image && !existsSync(join(process.cwd(), "public", data.image)))
+    fail(`${data.image} is not in the public folder.`);
+  const entry: Entry = {
+    slug,
+    title: data.title,
+    description: data.description,
+    body: content,
+    date,
+    category: data.category,
+    image: data.image,
+    imageAlt: data.imageAlt ?? "",
+  };
+  return { entry, draft: data.draft === true };
+}
+
+/* Published entries, newest first. Drafts show only in the development server. */
+export function entries(kind: Kind) {
+  return readdirSync(join(process.cwd(), "content", kind))
+    .filter((name) => name.endsWith(".md"))
+    .map((name) => read(kind, name))
+    .filter(({ draft }) => !draft || process.env.NODE_ENV === "development")
+    .map(({ entry }) => entry)
+    .sort(
+      (a, b) => b.date.localeCompare(a.date) || a.title.localeCompare(b.title),
+    );
+}
+
+export const formatDate = (date: string) =>
+  new Date(date).toLocaleDateString("en-US", {
+    dateStyle: "long",
+    timeZone: "UTC",
+  });
+
+/* A static export needs at least one address for each route. With nothing
+   published, this one leads to the not-found page. */
+export const slugs = (kind: Kind) => {
+  const found = entries(kind).map(({ slug }) => ({ slug }));
+  return found.length ? found : [{ slug: "_none" }];
+};

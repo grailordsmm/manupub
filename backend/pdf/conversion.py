@@ -3,6 +3,7 @@
 from .. import epub
 from ..quality import ReviewRequired
 from ..reasons import Refusal
+from ..source_check import attach
 from .fixed import fixed
 from .reflow import PAGE_ISSUES, extract_pdf
 
@@ -77,5 +78,6 @@ def convert_pdf(
             raise
         return original_pages(source, output, exc.code, **metadata)
     report = publish(source, book, mode, output, auto=auto, fonts=fonts)
+    attach(report, source, book, output)
     report["analysis"] = stats
     return report

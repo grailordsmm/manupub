@@ -228,7 +228,43 @@ function edit(e: Edition) {
         }
         index++;
       }
-      pages.push(copy);
+      const blocks = Array.from(copy.children);
+      let segment = copy;
+      let merge = false;
+      for (const [i, node] of blocks.entries()) {
+        const id = node.getAttribute("data-block");
+        if (!id) continue;
+        const selected = e.chapters?.[id];
+        const label = e.names?.[id]?.trim();
+        if (i === 0 && label) copy.setAttribute("data-spine", label);
+        if (selected === undefined) continue;
+        if (selected && i > 0) {
+          if (!merge) pages.push(segment);
+          segment = part(
+            "chapter-" + id,
+            label || node.textContent || "Chapter",
+            ...blocks.slice(i),
+          );
+          merge = false;
+        } else if (!selected && i === 0) {
+          const previous = pages.at(-1);
+          if (
+            previous &&
+            !previous.getAttribute("data-part")?.startsWith("added-") &&
+            previous.getAttribute("data-part") !== "cover"
+          ) {
+            previous.append(...blocks);
+            merge = true;
+          } else copy.setAttribute("data-spine", "Front matter");
+        }
+        if (e.template) {
+          const changed = document.createElement(selected ? "h1" : "p");
+          changed.className = selected ? "chapter-title" : "body-paragraph";
+          changed.append(...Array.from(node.childNodes));
+          node.replaceWith(changed);
+        }
+      }
+      if (!merge) pages.push(segment);
     }
   }
   if (e.cover) {

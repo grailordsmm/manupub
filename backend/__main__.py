@@ -169,9 +169,17 @@ def main():
             elif a.ai == "openai":
                 session = external_session(a.allow_external_ai)
             book, analysis = analyze(book, session, apply=a.apply_headings)
+            if a.design == "preserve":
+                from .chapters import preserve_structure
+                from .word_structure import prepare
+
+                book = preserve_structure(book, prepare(book)[0])
             result = convert(
                 book, a.design, a.output, auto=not a.no_repair, fonts=fonts
             )
+            from .source_check import attach
+
+            attach(result, a.source, book, a.output)
             result["analysis"] = analysis
             result["recommendation"] = analysis["template"]
         print(json.dumps(result, indent=2))

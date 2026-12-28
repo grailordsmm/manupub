@@ -37,7 +37,7 @@ def story(path, styled):
         c.drawString(35, 442, "We left before the sun came up and caught the very")
         c.drawString(35, 427, "first train.")
         c.drawString(35, 412, "The station was deserted when we finally arrived.")
-        c.drawString(35, 397, "* * *")
+        c.drawString(35, 397, "* * *" if number == 1 else "#")
         c.setFont("Helvetica-Oblique", 12)
         c.drawString(35, 382, "She knew.")
         c.showPage()
@@ -73,7 +73,7 @@ def test_manuscript(tmp_path, styled):
     for section in book.sections[:2]:
         for block in section.blocks:
             assert book.styles[block.style].alignment == "center"
-    for section in book.sections[2:4]:
+    for section, marker in zip(book.sections[2:4], ("* * *", "#"), strict=True):
         assert [b.wordRole for b in section.blocks] == [
             "chapter-title",
             "opening-paragraph",
@@ -84,7 +84,7 @@ def test_manuscript(tmp_path, styled):
         assert [text_of(b) for b in section.blocks[1:]] == [
             "We left before the sun came up and caught the very first train.",
             "The station was deserted when we finally arrived.",
-            "* * *",
+            marker,
             "She knew.",
         ]
         assert section.blocks[-1].runs[0].marks == ["italic"]

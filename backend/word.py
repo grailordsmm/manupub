@@ -1,5 +1,6 @@
 """Word adapters for trusted local manuscripts."""
 
+import os
 import re
 import subprocess
 from hashlib import sha256
@@ -38,12 +39,11 @@ from .model import (
 from .reasons import Refusal
 from .word_chapters import chapter_line, combine_headings
 from .word_layout import cached_contents, inspect_margins, positioned, section_settings
-from .word_simplify import NOTICES, Simplifier, w
+from .word_simplify import NOTICES, Simplifier, w, xpath
 from .word_styles import (
     HEADING,
     KINDS,
     LIST_STYLE,
-    PARAGRAPH_NAMES,
     PROTECTED,
     reference_name,
     reference_only,
@@ -143,10 +143,14 @@ def document(path):
 def language_of(path):
     """Read the language Word stored for the default text, such as es or de."""
     preflight(Path(path))
-    doc = document(path)
-    for node in doc.styles.element.xpath(
+    return default_language(document(path))
+
+
+def default_language(doc):
+    for node in xpath(
+        doc.styles.element,
         './w:style[@w:type="paragraph" and @w:default="1"]/w:rPr/w:lang/@w:val'
-        "|./w:docDefaults/w:rPrDefault/w:rPr/w:lang/@w:val"
+        "|./w:docDefaults/w:rPrDefault/w:rPr/w:lang/@w:val",
     )[::-1]:
         found = re.fullmatch(r"([a-zA-Z]{2,3})(?:-[a-zA-Z0-9]{1,8})*", node)
         if found:
@@ -179,10 +183,10 @@ def paragraph_style(p):
         return v.pt if v is not None else None
 
     for node in [p._p, *(s.element for s in chain)]:
-        for jc in node.xpath("./w:pPr/w:jc"):
+        for jc in xpath(node, "./w:pPr/w:jc"):
             value = jc.get(qn("w:val"))
             if value in ("start", "end"):
-                rtl = bool(node.xpath("./w:pPr/w:bidi"))
+                rtl = bool(xpath(node, "./w:pPr/w:bidi"))
                 jc.set(qn("w:val"), "right" if (value == "end") != rtl else "left")
     align = first(formats, "alignment")
     line = first(formats, "line_spacing")
@@ -272,6 +276,13 @@ def read_doc(path, directory):
     if not jars.exists():
         raise Refusal("doc_setup", "Run python tools/install_poi.py for DOC files")
     xml = Path(directory) / "prose.xml"
+    adapter = root / "tools" / "ReadDoc.java"
+    stamp = jars / "ReadDoc.sha256"
+    compiled = (
+        (jars / "ReadDoc.class").is_file()
+        and stamp.is_file()
+        and stamp.read_text() == sha256(adapter.read_bytes()).hexdigest()
+    )
     try:
         result = subprocess.run(
             [
@@ -279,8 +290,8 @@ def read_doc(path, directory):
                 "-Djava.awt.headless=true",
                 "-Xmx384m",
                 "-cp",
-                str(jars / "*"),
-                str(root / "tools" / "ReadDoc.java"),
+                str(jars / "*") + os.pathsep + str(jars),
+                "ReadDoc" if compiled else str(adapter),
                 str(path.resolve()),
                 str(xml),
             ],
@@ -311,6 +322,7 @@ def normalize(path, directory):
     notices = {n.get("code") for n in source.iter("notice")}
     numbering = doc.part.numbering_part.element
     lists = {}
+    stories = {}
 
     def number(p, node):
         """Give each list its own definition, one marker format per level."""
@@ -339,7 +351,8 @@ def normalize(path, directory):
     def fill(p, node):
         name = node.get("style", "").strip().casefold()
         if (
-            name in PARAGRAPH_NAMES
+            name
+            and len(name) <= 100
             and name not in styles
             and name not in {s.name.casefold() for s in doc.styles}
         ):
@@ -388,6 +401,14 @@ def normalize(path, directory):
                     continue
                 if child.get("alt"):
                     shape._inline.docPr.set("descr", child.get("alt"))
+            elif child.tag == "note":
+                kind = child.get("kind")
+                ident = child.get("id")
+                element(kind + "Reference", p.add_run()._r, id=ident)
+                root = stories.setdefault(kind, element(kind + "s"))
+                para = Paragraph(element("p", element(kind, root, id=ident)), doc)
+                para.add_run(child.text)
+                notices.add("changed_doc_notes")
             elif child.tag == "run":
                 add_text(p, child)
 
@@ -512,6 +533,10 @@ def normalize(path, directory):
             fill(doc.add_paragraph(), node)
     dest = Path(directory) / "prose.docx"
     doc.save(dest)
+    if stories:
+        with ZipFile(dest, "a") as package:
+            for kind, root in stories.items():
+                package.writestr("word/" + kind + "s.xml", ET.tostring(root))
     return dest, source.attrib, sorted(notices)
 
 
@@ -538,6 +563,7 @@ def extract(
                 isbn=isbn,
             )
         book.source = Source(
+            inventory=book.source.inventory,
             wordLayout=book.source.wordLayout,
             format="doc",
             id="src" + sha256(path.read_bytes()).hexdigest(),
@@ -574,6 +600,7 @@ def extract(
         return book
     preflight(path)
     doc = document(path)
+    language = language or default_language(doc) or "en"
     simplified = []
 
     def changed(code, ref, message=None):
@@ -581,8 +608,25 @@ def extract(
             {"code": code, "sourceRef": ref, "message": message or NOTICES[code]}
         )
 
+    body_xml = doc.element.body
+    inventory = {
+        name: sum(1 for _ in body_xml.iter(w(name)))
+        for name in (
+            "p",
+            "tbl",
+            "drawing",
+            "footnoteReference",
+            "endnoteReference",
+            "hyperlink",
+        )
+    }
+    inventory["textCharacters"] = sum(len(n.text or "") for n in body_xml.iter(w("t")))
     Simplifier(doc.part, "word/document.xml", changed).run(doc.element.body)
     saved_toc = cached_contents(doc)
+    # Independent XML traversal after revision/field selection, before grouping.
+    expected_pictures = sum(1 for _ in body_xml.iter(w("drawing")))
+    expected_text = "".join(t.text or "" for t in body_xml.iter(w("t")))
+    generated_numbers = set()
     style_cache = {}
 
     def style_for(p):
@@ -701,12 +745,12 @@ def extract(
         style_name = styles[style].word_name
         text = p.text.strip()
         check_children(p._p, "pPr r bookmarkStart bookmarkEnd proofErr hyperlink")
-        for mark in p._p.xpath("./w:bookmarkStart"):
+        for mark in p._p.iterchildren(w("bookmarkStart")):
             anchors[mark.get(qn("w:name"))] = ident
-        drawings = p._p.xpath(".//w:drawing")
+        drawings = p._p.find(".//" + w("drawing")) is not None
         if drawings:
-            rel = p._p.xpath(".//a:blip")[0].get(qn("r:embed"))
-            alt = p._p.xpath(".//wp:docPr/@descr")
+            rel = xpath(p._p, ".//a:blip")[0].get(qn("r:embed"))
+            alt = xpath(p._p, ".//wp:docPr/@descr")
             try:
                 picture = asset(
                     doc.part.related_parts[rel].blob, ref, alt[0] if alt else None
@@ -727,7 +771,8 @@ def extract(
         contents = p._p in saved_toc or re.fullmatch(r"toc\s*\d+", style_name)
         level = int(match[1]) if match and text and not role and not contents else None
         runs = []
-        for child in p._p.xpath("./w:r|./w:hyperlink"):
+        excluded = False
+        for child in p._p.iterchildren(w("r"), w("hyperlink")):
             link = None
             bookmark = None
             if child.tag == qn("w:hyperlink"):
@@ -735,7 +780,7 @@ def extract(
                 link = child.get("href")
                 if not link:
                     bookmark = child.get(qn("w:anchor"))
-                elements = child.xpath("./w:r")
+                elements = xpath(child, "./w:r")
             else:
                 elements = [child]
             for element in elements:
@@ -791,6 +836,7 @@ def extract(
                     mark_cache[run_key] = hidden, marks, inline
                 hidden, marks, inline = mark_cache[run_key]
                 if hidden:
+                    excluded = True
                     if r.text:
                         changed("changed_hidden_text", ref)
                     continue
@@ -798,7 +844,9 @@ def extract(
                 if inline:
                     direct = f"r{index}_{len(runs)}"
                     styles[direct] = inline
-                for note in element.xpath("./w:footnoteReference|./w:endnoteReference"):
+                for note in element.iterchildren(
+                    w("footnoteReference"), w("endnoteReference")
+                ):
                     key = ET.QName(note).localname.removesuffix("Reference") + note.get(
                         qn("w:id")
                     )
@@ -815,6 +863,13 @@ def extract(
                         if bookmark:
                             unresolved.append((run, bookmark))
                         runs.append(run)
+        if not excluded:
+            expected = "".join(t.text or "" for t in p._p.iter(w("t")))
+            actual = "".join(r.text or "" for r in runs if not r.noteId)
+            if re.sub(r"[\t\r\n]", "", expected) != re.sub(r"[\t\r\n]", "", actual):
+                raise Refusal(
+                    "content_check", "Word paragraph differs from visible XML text"
+                )
         if (
             not level
             and not role
@@ -825,7 +880,7 @@ def extract(
             and len(text) < 100
             and (chapter_line(text) or text in counted)
             and not any(r.href or r.target or r.br or r.noteId for r in runs)
-            and not p._p.xpath("./w:hyperlink")
+            and not xpath(p._p, "./w:hyperlink")
             and not reference_only(styles, runs)
             and not re.search(r"\s[a-zà-ÿ][^\s]*[.,;]$", text)
             and not re.search(r"(?:\t|\.{2,}|…+)\s*\d+$", text)
@@ -843,7 +898,10 @@ def extract(
             if level
             else KINDS.get(
                 style_name,
-                "sceneBreak" if text in ("***", "* * *", "⁂") else "paragraph",
+                "sceneBreak"
+                # A lone # is the usual marker in a submitted manuscript.
+                if text in ("***", "* * *", "⁂") or text == "#" and not listed
+                else "paragraph",
             )
         )
         return Block(
@@ -855,10 +913,10 @@ def extract(
         open_cells = {}
         for tr in table._tbl.tr_lst:
             cells = []
-            column = sum(int(v) for v in tr.xpath("./w:trPr/w:gridBefore/@w:val"))
+            column = sum(int(v) for v in xpath(tr, "./w:trPr/w:gridBefore/@w:val"))
             for tc in tr.tc_lst:
                 check_children(tc, "tcPr p")
-                merge = tc.xpath("./w:tcPr/w:vMerge")
+                merge = xpath(tc, "./w:tcPr/w:vMerge")
                 span = tc.grid_span
                 blocks = [paragraph(Paragraph(p, doc), "paragraph") for p in tc.p_lst]
                 owner = open_cells.get(column)
@@ -870,7 +928,7 @@ def extract(
                     cell = Cell(
                         blocks=blocks,
                         colSpan=span,
-                        header=bool(tr.xpath("./w:trPr/w:tblHeader")),
+                        header=bool(xpath(tr, "./w:trPr/w:tblHeader")),
                     )
                     cells.append(cell)
                     open_cells[column] = cell if merge else None
@@ -885,7 +943,7 @@ def extract(
 
     def place(dest, block, marker, position, i):
         """Add a list item below the deepest open list that can hold it."""
-        level, fmt = marker
+        level, fmt, _list_id, counter = marker
         ordered = fmt != "bullet"
         kind = LIST_FORMATS[fmt] if ordered else None
 
@@ -897,6 +955,7 @@ def extract(
                 type="list",
                 items=[[block]],
                 ordered=ordered,
+                listStart=counter if ordered and counter != 1 else None,
                 numbering=kind if kind != "decimal" else None,
             )
 
@@ -910,6 +969,7 @@ def extract(
             last is not None
             and last.type == "list"
             and last.ordered == ordered
+            and (not ordered or counter == (last.listStart or 1) + len(last.items))
             and (last.numbering or "decimal") == (kind or "decimal")
         ):
             last.items.append([block])
@@ -927,24 +987,55 @@ def extract(
         None,
     )
 
+    from functools import lru_cache
+
+    from .word_numbering import Counters
+
+    counters = Counters(
+        numbered,
+        {
+            s.get(qn("w:styleId")): ident[0]
+            for s in doc.styles.element.iterchildren(w("style"))
+            if s.get(qn("w:type")) == "numbering"
+            and (ident := xpath(s, "./w:pPr/w:numPr/w:numId/@w:val"))
+        },
+    )
     inherited_numbers = {}
 
     def numbering(p, style_name):
         """Return the list level and marker format, or None for ordinary text."""
         key = p._p.style
         if key not in inherited_numbers:
-            inherited_numbers[key] = [
+            found = [
                 node
                 for s in ancestry(p.style)
-                for node in s.element.xpath("./w:pPr/w:numPr")
+                for node in xpath(s.element, "./w:pPr/w:numPr")
             ]
-        direct = p._p.xpath("./w:pPr/w:numPr")
+            idents = [v for n in found for v in xpath(n, "./w:numId/@w:val")]
+            # Word links a style to a level inside the list definition itself.
+            linked = next(
+                (
+                    depth
+                    for s in ancestry(p.style)
+                    if idents
+                    and (depth := counters.linked_level(idents[0], s.style_id))
+                    is not None
+                ),
+                None,
+            )
+            inherited_numbers[key] = found, linked
+        direct = list(p._p.pPr.iterchildren(w("numPr"))) if p._p.pPr is not None else []
         match = LIST_STYLE.fullmatch(style_name)
-        num = direct + inherited_numbers[key]
+        inherited, linked = inherited_numbers[key]
+        num = direct + inherited
         if num:
-            levels = [v for node in num for v in node.xpath("./w:ilvl/@w:val")]
-            idents = [v for node in num for v in node.xpath("./w:numId/@w:val")]
+            levels = [v for node in num for v in xpath(node, "./w:ilvl/@w:val")]
+            idents = [v for node in num for v in xpath(node, "./w:numId/@w:val")]
             level = min(8, max(0, int(levels[0]))) if levels else 0
+            if linked is not None and not any(
+                xpath(node, "./w:ilvl|./w:numId") for node in direct
+            ):
+                level = linked
             if idents:
                 if idents[0] == "0":
                     return None
@@ -957,29 +1048,33 @@ def extract(
                 # Built-in List Number 2 etc. use separate single-level definitions.
                 if match and not direct and not levels:
                     level = int(match[2] or 1) - 1
-                return level, fmt
+                return level, fmt, idents[0]
         if match:
             fmt = "bullet" if match[1] == "bullet" else "decimal"
-            return int(match[2] or 1) - 1, fmt
+            return int(match[2] or 1) - 1, fmt, style_name
         return None
 
+    @lru_cache(maxsize=4096)
     def numbering_format(ident, level):
         if numbered is None:
             return None
         for _ in range(4):
-            abstract = numbered.xpath(
-                f'./w:num[@w:numId="{int(ident)}"]/w:abstractNumId/@w:val'
+            abstract = xpath(
+                numbered, f'./w:num[@w:numId="{int(ident)}"]/w:abstractNumId/@w:val'
             )
             if not abstract:
                 return None
             base = f'./w:abstractNum[@w:abstractNumId="{int(abstract[0])}"]'
-            formats = numbered.xpath(f'{base}/w:lvl[@w:ilvl="{level}"]/w:numFmt/@w:val')
+            formats = xpath(
+                numbered, f'{base}/w:lvl[@w:ilvl="{level}"]/w:numFmt/@w:val'
+            )
             if formats:
                 return formats[0]
             # A shared list style points at the definition that holds the levels.
-            shared = numbered.xpath(base + "/w:numStyleLink/@w:val")
+            shared = xpath(numbered, base + "/w:numStyleLink/@w:val")
             linked = (
-                doc.styles.element.xpath(
+                xpath(
+                    doc.styles.element,
                     "./w:style[@w:styleId=$v]/w:pPr/w:numPr/w:numId/@w:val",
                     v=shared[0],
                 )
@@ -1013,10 +1108,30 @@ def extract(
             marker = numbering(obj, style_for(obj).word_name)
             block = paragraph(obj, listed=marker is not None)
             position.contentsEntry = obj._p in saved_toc
-            if marker and block.level:
-                # Word generates this number. The heading text itself has none.
-                changed("changed_list", block.sourceRef)
-                marker = None
+            if marker:
+                depth, fmt, key = marker
+                counter, prefix = counters.advance(key, depth)
+                marker = (*marker, counter)
+                heading = HEADING.fullmatch(styles[block.style].word_name)
+                if (
+                    heading
+                    and not block.level
+                    and not block.assetId
+                    and not position.contentsEntry
+                    and not any(r.text and r.text.strip() for r in block.runs)
+                    and fmt != "bullet"
+                    and re.search(r"[^\W\d_]{3}", counters.spec(key, depth)[2])
+                ):
+                    # The printed "Chapter 1" can be nothing but the list label.
+                    block.type, block.level = "heading", int(heading[1])
+                    block.runs = []
+                if block.level:
+                    if fmt != "bullet" and prefix.strip():
+                        generated_numbers.add(block.id)
+                        block.runs.insert(0, Run(text=prefix.strip() + " "))
+                    else:
+                        changed("changed_list", block.sourceRef)
+                    marker = None
         block.wordPosition = position
         if not sections or block.level == 1:
             sections.append(
@@ -1028,7 +1143,9 @@ def extract(
                 )
             )
             node = Node(
-                label=obj.text.strip() if block.level else meta.title or "Front matter",
+                label="".join(r.text or " " for r in block.runs).strip()
+                if block.level
+                else meta.title or "Front matter",
                 target=block.id,
             )
             toc.append(node)
@@ -1036,7 +1153,10 @@ def extract(
         elif block.level:
             while len(stack) > 1 and stack[-1][0] >= block.level:
                 stack.pop()
-            node = Node(label=obj.text.strip(), target=block.id)
+            node = Node(
+                label="".join(r.text or " " for r in block.runs).strip(),
+                target=block.id,
+            )
             stack[-1][1].children.append(node)
             stack.append((block.level, node))
         dest = sections[-1].blocks
@@ -1092,7 +1212,9 @@ def extract(
     ]
     book = Book(
         source=Source(
-            wordLayout=layout, id="src" + sha256(path.read_bytes()).hexdigest()
+            inventory=inventory,
+            wordLayout=layout,
+            id="src" + sha256(path.read_bytes()).hexdigest(),
         ),
         metadata=meta,
         styles=styles,
@@ -1102,6 +1224,35 @@ def extract(
         assets=assets,
     )
     combine_headings(book)
+    observed = sum(b.type == "image" for b in book.blocks())
+    book.source.inventory.update(
+        visiblePictures=expected_pictures,
+        extractedPictures=observed,
+        numberedHeadings=len(generated_numbers),
+        notes=len(pending),
+    )
+    if observed != expected_pictures and "changed_picture_format" not in kept:
+        raise Refusal("content_check", "Unaccounted Word pictures")
+    # Exclude note numbers and generated list labels from the literal XML check.
+    if "changed_hidden_text" not in kept:
+        literal = "".join(
+            r.text or ""
+            for b in book.blocks()
+            if b.type != "note"
+            for r in b.runs[int(b.id in generated_numbers) :]
+            if not r.noteId
+        )
+        expected = re.sub(r"[\t\r\n]", "", expected_text)
+        literal = re.sub(r"[\t\r\n]", "", literal)
+        if literal != expected:
+            # Vertical merges group covered cell text with its owner.
+            from collections import Counter
+
+            if not inventory["tbl"] or Counter(literal) != Counter(expected):
+                raise Refusal(
+                    "content_check", "Word text differs from the XML inventory"
+                )
+        book.source.inventory["checkedTextCharacters"] = len(expected)
     book._files = files
     if not any(r.text and r.text.strip() for b in book.blocks() for r in b.runs):
         raise Refusal("word_empty", "No manuscript text")

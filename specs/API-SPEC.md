@@ -4,21 +4,20 @@ Development baseline derived from the example routes. JSON uses camelCase, times
 
 | Method and path | Request | Response |
 |---|---|---|
-| GET /api/capabilities | None | 200 with enabled inputs, maxBytes, retentionSeconds (renewable inactivity period), AI availability, target constraints and the session's currentJob snapshot when authorized |
+| GET /api/capabilities | None | 200 with enabled inputs, maxBytes, draftIdleSeconds (renewable inactivity period of a draft), AI availability, target constraints and the session's currentJob snapshot when authorized |
 | POST /api/upload | Multipart file, turnstileToken and allowExternalAi boolean | 201 job snapshot in uploaded and session cookie |
 | POST /api/analyze | id, revision and optional language | 202 job snapshot. Starts validation and analysis |
 | GET /api/analysis/{id} | Session | 200 with source facts, counts, metadata, recommended mode and reason, allowed combinations, warnings, review items and lastConfig for recovery |
 | POST /api/cover/{id} | Multipart image and revision | 201 scoped coverId after image validation. Pictures over 2,560 pixels are reduced, and JPEG stays JPEG. Keeps the converted cover and the latest tries |
 | GET /api/cover/{id}/{coverId} | Session | The stored cover picture |
 | GET /api/style/{id} | Session, template and optional font per role | Rules of one design with those fonts, for the live preview |
-| POST /api/convert | Configuration below | 202 new revision. From ready treat as adjust then submit |
+| POST /api/convert | Configuration below | 202 new revision. Accepted only while awaiting configuration |
 | GET /api/jobs/{id} | Session | 200 latest snapshot including active revision |
 | GET /api/jobs/{id}/events | SSE with optional Last-Event-ID | 200 text/event-stream of snapshots |
 | POST /api/jobs/{id}/cancel | revision | 202 cancellation requested. Poll until confirmed |
-| POST /api/jobs/{id}/retry | revision | 202 new revision from a verified checkpoint |
 | GET /api/preview/{id} | Current ready revision | Sanitized HTML. The reader sends revision to reject stale requests. Adding source=true returns extracted text sections when a verified baseline exists. Adding draft=true returns the analyzed book in every design, or with its own formatting when own=true, before conversion whenever settings can be changed. It holds one rendition and a style element with data-design for each template. |
 | POST /api/jobs/{id}/ticket | revision and kind from epub or report | 200 short-lived scoped download token and expiresAt for an available artifact |
-| GET /api/download/{id} | kind query and bearer ticket with session | 200 attachment named after the book title, private and no-store |
+| GET /api/download/{id} | kind query and bearer ticket with session | 200 attachment named after the book title, private and no-store. Sending the EPUB deletes the job, so fetch the report and preview first |
 | DELETE /api/session/{id} | Session | 204 after access revocation. Repeat safely |
 
 ## Conversion request
@@ -49,22 +48,22 @@ fonts is null or an object with title, subtitle, author, headings and body. Each
 ## Snapshot and errors
 
 ```json
-{"id":"job_example","revision":1,"sequence":12,"state":"generating","progress":null,"artifacts":[],"warnings":[],"error":null,"adjustable":false}
+{"id":"job_example","revision":1,"sequence":12,"state":"generating","progress":null,"artifacts":[],"warnings":[],"error":null}
 ```
 
-Progress is null or measured 0–100. Artifacts list kind, sizeBytes and revision. Warnings contain code, message and optional sourceRef. Error is null or an object with code, message, stage, retryable and optional field. The message explains the cause and the next step in plain language. adjustable is true after a failed or cancelled conversion that can start again with other settings through POST /api/convert. Return the same error object under error for HTTP failures. Use 404 for unknown or unauthorized jobs, 409 for state conflicts, 410 for deleted or lapsed jobs, 413 for excessive size, 415 for unsupported type, 422 for invalid choices or locked input, 429 with Retry-After for limits and 503 for unavailable infrastructure.
+Progress is null or measured 0–100. Artifacts list kind, sizeBytes and revision. Warnings contain code, message and optional sourceRef. Error is null or an object with code, message, stage, retryable and optional field. The message explains the cause and the next step in plain language. Return the same error object under error for HTTP failures. Use 404 for unknown or unauthorized jobs, 409 for state conflicts, 410 for deleted or lapsed jobs, 413 for excessive size, 415 for unsupported type, 422 for invalid choices or locked input, 429 with Retry-After for limits and 503 for unavailable infrastructure.
 
-Send SSE event job with sequence as event ID and snapshot as data. Ignore older sequences. On a gap or reconnect fetch current status, then resume events. Fall back to polling. Close streams at rest and reconnect on resubmission. GET /api/capabilities renews the current job and its cookies as described in [security](SECURITY.md#retention-and-observability). No stream or ticket may prolong retention.
+Send SSE event job with sequence as event ID and snapshot as data. Ignore older sequences. On a gap or reconnect fetch current status, then resume events. Fall back to polling. Close streams at rest and reconnect on resubmission. GET /api/capabilities renews a draft awaiting configuration and the session cookies as described in [security](SECURITY.md#retention-and-observability). No stream or ticket may prolong retention.
 
 ## Local development profile
 
-The [FastAPI application](../backend/api/main.py) is loopback-only for trusted samples. Configure the [development environment](../README.md#local-backend). Public admission stays closed. See the separate private staging profile below.
+The [FastAPI application](../backend/api/main.py) is loopback-only for trusted samples. Configure the [development environment](DEVELOPMENT.md#local-backend). Public admission stays closed. See the separate private staging profile below.
 
 1. Fetch capabilities over HTTPS. Keep the Secure, HttpOnly, SameSite Strict cookies and send csrfToken as X-CSRF-Token with the configured Origin on mutations. Provide Content-Length on requests with bodies. Upload one typed multipart file with allowExternalAi=false and the development secret in turnstileToken. There is no external token validation in this profile.
-2. Use a fresh Idempotency-Key per analyze, convert or retry operation. Keep the same key when repeating the identical operation. Analysis starts at revision 0. An accepted retry or conversion increments the revision. Follow job events until rest, then fetch the analysis or current status. The latest 64 snapshots are replayable. Refetch status after a gap.
+2. Use a fresh Idempotency-Key per analyze or convert operation. Keep the same key when repeating the identical operation. Analysis starts at revision 0. An accepted conversion increments the revision. Follow job events until rest, then fetch the analysis or current status. The latest 64 snapshots are replayable. Refetch status after a gap.
 3. The web app omits optional overrides and uses the server default for automatic safe repairs. Inferred source warnings require no acknowledgement. A failed automatic repair blocks delivery. Use the modes, templates, cover flag, toc and reviewItems returned by analysis. Each blocking decision must name its issueId and one of its options. For DOC or DOCX a cover POST takes file and revision. A null cover uses the original baseline. For EPUB input always set toc to preserve. Omit metadata with a preserve mode, which repairs the package. Supply metadata with apply_template, which analysis offers only when the whole book can be read. For generated books provide title, author and language. English is the initial local suggestion. Fixed pages are offered for PDF or existing fixed EPUB only.
 4. Request outputs ["epub"]. Use a ticket for epub or report and send Authorization with the Bearer scheme plus the returned token. Tickets expire after at most 60 seconds. The sandboxed preview embeds local raster images, strips active markup and external references and uses generated styles only. Native preview is a reading aid without original CSS.
-5. Cancel an active job with its revision. A confirmed cancellation or retryable failure can be retried using its current revision. An adjustable failure or cancellation accepts a new convert request. Reconfigure a ready job with another convert request. Earlier tickets immediately lose access. DELETE the session when done. A short-lived tombstone lets the owner repeat deletion and receive 410 on later reads.
+5. Cancel an active job with its revision. Cancellation, failure and delivery delete the files, so a retry or a change of settings starts with a new upload. DELETE the session to end a draft early. A short-lived tombstone lets the owner repeat deletion and receive 410 on later reads.
 
 ## Loopback browser profile
 
@@ -112,3 +111,10 @@ Word analysis returns confidenceCounts, wordRoles and wordReview. Each suggestio
 DOC and DOCX analysis includes wordLayout, regions and typography. A detection can include position with its Word section, source ordinal, region and boundary evidence. The Word QA report also includes wordLayout. Region numbers refer to explicit content boundaries and cannot be used as printed page numbers.
 
 Word analysis and template QA return elementCounts keyed by presentation role. Include opening and body paragraphs in counts only to limit response size. Word analysis returns presetSections and detectedElements alongside original counts. Each detection contains id, sourceRef and role. The template QA report includes detectedElements when populated. Metadata suggestions remain editable. Detection runs locally without an external provider.
+
+
+## Compact local analysis
+
+GET /api/analysis/{key}?compact=true omits wordReview, wordRoles and detectedElements. The full response is unchanged by default. Editable short Word rows may carry a document-local similarGroup based on role, typography and boundary. structureProfile counts styled and detected starts and suggestions. ocrReview includes count and up to 100 locations in PDF points with OCR confidence. The reflow report includes sourceInventory.
+
+ocrReview.words holds up to 40 small pictures of uncertain scanned words with the text that was read. pageKinds counts PDF pages by content. Each wordReview row has sourceStyle, the style name in the upload. The QA report includes [fidelity](VALIDATION-REPAIR.md#comparison-with-the-original).

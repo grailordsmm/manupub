@@ -26,7 +26,11 @@ Build the fixture library before integrating engines. Use synthetic or authorize
 
 ## Author-facing copy
 
-For interface-only changes use the static export with simulated responses. Check that the original hero stays, staging excludes PDF, the shown retention follows capabilities, and verification explains a disabled upload. Check Add versus Edit, inline cover and page errors, accessible actions, restricted EPUBs, lost report access, replacement warnings, PDF fallback and confirmed removal. Ensure warning counts match visible items and download text claims only a request.
+For interface-only changes use the static export with simulated responses. Check that the original hero stays, staging excludes PDF, the shown draft limit follows capabilities, and verification explains a disabled upload. Check Add versus Edit, inline cover and page errors, accessible actions, restricted EPUBs, lost report access, replacement warnings, PDF fallback and confirmed removal. Ensure warning counts match visible items and download text claims only a request.
+
+At phone and desktop widths check that only the mark above the frame swings and that the footer has no logo or wordmark. Check each footer destination, including direct visits to FAQ answers, closing and reopening an answer and scrolling smoothly back to the top. Match the format links to enabled inputs. Hide the brand mark and the footer during conversion.
+
+Check that the four publishing logos load locally without a heading, links or hover effects. Check that reviews crossfade every five seconds without horizontal movement, including during hover, keyboard focus and reduced motion. Arrow keys wrap through the reviews. Swiping leaves the review unchanged. Check for a stable height, one accessible review and no visible controls or count.
 
 ## When to test
 
@@ -55,15 +59,15 @@ For each enabled route retain fixture IDs, tool versions, gate reports, referenc
 
 ## Local service checks
 
-[API and queue tests](../tests/test_jobs.py) run against an isolated Redis executable, including duplicate submissions and deliveries, adjustment, stale ticket rejection, review and repair, active cancellation, lease recovery, live SSE and replay, deletion, orphan cleanup, renewal on each visit and lapsed jobs. The [HTTPS exercise](../examples/qualify_jobs.py) uses an actual loopback socket and temporary TLS trust. Follow the [local setup](../README.md#local-backend). These checks cover backend behavior. Public admission tests remain a separate milestone.
+[API and queue tests](../tests/test_jobs.py) run against an isolated Redis executable, including duplicate submissions and deliveries, adjustment, stale ticket rejection, review and repair, active cancellation, lease recovery, live SSE and replay, deletion, orphan cleanup, renewal on each visit and lapsed jobs. The [HTTPS exercise](../examples/qualify_jobs.py) uses an actual loopback socket and temporary TLS trust. Follow the [local setup](DEVELOPMENT.md#local-backend). These checks cover backend behavior. Public admission tests remain a separate milestone.
 
 ## Local browser checks
 
-Run the [web qualification](../examples/qualify_web.py) using the [local instructions](../README.md#local-web-app). Require a real exported build, synthetic DOCX, real workers and EPUBCheck. Check every step for overflow at 390 and 1440 pixels. Test IDML and INDD rejection, disabled layout, keyboard file selection and navigation, drag and drop, Back, reload, preview navigation and comparison, two checked revisions, interruption of the event stream, cancellation, changed settings after cancelling, retry, in-page confirmation, field errors, deletion, 24-hour cookies, retention after reload and the notice when files are gone. Check that a picture book selects fixed pages with its words included. Check the locked PDF explanation, language choice, repeated header notice and removal, a chapter correction and the title-based file name. Verify each downloaded revision against the corresponding QA hash. Report other browsers and source routes separately.
+Run the [web qualification](../examples/qualify_web.py) using the [local instructions](DEVELOPMENT.md#local-web-app). Require a real exported build, synthetic DOCX, real workers and EPUBCheck. Check every step for overflow at 390 and 1440 pixels. Test IDML and INDD rejection, disabled layout, keyboard file selection and navigation, drag and drop, Back, reload, preview navigation and comparison, two checked revisions, interruption of the event stream, cancellation, a new upload from the tab after cancelling or failure, in-page confirmation, field errors, 20-minute cookies, renewal of an active draft, expiry of an idle one after 10 minutes, deletion of the server copy on delivery and the notice when files are gone. Check that a picture book selects fixed pages with its words included. Check the locked PDF explanation, language choice, repeated header notice and removal, a chapter correction and the title-based file name. Verify each downloaded revision against the corresponding QA hash. Report other browsers and source routes separately.
 
 ## Phase 13 staging checks
 
-Run the [private staging exercise](../README.md#private-windows-staging) and the complete Python test suite. Require HTTPS proxy admission, IP and session limits, spoofed IP replacement, a Chromium upload and reset, a real sandboxed conversion, SSE reconnect, a restrictive preview policy, foreign-session denial, matching download hash, deletion, expiry during an active attempt and a sweep after job-record loss. The isolation probe must read its own input, fail to modify it, fail to read a different directory and fail to connect to a listening host socket that a control client can reach.
+Run the [private staging exercise](DEVELOPMENT.md#private-windows-staging) and the complete Python test suite. Require HTTPS proxy admission, IP and session limits, spoofed IP replacement, a Chromium upload and reset, a real sandboxed conversion, SSE reconnect, a restrictive preview policy, foreign-session denial, matching download hash, deletion, expiry during an active attempt and a sweep after job-record loss. The isolation probe must read its own input, fail to modify it, fail to read a different directory and fail to connect to a listening host socket that a control client can reach.
 
 The [job tests](../tests/test_jobs.py) also exercise archive rejection, active preview markup removal, queue saturation, cleanup retry, storage pressure, wrong challenge action or hostname and verifier timeout. Treat live Cloudflare behavior, the eventual host firewall and sustained load as separate checks.
 
@@ -71,7 +75,7 @@ The [job tests](../tests/test_jobs.py) also exercise archive rejection, active p
 
 Compare cold launches using newly prepared runtimes. The sandbox probe imports independent module groups concurrently inside the same capability-free AppContainer before generating a synthetic EPUB and validating it. Its five helpers exit before Java launches. Require all imports, file and network canaries and EPUBCheck to pass. The sandbox timer excludes runtime copying and service setup. The breakdown includes imports and canaries, remaining imports and book generation, EPUBCheck and the residual launch and teardown time. Do not compare a repeat launch of a previously loaded runtime to a fresh run.
 
-Use the [private staging setup](../README.md#private-windows-staging) with four logical processors and at least 8 GiB free plus room for scratch files. Run `python -m examples.qualify_production`. Retain the timestamped directory under `out/production-qualification` privately. A failed run can leave partial evidence. Require a successful exit and a fresh summary.
+Use the [private staging setup](DEVELOPMENT.md#private-windows-staging) with four logical processors and at least 8 GiB free plus room for scratch files. Run `python -m examples.qualify_production`. Retain the timestamped directory under `out/production-qualification` privately. A failed run can leave partial evidence. Require a successful exit and a fresh summary.
 
 The fixture matrix includes 18 jobs in six batches with one worker. It covers four Word designs including preservation, intact EPUB 3, EPUB 2 and 3 repair and larger synthetic inputs. The runner waits 61 seconds before a batch would exceed the staging IP upload allowance. It records latency through download, including queue time. Batch duration includes deletion. Inspect load.json for individual timings and sampled resource peaks, QA files for validation and readers.json for EbookLib and Chromium EPUB.js checks at 390 and 768 pixels. Review screenshots and actual books independently, including navigation, emphasis, clipping and hardware readers.
 
@@ -87,7 +91,7 @@ The estimate divides active host time and downloaded EPUB egress in decimal GB b
 
 ## Output audit
 
-Run the [conversion audit](OUTPUT-AUDIT.md) before changing conversion logic. Preserve a local baseline, verify source hashes after the run and compare each applicable design. Use the CLI in the README for diagnostic spine comparisons. Inspect mismatches against the original, including whitespace, paragraph boundaries, inline formatting and artwork. Never use a normalized match as authorization to rewrite text. Exercise blank print pages, raised ordinals, alternating folios, centered section labels, outlined title art, closing rules and fixed raster dimensions with tests/test_pdf.py.
+Run the [conversion audit](OUTPUT-AUDIT.md) before changing conversion logic. Preserve a local baseline, verify source hashes after the run and compare each applicable design. Use the CLI in the development guide for diagnostic spine comparisons. Inspect mismatches against the original, including whitespace, paragraph boundaries, inline formatting and artwork. Never use a normalized match as authorization to rewrite text. Exercise blank print pages, raised ordinals, alternating folios, centered section labels, outlined title art, closing rules and fixed raster dimensions with tests/test_pdf.py.
 
 For PDF Preserve changes run tests/test_pdf_fonts.py with tests/test_pdf.py. Exercise synthetic CFF and TrueType programs, unavailable permissions, missing glyphs, label families, resource digests and template isolation. Compare packaged fonts in an EPUB-aware reader with publication fonts enabled for both editions. Raw XHTML previews may use system fonts for obfuscated resources.
 
@@ -145,3 +149,8 @@ Run `python -m pytest tests/test_pages.py tests/test_jobs.py::test_configure_pre
 ## Layout and formatting detection
 
 Run `python -m pytest tests/test_layouts.py` with EPUBCheck. Check picture books, comics, cookbooks, designed pages, novels with a map or plates and scans, the four ways an EPUB declares fixed pages, raw and formatted Word files, numbered titles against lists, both contents lists, landmarks, and the words, bookmarks and cover of fixed pages. Run the PDF tests as well after changing text recognition.
+
+
+## Conversion fidelity follow-up
+
+Run python -m pytest tests/test_conversion_fidelity.py and the affected Word, PDF, draft and job tests. Check that a unique chapter in a header band survives, a labelled chart remains an image, and aligned numeric rows retain their cells. Verify native heading prefixes and continued ordered lists. Compare both modes on bold, unstyled and level-two headings. Evaluate new rules on a held-out authorized corpus before making field accuracy claims.

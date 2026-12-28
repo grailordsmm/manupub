@@ -115,7 +115,12 @@ def word_outline(rows, toc):
                     "reviewReason": row["candidate"]["reason"],
                 }
             )
-        elif row["role"] in OTHERS and titled(row["excerpt"]):
+        elif (
+            row["role"] in OTHERS
+            and titled(row["excerpt"])
+            or row["role"] in OTHERS
+            and re.fullmatch(r"[a-z][a-z ’-]{2,55}", row["excerpt"])
+        ):
             result.append(entry(row["id"], row["excerpt"], False))
     return limited(result)
 
@@ -144,6 +149,27 @@ def word_overrides(rows, changes):
             and following["id"] not in changes
         ):
             result[following["id"]] = "body-paragraph"
+    return result
+
+
+def preserve_structure(book, structured):
+    """Carry inferred chapter boundaries across without applying template styles."""
+    original = {
+        s.blocks[0].id
+        for s in book.sections
+        if s.role == "chapter" and s.blocks[0].level == 1
+    }
+    additions = {
+        s.blocks[0].id: True
+        for s in structured.sections
+        if s.role == "chapter" and s.blocks[0].id not in original
+    }
+    result = apply_outline(book, additions)
+    if additions:
+        labels = {n.target: n.label for n in structured.toc}
+        for node in result.toc:
+            if node.target in additions:
+                node.label = labels.get(node.target, node.label)
     return result
 
 

@@ -18,12 +18,38 @@ Configure public origin, trusted proxy settings, private Redis address, scratch 
 
 This is a target topology. No server, production credentials or deployed services are assumed.
 
+## Public launch gate
+
+The [security page](../apps/web/app/security/page.tsx) and [privacy policy](../apps/web/app/privacy/page.tsx) describe the service as it must run in public. By owner decision on 2026-12-28 these are launch requirements, not verified facts. Test each one at both Hetzner locations, Falkenstein and Ashburn, before the pages go public, or remove the claim.
+
+- Every conversion, including DOC and PDF, runs isolated without network access. Only the Windows staging profile does this today, for DOCX and EPUB.
+- Every page uses HTTPS, and HTTP redirects to it. Cloudflare connects to the origin with Full (strict) encryption.
+- The owner confirmed the incident response promise on 2026-12-28. Someone monitors privacy@bookhiiv.com for privacy requests and copyright concerns, and security@bookhiiv.com for security reports. Both addresses receive mail.
+- Backups and host snapshots exclude the job directory and Redis.
+- Host, proxy and Cloudflare logs omit request details.
+- Turnstile and request limits run on the public server.
+- The origin accepts traffic from Cloudflare only. Caddy takes the visitor address from CF-Connecting-IP after confirming the peer is Cloudflare. Today it uses the peer address, so request limits would count many visitors together.
+- Cloudflare never caches /api. Web Analytics and other script injection stay off, because the page promises no analytics. Check which cookies Cloudflare sets against the page.
+
+### Payment launch gate
+
+The [draft policy with payments](../apps/web/content/pages/privacy-with-payments.md) describes BookHiiv with [Creem](https://www.creem.io) as merchant of record. None of this is built. Until it is, keep the draft unpublished. Before its text replaces the current policy
+
+- Keep a finished book for 24 hours and restart that period on payment. The current [retention limits](SECURITY.md#retention-and-observability) delete it on delivery or after 1 minute.
+- Make the cookies last as long as the book, and reopen a finished book after the browser restarts.
+- Unlock the download only after Creem confirms payment to the server. Allow repeat downloads until deletion.
+- Offer Delete File on a finished book. Delete the old book when a new conversion starts. Confirm first when either would delete a paid book.
+- Say before payment that the book is available for 24 hours, in this browser only.
+- Send Creem no book titles or manuscript text.
+- Confirm that Creem accepts custom fixes and marketing services, or name the other payment company in the policy. Delete service files 30 days after the work is finished.
+- Update the security page, the deletion times in the FAQ and the retention contract in the same release.
+
 ## Private Windows staging
 
-The [Windows exercise](../examples/qualify_staging.py) runs the exported Next.js site behind [Caddy](../deploy/Caddyfile), FastAPI without forwarded-header trust, isolated Redis without persistence, a standard RQ worker and scheduled cleanup. Only loopback is used. The exercise issues an ephemeral certificate and trusts it in the test client. It copies a disposable Python and EPUBCheck runtime and starts each conversion in a separate Windows AppContainer. Follow the [setup](../README.md#private-windows-staging). Docker is unnecessary for this profile.
+The [Windows exercise](../examples/qualify_staging.py) runs the exported Next.js site behind [Caddy](../deploy/Caddyfile), FastAPI without forwarded-header trust, isolated Redis without persistence, a standard RQ worker and scheduled cleanup. Only loopback is used. The exercise issues an ephemeral certificate and trusts it in the test client. It copies a disposable Python and EPUBCheck runtime and starts each conversion in a separate Windows AppContainer. Follow the [setup](DEVELOPMENT.md#private-windows-staging). Docker is unnecessary for this profile.
 
 The staging API requires BOOKHIIV_PROFILE=staging, an exact HTTPS BOOKHIIV_ORIGIN, the private proxy peer in BOOKHIIV_PROXY and both TURNSTILE_SITE_KEY and TURNSTILE_SECRET. Leave BOOKHIIV_LOCAL_TOKEN unset and local web admission off. Pass the secret to the API alone. Caddy overwrites X-BookHiiv-IP from the peer address. The service assumes a trusted host with no untrusted processes able to reach the upstream directly. Never use this loopback trust model behind a public CDN.
 
-Set BOOKHIIV_REDIS and BOOKHIIV_STORAGE consistently across processes. The Windows worker requires BOOKHIIV_RUNTIME prepared by tools/staging_runtime.py. The service supports BOOKHIIV_MAX_BYTES up to 50000000, BOOKHIIV_TTL default 86400 seconds (24 hours) and maximum 34560000 seconds (400 days, the longest life browsers give a cookie), BOOKHIIV_QUEUE_LIMIT default 50 across queues and BOOKHIIV_MIN_FREE default 536870912 bytes. The gateway allows 65536 additional bytes for multipart framing at the maximum file limit. When retention is shortened, the first cleanup pass caps existing deadlines at one new retention window without extending earlier deadlines. Keep the private job directory outside backups. Uploads survive a restart only when Redis persists its data (appendonly yes) and BOOKHIIV_STORAGE is a durable directory. After Redis data loss the cleanup process deletes every stored job. Size the disk for one retained job per visitor and monitor free space.
+Set BOOKHIIV_REDIS and BOOKHIIV_STORAGE consistently across processes. The Windows worker requires BOOKHIIV_RUNTIME prepared by tools/staging_runtime.py. The service supports BOOKHIIV_MAX_BYTES up to 50000000, BOOKHIIV_QUEUE_LIMIT default 50 across queues and BOOKHIIV_MIN_FREE default 536870912 bytes. The [retention limits](SECURITY.md#retention-and-observability) are fixed in code and have no setting. The gateway allows 65536 additional bytes for multipart framing at the maximum file limit. The first cleanup pass caps deadlines left by an earlier version at the current limits without extending them. Keep the private job directory outside backups. Uploads survive a restart only when Redis persists its data (appendonly yes) and BOOKHIIV_STORAGE is a durable directory. After Redis data loss the cleanup process deletes every stored job. Size the disk for one retained job per visitor and monitor free space.
 
 The private /health/live endpoint checks the API process. /health/ready requires the profile settings, a storage write and free space, Redis, queue headroom, a cleanup heartbeat, no overdue deletion alert and a standard worker heartbeat after a Java EPUBCheck smoke test. Neither endpoint is exposed by Caddy. Stop admission and investigate cleanup_overdue before increasing capacity. A stale heartbeat expires after 12 seconds. The production Linux and Cloudflare topology above remains unqualified.

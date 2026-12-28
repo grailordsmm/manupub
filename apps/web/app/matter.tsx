@@ -11,7 +11,8 @@ export function ExtraPages({ w, tried }: { w: Workspace; tried: boolean }) {
   const s = w.settings!;
   const missing = s.mode === "apply_template" ? w.info!.pages || [] : [];
   const running = w.info!.runningMatter && s.mode !== "preserve_layout";
-  if (!missing.length && !running) return null;
+  const ocr = s.mode !== "preserve_layout" ? w.info!.ocrReview : undefined;
+  if (!missing.length && !running && !ocr?.count) return null;
   const chosen = s.pages || [];
   return (
     <Section optional title="Book Pages" className="pages" flush>
@@ -101,11 +102,54 @@ export function ExtraPages({ w, tried }: { w: Workspace; tried: boolean }) {
             </div>
           );
         })}
+        {!!ocr?.count && (
+          <details className="px-(--pad) py-3 text-sm">
+            <summary>Check {ocr.count} uncertain scanned words</summary>
+            <p>
+              {ocr.words?.length
+                ? "Compare each piece of the scan with the word we read. To correct one, fix the PDF or its source file and upload it again."
+                : `First ${ocr.locations.length} locations, in points from the top left of the PDF page.`}
+            </p>
+            {!!ocr.words?.length && (
+              <ul className="my-3 divide-y divide-border">
+                {ocr.words.map((word, i) => (
+                  <li
+                    key={i}
+                    className="flex flex-wrap items-center gap-3 py-2"
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={word.image}
+                      alt={"Scan of page " + word.page}
+                      className="max-h-10 max-w-full border border-border"
+                    />
+                    <span>
+                      We read <q>{word.text}</q> on page {word.page}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {!ocr.words?.length &&
+              ocr.locations.map((item, i) => (
+                <p key={i}>
+                  Page {item.page} · {item.xPt} across, {item.yPt} down ·{" "}
+                  {Math.round(item.confidence)}% OCR confidence
+                </p>
+              ))}
+          </details>
+        )}
         {running && (
           <div className="px-(--pad)">
             <div className={row}>
               <span id="removeRunningLabel">
                 Remove Repeated Headers, Footers and Page Numbers
+                <small className="block">
+                  {w.info!.runningMatter?.pages} pages{" "}
+                  {w.info!.runningMatter?.example && (
+                    <q>{w.info!.runningMatter.example}</q>
+                  )}
+                </small>
               </span>
               <Switch
                 id="removeRunning"

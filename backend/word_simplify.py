@@ -6,10 +6,11 @@ moved object leaves a warning, so nothing disappears silently.
 
 import re
 from copy import deepcopy
+from functools import lru_cache
 from urllib.parse import quote, urlsplit
 
 from docx.oxml import OxmlElement, parse_xml
-from docx.oxml.ns import qn
+from docx.oxml.ns import nsmap, qn
 from lxml import etree as ET
 
 from .reasons import Refusal
@@ -36,6 +37,7 @@ NOTICES = {
     "changed_symbol": "A symbol from a special font couldn’t be matched and shows as □.",
     "changed_table": "A table inside another table became ordinary text in its cell.",
     "changed_empty_table": "An empty table was left out.",
+    "changed_doc_notes": "Legacy notes were imported as plain text. Check their formatting.",
     "changed_note": "A footnote or endnote had no matching reference and was left out.",
     "changed_note_object": "A picture or table layout inside a note was left out. Its text was kept.",
     "changed_list": "Some list numbering was simplified. Check the lists in the preview.",
@@ -100,6 +102,16 @@ SYMBOL = {
     0xB6: "∂", 0xB7: "•", 0xB8: "÷", 0xB9: "≠", 0xBB: "≈", 0xBC: "…", 0xD6: "√",
     0xE5: "∑", 0xF2: "∫",
 }  # fmt: skip
+
+
+@lru_cache(maxsize=512)
+def compiled(expression):
+    return ET.XPath(expression, namespaces=nsmap)
+
+
+def xpath(el, expression, **values):
+    """Compile each expression once. The library does it again for every call."""
+    return compiled(expression)(el, **values)
 
 
 def remove(el):

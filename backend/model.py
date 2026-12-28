@@ -60,6 +60,7 @@ class WordPosition(Record):
 
 
 class Source(Record):
+    inventory: dict[str, int] = Field(default_factory=dict, exclude_if=lambda v: not v)
     wordLayout: WordLayout | None = Field(None, exclude_if=lambda value: value is None)
     format: Literal["docx", "doc", "pdf", "epub"] = "docx"
     id: Id
@@ -227,6 +228,7 @@ class Block(Record):
     rows: list[list[Cell]] = []
     items: list[list["Block"]] = []
     ordered: bool | None = None
+    listStart: int | None = Field(None, exclude_if=lambda v: v is None)
     numbering: (
         Literal["lower-alpha", "upper-alpha", "lower-roman", "upper-roman"] | None
     ) = Field(None, exclude_if=lambda value: value is None)
@@ -302,6 +304,10 @@ class Book(Record):
     @classmethod
     def restore(cls, payload, resources):
         book = cls.model_validate_json(payload)
+        return book.attach_resources(resources)
+
+    def attach_resources(self, resources):
+        book = self
         for asset in [*book.assets, *(f for f in book.fonts if f.key)]:
             data = resources.get(asset.key)
             if not data or sha256(data).hexdigest() != asset.key.split(".")[0]:

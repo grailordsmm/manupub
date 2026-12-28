@@ -2,6 +2,66 @@
 
 Claude and Codex take turns in this checkout. Follow the [shared workflow](AGENTS.md#shared-workflow-for-claude-and-codex). Before each local commit, add one entry covering its changes directly below this paragraph. Uncommitted changes need no entry.
 
+## 2026-12-28 — Claude — optimized: generation engine (lone # scene breaks, combined history)
+
+- **Combined commits.** At the owner's request, this commit replaces the five before it, from “added: pages (terms, privacy)” to the first “optimized: generation engine”. Their entries stay below. The hash 580cfbf in an older entry refers to the first of them and is no longer on `main`. The local branch `backup/before-squash-2026-12-28` keeps the originals.
+- **Scene breaks.** `backend/word.py` and `backend/pdf/structure.py` recognize a single `#` on its own line as a scene break in every mode. In Word, table cells and list items are left alone. The author's marker stays in the book. This closes the `#` item in the entry below.
+- **Docs and tests.** Updated `specs/FORMATTING-ENGINE.md` and `apps/web/content/pages/formatting-guidelines.md`. Added a test to `tests/test_word_elements.py` and extended `tests/test_pdf_structure.py`.
+- **Checks.** The Word, engine, fidelity and PDF tests that cover the change passed, 224 in all with 3 skipped. A sample with `#` breaks converted in Preserve and Hearth. The web build and Ruff passed.
+- **Skipped.** The remaining test files and the Word benchmark, because the change is limited to one marker. No real manuscript was tried.
+- **Next.** Restart the local site on port 8012 to load the new engine code.
+
+## 2026-12-28 — Claude — optimized: generation engine
+
+The owner chose the commit name. It adds author guidelines and links to them. No conversion code changed.
+
+- **Guidelines page.** Added `apps/web/content/pages/formatting-guidelines.md`, published at `/formatting-guidelines/`. It tells authors how to set up plain and formatted Word manuscripts so the engine recognizes their structure. Update it when the Word rules change.
+- **Links.** `apps/web/components/site-footer.tsx` lists the page under Help. In `apps/web/app/steps.tsx`, the chosen format shows a note with a link for Word files, which opens in a new tab so the draft stays open. Updated `specs/UI-UX-SPEC.md`.
+- **Checks.** Ran synthetic DOCX samples through extraction and structure detection. Five were converted in Preserve and Hearth, and all ten EPUBs were created. The web build passed. Chrome checks covered the note, the new tab, the preview and phone width.
+- **Skipped.** The test suites, because only content and a small interface note changed. No DOC file or real manuscript was tried, so the DOC advice comes from the code and specs.
+- **Open.** A single `#` typed as a scene break is read as ordinary text, and lists typed with hyphens stay paragraphs. The page advises against both. Recognizing a lone `#` is a possible next step.
+
+## 2026-12-28 — Claude — updated: README for authors
+
+- Rewrote `README.md` in plain language for authors, at the owner's request. It covers the five steps, accepted files, features, privacy and limits, and says the app is not public yet. Remove that line at launch.
+- Moved the setup, commands and checks to the new `specs/DEVELOPMENT.md`. Pointed `AGENTS.md` and `specs/{API-SPEC,DEPLOYMENT,QUALIFICATION,TECH-STACK,TESTING,UI-UX-SPEC,WORD-BENCHMARK}.md` to it. Replaced its outdated note that DOC files with footnotes need a DOCX copy.
+- Fixed the old genre designs anchor in `specs/QUALIFICATION.md`, which closes that open item from the pages entry below. A link to a generated staging report is now plain text.
+- **Checks.** A script checked all local links and anchors in the README, `AGENTS.md` and the specs. It found only the two links fixed above. Skipped tests and builds, because only documentation changed.
+
+## 2026-12-28 — Claude — removed: unused files
+
+- Removed `apps/web/components/ui/card.tsx`, which nothing imports, and `Claude outputs/genre-templates-overview.png`, at the owner's request.
+- Outside version control, deleted `CLAUDE-CONTINUE.md`, old test output, screenshots and backups in `out/`, and the build and test caches. The copy audit and interior design review moved to `out/reports/`. Kept `out/sample.docx`, `out/production-qualification/` and the files of the running local site.
+- **Checks.** The web type check passed after removing the component. Skipped the test suites and web build, because no used code changed. `apps/web/.next` returns with the next build.
+
+## 2026-12-28 — Claude — optimized: conversion fidelity
+
+One commit for the DOC, DOCX and PDF conversion audit. Codex started the work and Claude finished it. All rules are local and deterministic, with no AI.
+
+- **Source check.** Added `backend/source_check.py` and `backend/doc_text.py`. They read the upload again without Book JSON, POI or Docling and compare it with the finished EPUB. Reports carry `fidelity`, and an unexplained difference adds the `source_missing` warning without blocking delivery. `backend/__main__.py`, `backend/workers/engine.py` and `backend/pdf/conversion.py` call it.
+- **Word.** Added `backend/word_numbering.py` for generated labels, linked styles and restarts. `backend/word*.py`, `chapters.py`, `epub.py`, `model.py` and `reasons.py` cover repeated and literary openings, single Heading 1 titles, partial contents matches, section titles, rejoined pasted lines and tabbed tables. Added `backend/notes.py` to link typed notes. XPath expressions are compiled once.
+- **Legacy DOC.** `tools/ReadDoc.java` reads footnotes and endnotes and keeps more styles. `tools/install_poi.py` precompiles it. Added the synthetic `tests/fixtures/notes.doc`, made in Microsoft Word.
+- **PDF.** `backend/pdf/{conversion,evidence,fixed,layout,ocr,reflow,source,structure}.py` handle turned pages and scans, drawings beside scanned text, unclear regions kept as pictures, columns between full-width lines, borderless, wrapped and continued tables, raised, symbol, continued and closing notes, nested bookmarks, split chapter headings and chapter openings on scans.
+- **Review.** `backend/api/main.py`, `backend/word_review.py`, `apps/web/app/{matter,reader,steps}.tsx`, `api.ts`, `useBook.ts` and `apps/web/reader.ts` add paragraph role review, matching groups, a comparison of the file with the eBook, and pictures of uncertain scanned words.
+- **Docs and tests.** Updated the affected specs and `tests/test_{pdf,word_styles}.py`. Added `tests/test_conversion_fidelity.py`. `examples/qualify_web.py` covers role review and the comparison. Its stale focus color now matches the white ring committed in 580cfbf.
+- **Checks.** All 611 tests in 27 files passed in parallel groups with EPUBCheck, Java, Redis and Chromium. The web build, the full `examples/qualify_web.py` journey, Ruff lint and format passed. The [Word benchmark](specs/WORD-BENCHMARK.md) found 549 of 549 chapter starts with none extra, and 90 of 100 books had every decision right. The same synthetic books guided the changes, so this is regression evidence only. Word extraction took 0.54 seconds against 0.84. PDF speed and peak memory did not change.
+- **Skipped.** No real manuscripts, real old scans, physical readers, public deployment or push. Chapter openings on scans were checked by hand and have no automated test. Clean, tilted, faded and blurred synthetic scans were measured by hand only.
+- **Open.** Ten academic benchmark books miss one section title each. Chapters separated only by page breaks get no navigation. Scan regions share one OCR setting, and only English data is installed. DOC checks cannot see pictures or hidden text.
+- **Next.** Restart the local site on port 8012, which predates these changes. Then test 10 to 20 authorized manuscripts kept outside the checkout. `CLAUDE-CONTINUE.md` is a finished temporary note and stays untracked.
+
+## 2026-12-28 — Claude — added: pages (terms, privacy)
+
+One commit covering all uncommitted work in the checkout. Claude updated the README and wrote this entry. The rest was already in the checkout, and its description comes from the diffs and specs.
+
+- **Pages and blog.** Added `apps/web/app/{privacy,security,posts,[slug]}/`, `apps/web/components/{article,site,site-footer,trust}.tsx`, `apps/web/content.ts` and Markdown under `apps/web/content/`. One post is published. About and the privacy policy with payments are drafts. Added gray-matter, react-markdown and remark-gfm, and trailing slashes in `apps/web/next.config.mjs`.
+- **Landing page.** Added sample author reviews, publishing logos, the footer and links that open FAQ answers, in `apps/web/app/{landing,author-reviews,publishing-logos}.tsx`, `style.css` and `apps/web/public/`.
+- **Retention.** `backend/jobs/store.py`, `backend/api/main.py` and `backend/workers/` now keep files only for processing. An idle draft lasts 10 minutes. An upload that never starts or a finished EPUB nobody collects lasts 1 minute. Delivery, failure and cancellation delete the server copy at once. Removed the retry route, the `adjustable` flag and `BOOKHIIV_TTL`. Capabilities report `draftIdleSeconds` in place of `retentionSeconds`.
+- **Converter.** `apps/web/app/{api,page,reader,result,steps}` and `useBook.ts` hold the finished EPUB, report and preview in the tab. Retries and later changes upload the original again.
+- **Docs and tests.** Updated the affected specs, `tests/test_jobs.py` and `examples/{local_web,qualify_jobs,qualify_production,qualify_web}.py`. The README gained an overview, a folder table, font options and deletion behavior, and lost two broken links and an old step name.
+- Removed the unused chat image under `.codex-attachments/` at the owner's request.
+- **Checks.** The web type check, web build and Ruff lint passed. All local links in the README resolve. Skipped the Python tests, including `tests/test_jobs.py`, and EPUBCheck at the owner's request, so the new retention behavior is untested in this commit. No browser review.
+- **Next.** There is no terms page yet, despite the commit name. Add one before any public launch. Replace the sample author reviews with genuine feedback or remove them, and pass the [public launch gate](specs/DEPLOYMENT.md#public-launch-gate) before publishing the security and privacy pages. Fix the old genre designs anchor in `specs/QUALIFICATION.md`.
+
 ## 2026-12-27 — Codex — optimized: conversion system
 
 - Combined the seven unpublished commits through `656a0d9` for one push to `main`. The entries below detail Word detection and review, PDF recovery, Book Pages, EPUB packaging, the 78 designs, bundled fonts, the web redesign, live previews and 24-hour retention in `backend/` and `apps/web/`.

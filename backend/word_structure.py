@@ -4,7 +4,8 @@ import itertools
 import re
 from collections import Counter, defaultdict
 
-from .model import Node, Section
+from .model import Block, Cell, Node, Run, Section, WarningItem
+from .notes import link_typed_notes
 from .numbers import ENGLISH
 from .word_chapters import (
     BACK,
@@ -22,7 +23,7 @@ from .word_elements import (
     opening_roles,
 )
 from .word_layout import typography
-from .word_patterns import audit, infer
+from .word_patterns import CALIBRATION, audit, infer
 from .word_review import review
 from .word_styles import SPECIAL, WORD_ROLES, reference_only
 
@@ -51,6 +52,14 @@ SMALL = {
     "to",
     "with",
 }
+# A time that opens a passage without a full date.
+MOMENT = re.compile(
+    r"(?:early |late )?(?:spring|summer|autumn|fall|winter)(?:,?\s+(?:of\s+)?\d{4})?"
+    r"|(?:\w+(?:[ -]\w+)?)\s+(?:years?|months?|weeks?|days?|hours?)\s+(?:earlier|later|ago|before|after)"
+    r"|(?:the\s+)?(?:next|following|previous)\s+(?:day|morning|evening|night|week|month|year|spring|summer|autumn|winter)"
+    r"|present day|now|then|before|after",
+    re.IGNORECASE,
+)
 PROSE = ("opening-paragraph", "body-paragraph", "dialogue")
 # Leading space carries meaning in these.
 SPACED = ("verse", "list", "table", "toc-entry")
@@ -157,6 +166,7 @@ def clean_typing(book):
         return book
     book = book.model_copy(deep=True)
     linked = {r.target for b in book.blocks() for r in b.runs if r.target}
+    linked |= {b.captionId for b in book.blocks() if b.captionId}
     pending = list(book.toc)
     while pending:
         node = pending.pop()
@@ -224,8 +234,169 @@ def clean_typing(book):
                         break
                     del b.runs[0]
         section.blocks = kept or section.blocks
+    unwrap_lines(book, linked)
+    typed_tables(book, linked)
+    link_typed_notes(book)
     book.sections = [part for s in book.sections for part in after_title_page(s)]
     return book
+
+
+def typed_tables(book, linked):
+    """Turn three or more rows of tabbed columns into a table of the same words."""
+
+    def columns(b):
+        if (
+            b.type != "paragraph"
+            or b.wordRole not in ("table", *PROSE)
+            or b.id in linked
+            or any(r.text is None for r in b.runs)
+        ):
+            return None
+        if b.wordRole != "table" and not re.fullmatch(
+            # A pair of short names or figures, never a line of dialogue.
+            r"[^\t]{1,40}(?<![.!?,:;”\"])\t+[^\t]{1,40}(?<![.!?,:;”\"])",
+            "".join(r.text for r in b.runs).strip(),
+        ):
+            return None
+        cells = [[]]
+        for r in b.runs:
+            for n, part in enumerate(re.split(r"\t+", r.text)):
+                if n:
+                    cells.append([])
+                if part:
+                    cells[-1].append(r.model_copy(update={"text": part}))
+        whole = all("".join(r.text for r in cell).strip() for cell in cells)
+        return cells if whole and 2 <= len(cells) <= 8 else None
+
+    def build(rows):
+        """Keep fewer than three rows as they were typed."""
+        if len(rows) < 3:
+            return [b for b, _ in rows]
+        found = [
+            [
+                Cell(
+                    blocks=[
+                        Block(
+                            id=f"{b.id}-cell{n}",
+                            type="paragraph",
+                            sourceRef=b.sourceRef,
+                            runs=runs,
+                        )
+                    ]
+                )
+                for n, runs in enumerate(cells)
+            ]
+            for b, cells in rows
+        ]
+        update = {"type": "table", "wordRole": "table", "runs": [], "rows": found}
+        return [rows[0][0].model_copy(update=update)]
+
+    count = 0
+    for section in book.chapters():
+        kept, rows = [], []
+        for b in [*section.blocks, None]:
+            cells = columns(b) if b else None
+            if rows and (not cells or len(cells) != len(rows[0][1])):
+                count += len(rows) >= 3
+                kept += build(rows)
+                rows = []
+            if cells:
+                rows.append((b, cells))
+            elif b:
+                kept.append(b)
+        section.blocks = kept
+    if count:
+        book.warnings.append(
+            WarningItem(
+                code="typed_table",
+                sourceRef=book.sections[0].sourceRef,
+                message="Columns typed with tabs became a table. Check its cells in the preview.",
+            )
+        )
+
+
+def unwrap_lines(book, linked):
+    """Rejoin prose pasted with a paragraph or line break after every printed line.
+
+    Only a manuscript that does this throughout qualifies. Joining adds one space
+    and never removes a character, not even a hyphen at the end of a line.
+    """
+
+    def words(b):
+        return "".join(r.text or "\n" for r in b.runs)
+
+    def continues(a, b):
+        """A full-width line that stops mid-sentence, then a lowercase start."""
+        a, b = a.rstrip(), b.lstrip()
+        return (
+            38 <= len(a) <= 110
+            and not ends_sentence(a)
+            and a[-1] not in ":;"
+            and b[:1].islower()
+        )
+
+    def joinable(a, b):
+        return (
+            a.type == b.type == "paragraph"
+            and a.wordRole in PROSE
+            and b.wordRole == "body-paragraph"
+            and b.id not in linked
+            and a.style is not None
+            and book.styles[a.style].alignment == book.styles[b.style].alignment
+            and not (b.wordPosition and b.wordPosition.blanksBefore)
+        )
+
+    pairs = wrapped = breaks = soft = 0
+    for section in book.chapters():
+        for a, b in itertools.pairwise(section.blocks):
+            if joinable(a, b):
+                pairs += 1
+                wrapped += continues(words(a), words(b))
+        for b in section.blocks:
+            if b.wordRole in PROSE:
+                parts = words(b).split("\n")
+                breaks += len(parts) - 1
+                soft += sum(continues(x, y) for x, y in itertools.pairwise(parts))
+    paragraphs = wrapped >= 8 and wrapped >= 0.4 * pairs
+    lines = soft >= 4 and soft >= 0.5 * breaks
+    if not paragraphs and not lines:
+        return
+    for section in book.chapters():
+        if lines:
+            for b in section.blocks:
+                if b.wordRole not in PROSE:
+                    continue
+                for n, r in enumerate(b.runs):
+                    if (
+                        r.br
+                        and 0 < n < len(b.runs) - 1
+                        and continues(
+                            "".join(x.text or "\n" for x in b.runs[:n]).split("\n")[-1],
+                            "".join(x.text or "\n" for x in b.runs[n + 1 :]),
+                        )
+                    ):
+                        glue = "" if (b.runs[n - 1].text or "").endswith("-") else " "
+                        b.runs[n] = Run(text=glue)
+                b.runs = [r for r in b.runs if r.br or r.text or r.noteId]
+        if paragraphs:
+            kept = []
+            last = ""
+            for b in section.blocks:
+                if kept and joinable(kept[-1], b) and continues(last, words(b)):
+                    if not last.rstrip().endswith("-"):
+                        kept[-1].runs.append(Run(text=" "))
+                    kept[-1].runs.extend(b.runs)
+                else:
+                    kept.append(b)
+                last = words(b)
+            section.blocks = kept
+    book.warnings.append(
+        WarningItem(
+            code="lines_joined",
+            sourceRef=book.sections[0].sourceRef,
+            message="Lines that were broken by hand, as in text pasted from a PDF, became whole paragraphs. Check the paragraph breaks.",
+        )
+    )
 
 
 def after_title_page(section):
@@ -249,6 +420,63 @@ def after_title_page(section):
                 *after_title_page(rest),
             ]
     return [section]
+
+
+def repeated_openings(blocks, text, visible, roles, freq, plain, separated, display):
+    """Chapter openings that only their repetition can establish, with a reason."""
+    found = {}
+    names = Counter()
+    for pos, i in enumerate(visible[:-1]):
+        value, after = text[i], visible[pos + 1]
+        before = visible[pos - 1] if pos else None
+        where = blocks[i].wordPosition
+        alone = (
+            before is None
+            or separated(i)
+            or bool(where and where.blanksBefore)
+            or display(i)
+        )
+        if (
+            i in roles
+            or not plain(i)
+            or not short(value)
+            or MARKER.fullmatch(value)
+            or value.casefold() in FRONT | BACK
+            or not plain(after)
+            or separated(after)
+            or len(text[after].split()) < 6
+            or not ends_sentence(text[after])
+            or (
+                before is not None
+                and not separated(i)
+                and before not in roles
+                and not ends_sentence(text[before])
+            )
+        ):
+            continue
+        if DATELINE.fullmatch(value) or MOMENT.fullmatch(value):
+            found[i] = "time"
+        elif (
+            title_like(value) and len(value.split()) <= 3 and freq[value.casefold()] > 1
+        ):
+            found[i] = "name"
+            names[value.casefold()] += 1
+        elif (
+            alone
+            and value[0].islower()
+            and re.fullmatch(r"[^\W\d_][^\W\d_ ’'-]*(?: [^\W\d_’'-]+){0,6}", value)
+        ):
+            found[i] = "lowercase"
+    if len(names) < 2 or names.total() < 4:
+        found = {i: kind for i, kind in found.items() if kind != "name"}
+    if len(found) < 3:
+        return {}
+    reasons = {
+        "time": "One of several dates or times that open a passage.",
+        "name": "A name that returns above several passages, like a narrator.",
+        "lowercase": "One of several short lowercase lines set apart before prose.",
+    }
+    return {i: reasons[kind] for i, kind in found.items()}
 
 
 def prepare(book, *, overrides=None, rows=None, findings=None):
@@ -333,8 +561,33 @@ def prepare(book, *, overrides=None, rows=None, findings=None):
             if roles[i] in ("part-title", "chapter-title"):
                 starts[i] = "part" if roles[i] == "part-title" else "chapter"
 
+    # A manuscript may use Heading 2 as its highest recurring level.
+    levels = Counter(b.level for b in blocks if b.level)
+    if levels and min(levels) > 1 and levels[min(levels)] >= 3 and not starts:
+        for i in visible:
+            if blocks[i].level == min(levels) and short(text[i]):
+                starts[i] = "chapter"
     meta = derived.metadata
     first = visible[0]
+    # One opening Heading 1 above repeated Heading 2 is the title of the book.
+    ones = [i for i in visible if blocks[i].level == 1]
+    twos = [i for i in visible if blocks[i].level == 2 and short(text[i])]
+    if len(ones) == 1 and ones == [first] and len(twos) >= 3:
+        between = [i for i in visible if first < i < twos[0]]
+        if (
+            not (set(starts) - {first})
+            and short(text[first])
+            and not MARKER.fullmatch(text[first])
+            and not PART.fullmatch(text[first])
+            and not re.match(PREFIX, text[first], re.IGNORECASE)
+            and text[first].casefold() not in FRONT | BACK
+            and len(between) <= 4
+            and all(plain(i) and short(text[i]) for i in between)
+        ):
+            del starts[first]
+            starts.update(dict.fromkeys(twos, "chapter"))
+            roles[first] = "book-title"
+            meta.title = meta.title or text[first]
 
     def subtitle_before_prose(pos):
         if pos + 1 >= len(visible):
@@ -818,6 +1071,27 @@ def prepare(book, *, overrides=None, rows=None, findings=None):
         profile,
         issues,
     )
+    # Dates, narrators and lowercase titles are weak alone and need repetition.
+    guessed = {}
+    if CALIBRATION["candidates"] and "chapter" not in starts.values():
+        guessed = repeated_openings(
+            blocks, text, visible, roles, freq, plain, separated, display
+        )
+        starts.update(dict.fromkeys(guessed, "chapter"))
+    for i, reason in guessed.items():
+        roles[i] = "chapter-title"
+        signals[i] = {
+            "pattern": "repeated_opening",
+            "patternScore": None,
+            "action": "apply_review",
+            "reason": reason,
+        }
+        issues["chapter_review"].append(i)
+    # Repeated bold chapter openings should not be demoted as isolated subheads.
+    if len(candidates) >= 3 and not any(blocks[j].level for j in visible):
+        for i in candidates:
+            if i in starts and all("bold" in r.marks for r in blocks[i].runs if r.text):
+                roles.setdefault(i, "chapter-title")
     body_roles(
         blocks,
         text,
@@ -830,6 +1104,14 @@ def prepare(book, *, overrides=None, rows=None, findings=None):
         short,
         separated,
         citations,
+        listed={
+            i
+            for i, s in signals.items()
+            if s["pattern"].startswith("contents_") and i not in starts
+        },
+        chapters=sum(kind == "chapter" for kind in starts.values()),
+        size=profile.get("sizePt") or 11,
+        run_styles=book.styles,
     )
     for i, b in enumerate(blocks):
         if i in starts:

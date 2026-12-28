@@ -12,6 +12,10 @@ An author or publisher visits one page, submits a manuscript, reviews its detect
 
 This release grouping is a development default based on the priorities in the discussion. Follow the [roadmap](ROADMAP.md) for engineering order. Start with one book per job. Batch upload remains a later option.
 
+## Pages and blog
+
+By owner decision on 2026-12-28, the site also has a blog at /posts and written pages, kept as Markdown in the repository. They are static and separate from the converter, which stays on one page. There is no content management system, sign-in or database for them.
+
 ## Product invariants
 
 - Select Apply a Template by default when the book supports it. When the pages are the design, as in picture books, comics and illustrated cookbooks, select the fixed layout instead. Visitors decide. The API still reports the mode the analysis recommends within the three modes in [formatting](FORMATTING-ENGINE.md).

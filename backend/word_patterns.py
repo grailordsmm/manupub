@@ -88,6 +88,32 @@ def fingerprint(book, b):
     )
 
 
+def ordered_core(values):
+    """Positions present in every longest increasing subsequence."""
+    from bisect import bisect_left
+
+    def ranks(seq):
+        tails = []
+        for v in seq:
+            pos = bisect_left(tails, v)
+            if pos == len(tails):
+                tails.append(v)
+            else:
+                tails[pos] = v
+            yield pos + 1
+
+    left = list(ranks(values))
+    right = list(ranks(-v for v in reversed(values)))[::-1]
+    longest = max(left, default=0)
+    possible = [
+        (v, l)
+        for v, l, r in zip(values, left, right, strict=True)
+        if l + r - 1 == longest
+    ]
+    counts = Counter(l for _, l in possible)
+    return {v for v, l in possible if counts[l] == 1}
+
+
 def contents(book, blocks, text, roles, labels, visible, issues):
     """Look up exact labels only. Ambiguous and reversed matches cannot promote text."""
     entries, targets = defaultdict(list), defaultdict(set)
@@ -114,7 +140,7 @@ def contents(book, blocks, text, roles, labels, visible, issues):
             matched.append(next(iter(targets[key])))
     if matched != sorted(matched):
         issues["contents_order"].append(matched[0])
-        return set()
+        return ordered_core(matched)
     return set(matched)
 
 
@@ -190,6 +216,25 @@ def infer(
         elif boundary is not None and plain(i):
             spans[boundary] += len(text[i].split())
     usual = median([spans[i] for i in anchors]) if anchors else 0
+    # In an unstyled TOC, nested fragments can look exactly like chapters.
+    # Only infer a repeated long section after two complete paragraphs.
+    sustained = set()
+    previous = None
+    paragraphs = 0
+    for i in visible:
+        if i in matches or i in starts:
+            if previous is not None and paragraphs >= 2:
+                sustained.add(previous)
+            previous = i if i in matches else None
+            paragraphs = 0
+        elif (
+            plain(i)
+            and len(text[i].split()) >= 8
+            and text[i].rstrip('”"’').endswith((".", "?", "!"))
+        ):
+            paragraphs += 1
+    if previous is not None and paragraphs >= 2:
+        sustained.add(previous)
     signals = {}
     for i, (sig, distinct) in eligible.items():
         if i in matches:
@@ -204,11 +249,22 @@ def infer(
             key = "short_span"
         score = estimate("candidates", key)
         action = policy(score)
+        reason = REASONS[key]
+        if (
+            key == "contents_single"
+            and not anchors
+            and CALIBRATION["candidates"]
+            and len(sustained) >= 3
+            and i in sustained
+        ):
+            action = "apply_review"
+            score = None
+            reason = "Matches the contents and several other headings followed by sustained prose. Check the section level."
         signals[i] = {
             "pattern": key,
             "patternScore": score,
             "action": action,
-            "reason": REASONS[key],
+            "reason": reason,
         }
         if action in ("apply", "apply_review"):
             starts[i] = "chapter"

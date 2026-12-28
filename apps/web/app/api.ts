@@ -6,13 +6,12 @@ export type Job = {
   artifacts: { kind: string; sizeBytes: number }[];
   warnings: WarningItem[];
   error?: { message: string; stage: string; retryable: boolean };
-  adjustable?: boolean;
 };
 type WarningItem = { code: string; message: string; sourceRef?: string };
 export type Caps = {
   inputs: string[];
   maxBytes: number;
-  retentionSeconds: number;
+  draftIdleSeconds: number;
   csrfToken: string;
   browserToken?: string | null;
   siteKey?: string | null;
@@ -59,6 +58,7 @@ export type Settings = {
   toc: string;
   coverId: string | null;
   removeRunning?: boolean;
+  wordOverrides?: Record<string, string>;
   chapters?: Record<string, boolean>;
   chapterNames?: Record<string, string>;
   /* Pages a template adds because the file has none. */
@@ -96,6 +96,11 @@ export type Analysis = {
   format: string;
   counts: Record<string, number>;
   toc: string;
+  ocrReview?: {
+    count: number;
+    locations: { page: number; confidence: number; xPt: number; yPt: number }[];
+    words?: { page: number; text: string; confidence: number; image: string }[];
+  };
   ocrPages?: number[];
   runningMatter?: { pages: number; example: string | null } | null;
   chapters?: Record<string, Chapter[]>;
@@ -160,8 +165,7 @@ function problem(code: string, path: string, status: number) {
     return "We couldn’t start the download. Choose Download EPUB to try again.";
   if (path.endsWith("/cancel"))
     return "We couldn’t stop this task. Check its progress and try again.";
-  if (path.endsWith("/retry"))
-    return "We couldn’t restart this task. Try again in a moment.";
+  return "We couldn’t restart this task. Try again in a moment.";
   return "We couldn’t open this book. Reload the page to try again.";
 }
 export class Failure extends Error {
@@ -178,6 +182,7 @@ export async function request<T>(
   body?: unknown,
   method = body ? "POST" : "GET",
   idempotency?: string,
+  signal?: AbortSignal,
 ): Promise<T> {
   const headers: Record<string, string> = { "X-CSRF-Token": csrf };
   if (idempotency) headers["Idempotency-Key"] = idempotency;
@@ -192,6 +197,7 @@ export async function request<T>(
     );
   const r = await fetch("/api/" + path, {
     method,
+    signal,
     headers,
     body: body instanceof FormData ? body : JSON.stringify(body),
     cache: "no-store",
@@ -204,7 +210,14 @@ export async function request<T>(
   });
   if (!r.ok)
     throw new Failure(r.status, problem(result.error?.code, path, r.status));
-  if (path === "capabilities") csrf = result.csrfToken;
+  if (path === "capabilities") {
+    if (!result.draftIdleSeconds)
+      throw new Failure(
+        503,
+        "The file service needs an update. Try again after it restarts.",
+      );
+    csrf = result.csrfToken;
+  }
   return result;
 }
 export function upload(
@@ -247,12 +260,24 @@ export function upload(
     xhr.send(form);
   });
 }
-export async function artifact(job: Job, kind: string) {
-  const { token } = await request<{ token: string }>(`jobs/${job.id}/ticket`, {
-    kind,
-    revision: job.revision,
-  });
+async function artifact(
+  job: Job,
+  kind: "epub" | "report",
+  signal?: AbortSignal,
+) {
+  const { token } = await request<{ token: string }>(
+    `jobs/${job.id}/ticket`,
+    {
+      kind,
+      revision: job.revision,
+    },
+    "POST",
+    undefined,
+    signal,
+  );
   const r = await fetch(`/api/download/${job.id}?kind=${kind}`, {
+    signal,
+    cache: "no-store",
     headers: { Authorization: "Bearer " + token },
   });
   if (!r.ok)
@@ -262,6 +287,36 @@ export async function artifact(job: Job, kind: string) {
     );
   return r.blob();
 }
+// The EPUB request consumes the server copy. Collect the optional material
+// first, without making the book depend on a successful preview or report.
+export async function collect(job: Job) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 20000);
+  try {
+    const [report, preview] = await Promise.all([
+      artifact(job, "report", controller.signal)
+        .then(async (blob) => JSON.parse(await blob.text()) as Report)
+        .catch(() => null),
+      fetch(`/api/preview/${job.id}?revision=${job.revision}`, {
+        signal: controller.signal,
+        cache: "no-store",
+      })
+        .then((response) => (response.ok ? response.text() : ""))
+        .catch(() => ""),
+    ]);
+    clearTimeout(timeout);
+    const epub = await artifact(job, "epub");
+    if (
+      !epub.size ||
+      epub.size !== job.artifacts.find((a) => a.kind === "epub")?.sizeBytes
+    )
+      throw Error("Incomplete transfer");
+    return { epub, report, preview };
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 export function bytes(n: number) {
   return n >= 1000000
     ? (n / 1000000).toFixed(2) + " MB"
@@ -343,6 +398,10 @@ export function material(code: string) {
       "contents_page",
       "image_review",
       "image_pages",
+      "region_picture",
+      "source_missing",
+      "lines_joined",
+      "typed_table",
       "links_removed",
       "rules_omitted",
       "ocr_review",

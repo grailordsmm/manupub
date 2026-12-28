@@ -3,18 +3,19 @@
 import itertools
 import re
 from collections import Counter, defaultdict
+from statistics import median
 
 from ..chapters import text_of
 from ..markup import printed_number
 from ..model import WarningItem
 from ..word_chapters import BACK, FRONT, NUMBER, chapter_line, split_title
 from ..word_elements import CONTENTS, ENTRY, NAMED, body_roles
-from ..word_patterns import audit, contents, fingerprint, normalize
+from ..word_patterns import audit, contents, fingerprint, normalize, ordered_core
 from ..word_structure import MARKER as NUMBER_ONLY
 from ..word_structure import PART, element_counts, short, title_like
 from .layout import ENDING, MARKER
 
-SCENE = re.compile(r"(?:[*#•⁂❦◆~]\s*){3,}|[⁂❦◆]")
+SCENE = re.compile(r"(?:[*#•⁂❦◆~]\s*){3,}|[#⁂❦◆]")
 MATTER = {name: NAMED.get(name, name) for name in (FRONT | BACK) - CONTENTS}
 FRONT_PAGES = {
     "book-title": "Title page",
@@ -142,10 +143,38 @@ def identify(reading):
             continue
         opening = False
         for i, line in enumerate(body):
-            if line.figure or line.ocr or line.column:
+            if line.figure or line.column:
+                continue
+            if line.ocr:
+                if (
+                    not i
+                    and len(body) > 1
+                    and short(line.text)
+                    and all(
+                        w.confidence is not None and w.confidence >= 85
+                        for w in line.words
+                    )
+                    and (
+                        line.size > body[1].size * 1.2
+                        or body[1].top - line.bottom > line.size
+                    )
+                    and title_like(line.text)
+                ):
+                    line.hint = (
+                        "chapter-title" if chapter_line(line.text) else "candidate"
+                    )
                 continue
             value = line.text.strip()
             key = value.casefold()
+            if i and split_number(body[i - 1], line):
+                # The word "Chapter" stands on its own line above this number.
+                body[i - 1].hint = (
+                    "part-title"
+                    if body[i - 1].text.strip().casefold() == "part"
+                    else "chapter-title"
+                )
+                line.hint = None
+                continue
             if labels:
                 occurrences[normalize(value)] += 1
             following = body[i + 1] if i + 1 < len(body) else None
@@ -193,6 +222,25 @@ def identify(reading):
         if not (body[0].figure or body[0].ocr or body[0].column):
             openings.append(body[0])
         verse_lines(body, geometry.widthPt)
+    # Scans have no fonts. Large first lines on three pages support each other.
+    scanned = [
+        page[0]
+        for page in (
+            [l for l in page if not l.running and not l.figure]
+            for page in reading.pages
+        )
+        if len(page) > 3
+        and page[0].ocr
+        and page[0].hint == "candidate"
+        and page[0].size >= 1.3 * median(l.size for l in page[1:])
+        and len(page[1].words) >= 4
+    ]
+    if len({l.text for l in scanned}) >= 3:
+        middle = median(l.size for l in scanned)
+        for line in scanned:
+            if abs(line.size - middle) <= 0.35 * middle:
+                line.hint = "chapter-title"
+                evidence["scannedOpenings"] += 1
     # Plain, tightly spaced openings need corroboration from other pages.
     for group in plain_titles.values():
         if len({l.text for l in group}) >= 2:
@@ -227,6 +275,21 @@ def identify(reading):
                 if line.hint == "candidate":
                     line.hint = "chapter-title"
                     evidence["orderedContents"] += 1
+    # Use unambiguous matches bracketed by independent chapter anchors.
+    if entries and len(entries) == len(labels):
+        positions = {
+            normalize(line.text): i
+            for i, line in enumerate(openings)
+            if occurrences[normalize(line.text)] == 1
+            and (line.hint == "candidate" or line.hint in STARTS)
+        }
+        core = ordered_core([positions[name] for name in entries if name in positions])
+        anchors = [i for i in core if openings[i].hint == "chapter-title"]
+        if len(anchors) >= 2:
+            for i in core:
+                if min(anchors) < i < max(anchors) and openings[i].hint == "candidate":
+                    openings[i].hint = "chapter-title"
+                    evidence["partialContents"] += 1
     reading.stats["evidence"] = dict(evidence)
 
 
@@ -280,6 +343,64 @@ def double_spacing(lines, width):
         if count >= 3:
             return step
     return None
+
+
+def split_number(label, number):
+    """A chapter number printed on the line below the word "Chapter"."""
+    return (
+        re.fullmatch(r"(?:chapter|part)", label.text.strip(), re.IGNORECASE)
+        and not (label.figure or number.figure or label.running or number.running)
+        and (
+            NUMBER_ONLY.fullmatch(number.text.strip())
+            or NUMBER.fullmatch(number.text.strip())
+        )
+        and 0 <= number.top - label.top <= 4 * label.size
+        and abs(label.size - number.size) < 0.5 * number.size
+    )
+
+
+def title_lines(lines, i):
+    """Count the lines of one heading: label, number and up to two title lines."""
+    if i + 1 < len(lines) and split_number(lines[i], lines[i + 1]):
+        end = i + 2
+    elif pair_title(lines, i):
+        end = i + 1
+    else:
+        return 0
+    first = None
+    while end + 1 < len(lines) and (first is None or end - first < 2):
+        line, before, after = lines[end], lines[end - 1], lines[end + 1]
+        if (
+            line.figure
+            or line.running
+            or line.hint not in (None, "candidate")
+            or line.column != before.column
+            or not 0 <= line.top - before.bottom <= 3 * before.size
+        ):
+            break
+        if first is None:
+            if not (
+                pair_title(lines, i)
+                or title_like(line.text)
+                and (line.size > after.size * 1.1 or bold(line))
+            ):
+                break
+            first = end
+        elif not (
+            # A long title wraps in the same type, clear of the prose below it.
+            short(line.text)
+            and abs(line.size - before.size) < 0.3
+            and line.words[0].font == before.words[0].font
+            and line.top - before.bottom < line.size
+            and (line.size > after.size * 1.1 or bold(line) and not bold(after))
+        ):
+            break
+        end += 1
+    return end - i
+
+
+def bold(line):
+    return bool(re.search("bold|black", line.words[0].font, re.IGNORECASE))
 
 
 def pair_title(lines, i):

@@ -14,7 +14,9 @@ from rq.serializers import JSONSerializer
 
 from .. import reasons
 from ..jobs.store import (
+    DELIVERY_SECONDS,
     NEXT,
+    TTL,
     Problem,
     Store,
     digest,
@@ -54,7 +56,7 @@ def complete(j, work, code):
                 j["state"],
                 False,
             )
-            transition(j, "failed")
+            return "failed"
         elif code == 10 and j["state"] in ("validating_epub", "repairing"):
             j["repairReview"] = True
             j["warnings"] = [
@@ -73,11 +75,7 @@ def complete(j, work, code):
                 j["state"],
                 code != 11,
             )
-            j["adjustable"] = j["action"] == "convert" and (
-                j["format"] != "epub"
-                or (j.get("config") or {}).get("mode") == "apply_template"
-            )
-            transition(j, "failed")
+            return "failed"
     elif j["action"] == "analyze" and j["state"] == "analyzing":
         info = json.loads((work / "analysis.json").read_bytes())
         baseline = work / "book.json"
@@ -101,6 +99,7 @@ def complete(j, work, code):
             raise ValueError("Invalid publication")
         j.update(
             published=work.name,
+            outputHash=report["sha256"],
             warnings=[
                 w if isinstance(w, dict) else {"code": "layout", "message": w}
                 for w in report.get("warnings", [])
@@ -114,6 +113,8 @@ def complete(j, work, code):
                 for kind, name in (("epub", "book.epub"), ("report", "report.json"))
             ],
         )
+        # Time to collect the result even if a tab vanished during conversion.
+        j["deadline"] = time.time() + DELIVERY_SECONDS
         transition(j, "ready")
     else:
         raise ValueError("Unexpected terminal stage")
@@ -178,6 +179,9 @@ def execute(key, revision, task):
                     "APPDATA",
                 )
             }
+            # A JVM performance directory can prevent deletion of the entire
+            # attempt on Windows, even after Java has exited.
+            env["JAVA_TOOL_OPTIONS"] = "-XX:-UsePerfData"
             env.update(TEMP=str(work), TMP=str(work), TMPDIR=str(work), PYTHONUTF8="1")
             command = [sys.executable, "-m", "backend.workers.engine", str(work)]
             if os.getenv("BOOKHIIV_PROFILE") == "staging":
@@ -226,13 +230,13 @@ def execute(key, revision, task):
                 j["heartbeat"] = time.time()
                 if code is not None:
                     (work / "input.json").unlink()
-                    complete(j, work, code)
-                    store.save(j)
-                    retained = code == 0
-                    if code == 11 and j["action"] == "analyze":
-                        (work.parent / ("source." + j["format"])).unlink(
-                            missing_ok=True
-                        )
+                    if complete(j, work, code) == "failed":
+                        store.interrupt(j, "failed")
+                    else:
+                        if j["state"] == "awaiting_configuration":
+                            j["deadline"] = time.time() + TTL
+                        store.save(j)
+                        retained = code == 0
                     return
                 store.save(j)
     except (OSError, ValueError, KeyError, psutil.Error, subprocess.SubprocessError):

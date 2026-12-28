@@ -14,7 +14,7 @@ from docling_parse.pdf_parser import (
     RenderConfig,
     ThreadedPdfParserConfig,
 )
-from pypdf import PdfReader
+from pypdf import PdfReader, PdfWriter
 from pypdf.errors import PyPdfError
 
 from ..model import Metadata, Page, Source
@@ -27,9 +27,28 @@ class Document:
     def __init__(self, raw):
         self.raw = raw
         self.reader = PdfReader(BytesIO(raw))
+        if not self.reader.is_encrypted and any(p.rotation for p in self.reader.pages):
+            self.turn()
         self.results = None
         self.current = None
         self.parser = None
+
+    def turn(self):
+        """Write page rotation into a private copy, so its text reads upright."""
+        writer = PdfWriter(clone_from=self.reader)
+        changed = False
+        for page in writer.pages:
+            # Links and form fields would stay behind at their old place.
+            if page.rotation and not page.get("/Annots"):
+                page.transfer_rotation_to_content()
+                for box in ("/CropBox", "/BleedBox", "/TrimBox", "/ArtBox"):
+                    page.pop(box, None)
+                changed = True
+        if changed:
+            data = BytesIO()
+            writer.write(data)
+            self.raw = data.getvalue()
+            self.reader = PdfReader(BytesIO(self.raw))
 
     def __len__(self):
         return len(self.reader.pages)

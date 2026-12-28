@@ -5,6 +5,7 @@ import os
 import re
 import sys
 from base64 import b64encode
+from collections import Counter
 from hashlib import sha256
 from html import escape
 from pathlib import Path
@@ -53,7 +54,7 @@ def own_css(data, package, opf):
     return rules.replace("<", "")
 
 
-def preview(path, generated_css="", parts=None):
+def preview(path, generated_css="", parts=None, draft_book=None):
     """One page of allowlisted markup. Parts name files the page may change."""
     data, opf, _ = quality.archive(path)
     package = quality.xml(data[opf])
@@ -97,6 +98,9 @@ def preview(path, generated_css="", parts=None):
         "figcaption",
     }
 
+    sections = iter(draft_book.chapters()) if draft_book else None
+    identifiers = {}
+
     def render(node, base):
         if not isinstance(node.tag, str):
             return ""
@@ -134,7 +138,15 @@ def preview(path, generated_css="", parts=None):
         )
         if tag not in allowed:
             return inner
-        return f'<{tag} class="{escape(node.get("class", ""))}">{inner}</{tag}>'
+        extra = ""
+        if node in identifiers:
+            extra += f' data-block="{escape(identifiers[node])}"'
+        if tag == "ol":
+            if re.fullmatch(r"-?\d{1,9}", node.get("start", "")):
+                extra += f' start="{node.get("start")}"'
+            if node.get("type") in ("A", "a", "1", "I", "i"):
+                extra += f' type="{node.get("type")}"'
+        return f'<{tag} class="{escape(node.get("class", ""))}"{extra}>{inner}</{tag}>'
 
     lang = escape(package.findtext("{*}metadata/{*}language") or "en")
     html = [
@@ -151,6 +163,16 @@ def preview(path, generated_css="", parts=None):
             raise ValueError("Unsupported preview")
         label = quality.xml(data[name]).findtext("{*}head/{*}title") or ""
         part = (parts or {}).get(Path(name).stem)
+        if sections is not None and not (
+            item.attrib["idref"] == "cover" and epub.cover_page(draft_book)
+        ):
+            section = next(sections, None)
+            nodes = [n for n in body if n.get("class") != "chapter-links"]
+            identifiers = (
+                {n: b.id for n, b in zip(nodes, section.blocks, strict=True)}
+                if section and len(nodes) == len(section.blocks)
+                else {}
+            )
         html.append(
             f'<section data-spine="{escape(label)}"'
             + (f' data-part="{part}">' if part else ">")
@@ -197,7 +219,7 @@ def draft_own(book, work):
         epub.build(book, "preserve", path)
         with ZipFile(path) as z:
             rules = z.read("EPUB/style.css").decode()
-        html = preview(path, rules, part_names(book, "preserve"))
+        html = preview(path, rules, part_names(book, "preserve"), book)
     except ValueError:
         return
     finally:
@@ -214,7 +236,7 @@ def draft(book, work, added=()):
     try:
         # Designs differ only in their rules, so one rendition serves them all.
         epub.build(book, TEMPLATES[0], path)
-        html = preview(path, parts=part_names(book, TEMPLATES[0]))
+        html = preview(path, parts=part_names(book, TEMPLATES[0]), draft_book=book)
     except ValueError:
         return
     finally:
@@ -279,6 +301,7 @@ def analyze(src, work, language=None):
     send("extracting")
     warnings = []
     chapter_review = None
+    preserved = None
     book = trimmed = None
     info = {
         "format": fmt,
@@ -362,6 +385,12 @@ def analyze(src, work, language=None):
                     if found["pages"]:
                         trimmed, stats = assemble(reading, True)
                         info["runningMatter"] = found
+                    info["ocrReview"] = {
+                        "count": len(stats["uncertainWords"]),
+                        "locations": stats["uncertainWords"][:100],
+                        "words": reading.crops,
+                    }
+                    info["pageKinds"] = dict(Counter(stats["pageKinds"]))
                     info["ocrPages"] = stats["ocrPages"]
                     info["imagePages"] = stats["imagePages"]
                     chapter_review = stats["chapterReview"]
@@ -378,11 +407,9 @@ def analyze(src, work, language=None):
                     survey(pdf, source, looks)
                 info["layout"] = layouts.classify(looks)
         else:
-            from ..word import extract, language_of
+            from ..word import extract
 
-            if not language and fmt == "docx":
-                language = language_of(src)
-            book = extract(src, language=language or "en")
+            book = extract(src, language=language or ("en" if fmt == "doc" else None))
         shown = trimmed or book
         if book:
             info.update(
@@ -412,6 +439,33 @@ def analyze(src, work, language=None):
             rows = []
             findings = []
             structured, detected = prepare(book, rows=rows, findings=findings)
+            from ..chapters import preserve_structure
+
+            preserved = preserve_structure(book, structured)
+            info["chapters"][KEEP] = outline(preserved)
+            template_rows = word_outline(rows, structured.toc)
+            known = {r["id"]: r for r in info["chapters"][KEEP]}
+            for r in template_rows:
+                if r.get("reviewReason") and r["id"] in known:
+                    known[r["id"]]["reviewReason"] = r["reviewReason"]
+            info["chapters"][KEEP].extend(
+                r for r in template_rows if not r["detected"] and r["id"] not in known
+            )
+            order = {b.id: i for i, b in enumerate(book.blocks())}
+            info["chapters"][KEEP].sort(key=lambda r: order[r["id"]])
+            from ..word_patterns import fingerprint
+
+            groups = {}
+            by_id = {b.id: b for b in book.blocks()}
+            for row in rows:
+                if row["editable"] and row["excerpt"] and len(row["excerpt"]) < 90:
+                    b = by_id[row["id"]]
+                    key = (
+                        row["role"],
+                        fingerprint(book, b),
+                        bool(b.wordPosition and b.wordPosition.boundary),
+                    )
+                    row["similarGroup"] = groups.setdefault(key, len(groups) + 1)
             info["wordFindings"] = findings
             info["scoreBasis"] = "synthetic-word-v1"
             warnings.extend(
@@ -433,9 +487,28 @@ def analyze(src, work, language=None):
             info["presetSections"] = len(structured.sections)
             info["detectedElements"] = detected
             info["elementCounts"] = element_counts(structured)
-            info["chapters"][TEMPLATE] = word_outline(rows, structured.toc)
+            info["chapters"][TEMPLATE] = template_rows
             info["layout"] = layouts.classify_blocks(structured)
             _, facts = classify(book)
+            starts = {
+                s.blocks[0].id for s in structured.sections if s.role == "chapter"
+            }
+            explicit = {
+                b.id
+                for b in book.blocks()
+                if b.level
+                and book.styles.get(b.style)
+                and book.styles[b.style].word_name.startswith("heading ")
+            }
+            info["structureProfile"] = {
+                "chapterStarts": len(starts),
+                "styledStarts": len(starts & explicit),
+                "suggestions": sum(
+                    bool(r.get("reviewReason")) for r in info["chapters"][TEMPLATE]
+                ),
+            }
+            if facts["document"] == "formatted" and starts - explicit:
+                facts["document"] = "partially_formatted"
             info["styling"] = facts["document"].replace("_", " ")
             info["counts"]["chapters"] = sum(
                 s.role == "chapter" for s in structured.sections
@@ -457,7 +530,7 @@ def analyze(src, work, language=None):
             draft(shown, work, info["pages"])
         pages.offer(info, clean_typing(structured) if fmt in ("doc", "docx") else shown)
         if fmt != "epub":
-            draft_own(shown, work)
+            draft_own(preserved or shown, work)
         info.update(cover=True, hasCover=bool(book.metadata.coverAssetId))
         baseline = work / "book.json"
         baseline.write_text(book.model_dump_json(), encoding="utf8")
@@ -520,23 +593,33 @@ def convert(src, work, job):
         raw = (base / ("book-trimmed.json" if trimmed else "book.json")).read_bytes()
         if digest(raw) != job["trimmedHash" if trimmed else "modelHash"]:
             raise ValueError("Changed baseline")
-        book = Book.restore(
-            raw,
-            {
-                a.key: (base / a.key).read_bytes()
-                for a in Book.model_validate_json(raw).assets
-            },
+        book = Book.model_validate_json(raw)
+        book.attach_resources(
+            {key: (base / key).read_bytes() for key in {a.key for a in book.assets}}
         )
         if cfg["mode"] == TEMPLATE and book.source.format in ("doc", "docx"):
             corrections = dict(cfg.get("wordOverrides", {}))
             if cfg.get("chapters"):
                 from ..word_structure import prepare
 
-                rows = []
-                prepare(book, rows=rows)
+                analysis = (
+                    (base / "analysis.json").read_bytes()
+                    if job.get("analysisHash")
+                    else None
+                )
+                if job.get("analysisHash") and digest(analysis) == job["analysisHash"]:
+                    rows = json.loads(analysis)["wordReview"]
+                else:
+                    rows = []
+                    prepare(book, rows=rows)
                 corrections = word_overrides(rows, cfg["chapters"]) | corrections
             opts.update(word_overrides=corrections, source_metadata=book.metadata)
         else:
+            if book.source.format in ("doc", "docx"):
+                from ..chapters import preserve_structure
+                from ..word_structure import prepare
+
+                book = preserve_structure(book, prepare(book)[0])
             book = apply_outline(book, cfg.get("chapters", {}))
         book.metadata = Metadata(
             **cfg["metadata"], coverAssetId=book.metadata.coverAssetId
@@ -578,6 +661,15 @@ def convert(src, work, job):
             report = publish(src, book, mode, output, **opts)
         else:
             report = epub.convert(book, mode, output, **opts)
+        from ..source_check import attach
+
+        attach(
+            report,
+            src,
+            book,
+            output,
+            replaced=bool(cfg.get("replacePages")),
+        )
         if report.get("layout") != "fixed":
             with ZipFile(output) as z:
                 generated_css = z.read("EPUB/style.css").decode()

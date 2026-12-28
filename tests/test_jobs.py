@@ -239,32 +239,39 @@ def test_journey(client):
         assert res.status_code == 200 and "no-store" in res.headers["cache-control"]
         return res.content, headers
 
-    data, auth = download("epub")
-    with ZipFile(BytesIO(data)) as z:
-        assert "EPUB/cover.xhtml" in z.namelist()
+    before = main.store.load(key)
+    assert 0 < before["deadline"] - time.time() <= 60
+    assert c.get("/api/capabilities").json()["currentJob"]["state"] == "ready"
+    assert main.store.load(key)["deadline"] == before["deadline"]
     source = c.get("/api/preview/" + key + "?source=true").json()
     assert source["coverPage"] is True
     report, _ = download("report")
-    assert json.loads(report)["sha256"] == digest(data)
     assert json.loads(report)["wordOverrides"] == {"b2": "quote"}
     assert json.loads(report)["elementCounts"]["quote"] == 1
     assert b"The tide turned." not in report
     assert c.get("/api/analysis/" + key).json()["lastConfig"]["wordOverrides"] == {
         "b2": "quote"
     }
-    url = "/api/download/" + key + "?kind=epub"
-    with TestClient(main.app, base_url=ORIGIN) as other:
-        assert other.get(url, headers=auth).status_code == 404
-        assert other.get("/api/jobs/" + key).status_code == 404
-    baseline = main.store.load(key)["baseline"]
     post(c, "convert", cfg, "stale", 409)
-    post(c, "convert", dict(cfg, revision=1, template="fiction-side-a"), "adjust")
-    assert c.get(url, headers=auth).status_code == 404
-    assert c.get("/api/preview/" + key).status_code == 409
-    run()
-    assert state(c, key)["state"] == "ready" and state(c, key)["revision"] == 2
-    assert main.store.load(key)["baseline"] == baseline
-    assert c.get(url, headers=auth).status_code == 404
+    post(c, "convert", dict(cfg, revision=1, template="fiction-side-a"), "adjust", 409)
+    url = "/api/download/" + key + "?kind=epub"
+    ticket = post(c, job + "/ticket", {"revision": 1, "kind": "epub"}, status=200)
+    extra = {"Authorization": "Bearer " + ticket["token"]}
+    with TestClient(main.app, base_url=ORIGIN) as other:
+        assert other.get(url, headers=extra).status_code == 404
+        assert other.get("/api/jobs/" + key).status_code == 404
+    data, auth = download("epub")
+    assert json.loads(report)["sha256"] == digest(data)
+    with ZipFile(BytesIO(data)) as z:
+        assert "EPUB/cover.xhtml" in z.namelist()
+    assert not (main.store.root / key).exists()
+    assert c.get("/api/capabilities").json()["currentJob"] is None
+    assert c.get(url, headers=auth).status_code == 410
+    assert c.get(url, headers=extra).status_code == 410
+    for path in ("analysis/", "preview/"):
+        assert c.get("/api/" + path + key).status_code == 410
+    marker = main.store.load(key)
+    assert not marker["tickets"] and "config" not in marker
     for _ in range(2):
         assert c.delete("/api/session/" + key).status_code == 204
     assert not (main.store.root / key).exists()
@@ -290,7 +297,7 @@ def test_unsupported_manuscripts(client):
         assert response.status_code == 415
 
 
-def test_admission_and_cancelled_retry(client):
+def test_admission_and_cancelled_cleanup(client):
     c = client
     assert (
         c.post("/api/upload", headers={"Origin": "https://other.example"}).status_code
@@ -313,12 +320,26 @@ def test_admission_and_cancelled_retry(client):
     post(c, route + "cancel", {"revision": 0})
     assert main.store.queue(False).count == 0
     assert state(c, key)["state"] == "cancelled"
-    res = post(c, route + "retry", {"revision": 0}, "retry")
-    assert res["revision"] == 1
+    assert not (main.store.root / key).exists()
     execute(key, 0, previous["task"])
-    assert res == state(c, key)
-    run()
-    assert state(c, key)["state"] == "awaiting_configuration"
+    assert state(c, key)["state"] == "cancelled"
+    assert c.get("/api/capabilities").json()["currentJob"] is None
+    assert upload(c) != key
+
+
+def test_uncollected_result_expires_even_if_reopened(client):
+    key = upload(client)
+    store = main.store
+    record = store.load(key)
+    record.update(state="ready", deadline=time.time() + 10)
+    store.save(record)
+    assert client.get("/api/capabilities").json()["currentJob"]["state"] == "ready"
+    assert store.load(key)["deadline"] == record["deadline"]
+    record["deadline"] = time.time() - 1
+    store.db.set("bh:job:" + key, json.dumps(record))
+    store.sweep()
+    assert not (store.root / key).exists()
+    assert client.get("/api/capabilities").json()["currentJob"] is None
 
 
 def test_recovery_and_orphan_cleanup(client):
@@ -389,10 +410,7 @@ def test_active_interruption(client, reason):
         if worker.poll() is None:
             worker.terminate()
             worker.wait(timeout=5)
-    if reason == "restart":
-        post(c, f"jobs/{key}/retry", {"revision": 1}, "recovered")
-        run()
-        assert state(c, key)["state"] == "ready" and state(c, key)["revision"] == 2
+    assert not (s.root / key).exists()
 
 
 @pytest.mark.skipif(not os.getenv("EPUBCHECK_JAR"), reason="EPUBCheck required")
@@ -458,8 +476,9 @@ def test_epub_accepts_a_template(client, tmp_path):
     assert state(client, key)["state"] == "ready", state(client, key)
     source = client.get("/api/preview/" + key + "?source=true").json()
     assert "Mara watched" in "".join(source["sections"])
-    # The same upload can still be repaired without a template.
-    post(client, "convert", dict(keep, metadata=None, revision=1), "repair")
+    opened(client, key)
+    key, _ = analyzed(client, (tmp_path / "book.epub").read_bytes(), "epub")
+    post(client, "convert", dict(keep, id=key, metadata=None), "repair")
     run()
     assert state(client, key)["state"] == "ready", state(client, key)
     url = "/api/preview/" + key + "?source=true"
@@ -473,7 +492,7 @@ def test_invalid_archive_and_expired_access(client):
     j = state(client, key)
     assert j["state"] == "failed" and not j["error"]["retryable"]
     assert not (main.store.root / key / "source.docx").exists()
-    post(client, f"jobs/{key}/retry", {"revision": 0}, "retry", 409)
+    assert not (main.store.root / key).exists()
     s = main.store
     record = s.load(key)
     record["deadline"] = time.time() - 1
@@ -636,27 +655,25 @@ def test_shorter_retention_caps_old_deadlines_once(client):
     s.save(record)
     s.sweep()
     deadline = s.load(key)["deadline"]
-    assert 86390 < deadline - time.time() <= 86400
+    assert 55 < deadline - time.time() <= 60
     s.sweep()
     assert s.load(key)["deadline"] == deadline
 
 
-def test_visit_renews_files_and_cookies(client):
-    key = upload(client)
+def test_only_open_drafts_renew(client):
+    key, _ = analyzed(client, manuscript(), "docx")
     s = main.store
     record = s.load(key)
-    assert 86390 < record["deadline"] - time.time() <= 86400
+    assert 590 < record["deadline"] - time.time() <= 600
     record["deadline"] = time.time() + 60
     s.db.set("bh:job:" + key, json.dumps(record))
     response = client.get("/api/capabilities")
     assert response.json()["currentJob"]["id"] == key
-    assert response.json()["retentionSeconds"] == 86400
-    assert 86390 < s.load(key)["deadline"] - time.time() <= 86400
+    assert response.json()["draftIdleSeconds"] == 600
+    assert 590 < s.load(key)["deadline"] - time.time() <= 600
     cookies = response.headers.get_list("set-cookie")
     for name in ("bh_session", "bh_job", "bh_csrf"):
-        assert any(
-            c.startswith(name + "=") and "Max-Age=86400" in c for c in cookies
-        )
+        assert any(c.startswith(name + "=") and "Max-Age=1200" in c for c in cookies)
     s.sweep()
     assert (s.root / key).exists()
     assert client.delete("/api/session/" + key).status_code == 204
@@ -686,7 +703,7 @@ def test_purge_retries_when_windows_file_busy(client, monkeypatch):
     folder = main.store.root / key
     with monkeypatch.context() as patch:
 
-        def locked(path):
+        def locked(path, **kwargs):
             (path / ".bookhiiv").unlink()
             raise PermissionError()
 
@@ -801,11 +818,11 @@ def test_refusal_explains_the_cause(client, tmp_path, fmt, code):
                 data = src.read(name)
                 out.writestr(name, data[:80] if name == "word/document.xml" else data)
         raw = buf.getvalue()
-    _, snapshot = analyzed(client, raw, fmt)
+    key, snapshot = analyzed(client, raw, fmt)
     assert snapshot["state"] == "failed"
     assert snapshot["error"]["message"] == MESSAGES[code]
     assert snapshot["error"]["stage"] in ("validating", "extracting")
-    assert snapshot["adjustable"] is False
+    assert not (main.store.root / key).exists()
 
 
 def headed_pdf(path):
@@ -877,8 +894,10 @@ def test_pdf_chapter_review(client, tmp_path):
     assert all(r.get("reviewReason") and not r["detected"] for r in rows)
     first, second, _ = rows
     for revision, remove in enumerate([False, True]):
+        if revision:
+            key, _ = analyzed(client, path.read_bytes(), "pdf")
         cfg = dict(
-            config(key, revision),
+            config(key),
             removeRunning=remove,
             chapters={first["id"]: True, second["id"]: True},
             chapterNames={first["id"]: "New Harbour"},
@@ -912,11 +931,12 @@ def test_running_headers_and_language(client, tmp_path):
     post(c, "convert", cfg, "trimmed")
     run(True)
     assert state(c, key)["state"] == "ready", state(c, key)
-    _, text = opened(c, key)
-    assert "LONG TIDE" not in text and "to the lantern and" in text
     source = c.get(f"/api/preview/{key}?source=true").json()["sections"]
     assert "LONG TIDE" not in " ".join(source)
-    post(c, "convert", dict(cfg, revision=1, removeRunning=False), "kept")
+    _, text = opened(c, key)
+    assert "LONG TIDE" not in text and "to the lantern and" in text
+    key, _ = analyzed(c, (tmp_path / "book.pdf").read_bytes(), "pdf", language="fr")
+    post(c, "convert", dict(cfg, id=key, removeRunning=False), "kept")
     run(True)
     assert state(c, key)["state"] == "ready", state(c, key)
     assert opened(c, key)[1].count("LONG TIDE") == 5
@@ -1000,7 +1020,7 @@ def test_word_chapter_recommendations(client):
     assert "low water" in text and "high water" in text
 
 
-def test_failed_conversion_can_change_settings(client):
+def test_failed_conversion_purges_settings(client):
     from backend.reasons import MESSAGES
 
     c = client
@@ -1013,23 +1033,21 @@ def test_failed_conversion_can_change_settings(client):
     snapshot = state(c, key)
     assert snapshot["state"] == "failed", snapshot
     assert snapshot["error"]["message"] == MESSAGES["content_check"]
-    assert snapshot["adjustable"] is True
-    model.write_bytes(original)
-    assert c.get("/api/analysis/" + key).status_code == 200
-    again = dict(config(key, snapshot["revision"]), template="fiction-side-a")
-    assert post(c, "convert", again, "second")["state"] != "failed"
+    assert not (main.store.root / key).exists()
+    assert "config" not in main.store.load(key)
+    assert c.get("/api/analysis/" + key).status_code == 409
+    assert c.get("/api/capabilities").json()["currentJob"] is None
 
 
-def test_cancelled_conversion_can_change_settings(client):
+def test_cancelled_conversion_purges_settings(client):
     c = client
     key, _ = analyzed(c, manuscript(), "docx")
     queued = post(c, "convert", config(key), "build")
-    assert not queued["adjustable"]
     post(c, f"jobs/{key}/cancel", {"revision": queued["revision"]}, "stop")
-    snapshot = state(c, key)
-    assert snapshot["state"] == "cancelled" and snapshot["adjustable"] is True
-    again = dict(config(key, snapshot["revision"]), template="fiction-side-a")
-    assert post(c, "convert", again, "second")["state"] not in ("failed", "cancelled")
+    assert state(c, key)["state"] == "cancelled"
+    assert not (main.store.root / key).exists()
+    assert "config" not in main.store.load(key)
+    post(c, "convert", config(key, queued["revision"]), "second", 409)
 
 
 @pytest.mark.skipif(not os.getenv("EPUBCHECK_JAR"), reason="EPUBCheck required")
@@ -1053,6 +1071,11 @@ def test_google_font_choices(client):
     post(c, "convert", cfg, "fonts")
     run()
     assert state(c, key)["state"] == "ready", state(c, key)
+    shown = c.get(f"/api/preview/{key}?revision=1")
+    assert "font-src 'self'" in shown.headers["content-security-policy"]
+    assert shown.text.count('url("/api/fonts/') == 6
+    saved = c.get("/api/analysis/" + key).json()["lastConfig"]["fonts"]
+    assert saved["body"] == "lora" and saved["title"] is None
     res, _ = opened(c, key)
     with ZipFile(BytesIO(res.content)) as z:
         names = {n for n in z.namelist() if n.startswith("EPUB/fonts/")}
@@ -1063,11 +1086,6 @@ def test_google_font_choices(client):
             *("lora-bold", "lora-italic", "lora-bold-italic"),
         )
     }
-    shown = c.get(f"/api/preview/{key}?revision=1")
-    assert "font-src 'self'" in shown.headers["content-security-policy"]
-    assert shown.text.count('url("/api/fonts/') == 6
-    saved = c.get("/api/analysis/" + key).json()["lastConfig"]["fonts"]
-    assert saved["body"] == "lora" and saved["title"] is None
 
 
 def test_restored_page_options(tmp_path, monkeypatch):

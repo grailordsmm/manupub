@@ -30,11 +30,11 @@ NEXT = {
 LIMIT = int(os.getenv("BOOKHIIV_MAX_BYTES", "50000000"))
 QUEUE_LIMIT = int(os.getenv("BOOKHIIV_QUEUE_LIMIT", "50"))
 LEASE = 20
-# Files last as long as the visitor's cookies, which each visit renews.
-# Browsers keep a cookie for at most 400 days.
-MAX_TTL = 400 * 86400
-TTL = int(os.getenv("BOOKHIIV_TTL", "86400"))
-if not (0 < LIMIT <= 50_000_000 and 0 < TTL <= MAX_TTL and QUEUE_LIMIT > 0):
+# An open draft can renew while the author edits. A finished result never can.
+TTL = 600
+DELIVERY_SECONDS = 60
+TERMINAL = {"failed", "cancelled", "expired"}
+if not 0 < LIMIT <= 50_000_000:
     raise ValueError("Invalid service limits")
 
 
@@ -65,16 +65,6 @@ def check(ok, status=409, code="conflict", message="Job state or revision change
         raise Problem(status, code, message)
 
 
-def adjustable(j):
-    if j["state"] == "failed":
-        return bool(j.get("adjustable"))
-    return (
-        j["state"] == "cancelled"
-        and j.get("action") == "convert"
-        and bool(j.get("baseline"))
-    )
-
-
 def snapshot(j):
     return {
         **{
@@ -89,8 +79,6 @@ def snapshot(j):
                 "error",
             )
         },
-        # A stopped conversion can start again with other settings.
-        "adjustable": adjustable(j),
         "progress": None,
     }
 
@@ -194,7 +182,7 @@ class Store:
             "artifacts": [],
             "warnings": [],
             "error": None,
-            "deadline": time.time() + TTL,
+            "deadline": time.time() + DELIVERY_SECONDS,
             "keys": {},
             "covers": {},
             "tickets": {},
@@ -226,6 +214,9 @@ class Store:
     def renew(self, key, secret):
         with self.lock(key):
             j = self.authorize(key, secret)
+            check(j["state"] not in TERMINAL, 410, "expired", "This session ended.")
+            if j["state"] != "awaiting_configuration":
+                return j
             j["deadline"] = time.time() + TTL
             self.save(j)
             return j
@@ -243,38 +234,42 @@ class Store:
             error=None,
             published=None,
             repairReview=False,
-            adjustable=False,
+            deadline=time.time() + TTL,
         )
         transition(j, "validating" if action == "analyze" else "formatting")
 
     def interrupt(self, j, state):
         old = j.copy()
-        if state == "expired":
-            j.clear()
-            j.update(
-                {k: old[k] for k in ("id", "owner", "revision", "deadline", "sequence")}
-            )
-            # Only a short-lived marker remains after the files are gone.
-            j.update(
-                events=[],
-                warnings=[],
-                error=None,
-                deadline=min(old["deadline"], time.time()),
-            )
-        j.update(task=None, lease=None, artifacts=[], tickets={}, process=None)
+        # Keep only an authorization marker and a safe terminal status. In
+        # particular, drop all edits, metadata, cover references and tickets.
+        j.clear()
+        j.update({k: old[k] for k in ("id", "owner", "revision", "sequence")})
+        j.update(
+            events=[],
+            warnings=[],
+            artifacts=[],
+            tickets={},
+            keys={},
+            covers={},
+            baseline=None,
+            task=None,
+            lease=None,
+            process=None,
+            error=old.get("error") if state == "failed" else None,
+            deadline=time.time() + (0 if state == "expired" else DELIVERY_SECONDS),
+        )
         transition(j, state)
-        self.save(j)
-        stop_process(old)
-        if old.get("task") and not old.get("lease"):
-            queue = self.queue(old["format"] == "pdf")
-            queue.remove(old["task"])
-            queued = queue.fetch_job(old["task"])
-            if queued:
-                queued.delete()
-        if state == "expired":
+        try:
+            self.save(j)
+            stop_process(old)
+            if old.get("task") and not old.get("lease"):
+                queue = self.queue(old["format"] == "pdf")
+                queue.remove(old["task"])
+                queued = queue.fetch_job(old["task"])
+                if queued:
+                    queued.delete()
+        finally:
             self.purge(self.root / j["id"])
-        elif old.get("lease"):
-            self.purge(self.root / j["id"] / old["lease"])
 
     def purge(self, directory):
         try:
@@ -292,7 +287,11 @@ class Store:
                         ctypes.windll.userenv.DeleteAppContainerProfile(
                             "BookHiiv." + marker.parent.name
                         )
-            shutil.rmtree(directory)
+            # A locked item must not keep unrelated files from being removed.
+            errors = []
+            shutil.rmtree(directory, onexc=lambda _fn, _path, exc: errors.append(exc))
+            if errors and directory.exists():
+                raise errors[0]
         except FileNotFoundError:
             return
         except OSError:
@@ -324,10 +323,15 @@ class Store:
                             marker.unlink(missing_ok=True)
                 now = time.time()
                 # When retention shrinks, allow existing books one new window.
-                if j and j["state"] != "expired" and j["deadline"] > now + TTL:
-                    j["deadline"] = now + TTL
+                limit = (
+                    DELIVERY_SECONDS
+                    if j and j["state"] in ("uploaded", "ready")
+                    else TTL
+                )
+                if j and j["state"] not in TERMINAL and j["deadline"] > now + limit:
+                    j["deadline"] = now + limit
                     self.save(j)
-                if not j or j["state"] == "expired":
+                if not j or j["state"] in TERMINAL:
                     self.purge(directory)
                 elif j["deadline"] <= now:
                     self.interrupt(j, "expired")

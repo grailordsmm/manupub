@@ -4,8 +4,10 @@ from collections import defaultdict
 
 from pypdf.errors import PyPdfError
 
+from ..word_chapters import chapter_line
 from ..word_patterns import normalize
-from .fixed import bookmarks
+from ..word_structure import PART
+from .fixed import bookmark_tree
 
 TAGS = {
     "/H1": "chapter-title",
@@ -83,11 +85,30 @@ def marked_text(page, roles):
         yield roles[key], "".join(values)
 
 
+def outline_roles(tree):
+    """Yield (title, page index, role). Nested levels depend on what holds them."""
+    top = [title for title, _, depth in tree if not depth]
+    whole = len(top) == 1 and sum(depth == 1 for _, _, depth in tree) >= 2
+    part = False
+    for title, page, depth in tree:
+        if not depth:
+            part = whole or bool(PART.fullmatch(title))
+            # A single root usually repeats the title of the book.
+            yield title, page, None if whole else "chapter-title"
+            continue
+        level = depth - part
+        if not level or level == 1 and chapter_line(title):
+            yield title, page, "chapter-title"
+        else:
+            yield title, page, "section-title" if level == 1 else "subheading"
+
+
 def annotate(pdf, reading):
     """Match navigation on its destination page only, before discarding margins."""
     outlines = defaultdict(list)
-    for title, index in bookmarks(pdf):
-        outlines[index + 1].append(title)
+    for title, index, role in outline_roles(bookmark_tree(pdf)):
+        if role:
+            outlines[index + 1].append((title, role))
     missed, ignored = [], []
     try:
         tags = tagged_items(pdf.reader)
@@ -113,12 +134,14 @@ def annotate(pdf, reading):
                             line.hint, line.evidence = roles[0], "tag"
             except MALFORMED:
                 ignored.append(n)
-        for title in outlines[n]:
+        for title, role in outlines[n]:
             rows = visible[normalize(title)]
-            if len(rows) != 1 or rows[0].hint not in (None, "chapter-title"):
-                missed.append(n)
+            if len(rows) != 1 or rows[0].hint not in (None, role):
+                # A missing nested entry costs a link, never a chapter.
+                if role == "chapter-title":
+                    missed.append(n)
             else:
-                rows[0].hint, rows[0].evidence = "chapter-title", "bookmark"
+                rows[0].hint, rows[0].evidence = role, "bookmark"
     if missed:
         reading.warn(
             "pdf_bookmark",

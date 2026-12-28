@@ -331,6 +331,8 @@ def chapter(section, plan, contents):
             el.set("id", plan.ids[b.id])
         if b.captionId in own:
             el.set("aria-describedby", plan.ids[b.captionId])
+        if b.listStart is not None:
+            el.set("start", str(b.listStart))
         if b.numbering:
             el.set("type", LIST_TYPES[b.numbering])
         if names := plan.block_class(b):
@@ -754,6 +756,8 @@ def compare(book, path, mode=None, fonts=None):
                     mode and el.get("class") != plan.block_class(b)
                 ):
                     raise ValueError("Formatting mismatch at " + b.sourceRef)
+                if b.listStart is not None and el.get("start") != str(b.listStart):
+                    raise ValueError("List numbering mismatch")
                 if b.rows:
                     expected_cells = [
                         ("th" if c.header else "td", c.rowSpan, c.colSpan)
@@ -919,6 +923,7 @@ def convert(
     return {
         **report,
         "sourceId": book.source.id,
+        "sourceInventory": book.source.inventory,
         "sourceFormat": book.source.format,
         **(
             {"wordLayout": book.source.wordLayout.model_dump()}

@@ -142,8 +142,23 @@ def body_roles(
     short,
     separated,
     citations,
+    *,
+    listed=(),
+    chapters=0,
+    size=11,
+    run_styles=(),
 ):
     opening = False
+
+    def before_prose(i, nxt):
+        return (
+            nxt is not None
+            and blocks[nxt].type == "paragraph"
+            and nxt not in starts
+            and not separated(nxt)
+            and len(text[nxt].split()) >= 5
+        )
+
     references = {
         ref
         for i in visible
@@ -251,7 +266,7 @@ def body_roles(
                 roles[i] = "caption"
             elif len(lines) >= 3 and all(len(line.split()) <= 10 for line in lines):
                 roles[i] = "verse"
-            elif re.fullmatch(r"(?:[*#•⁂❦◆~]\s*){3,}|[⁂❦◆]", value):
+            elif re.fullmatch(r"(?:[*#•⁂❦◆~_=—–-]\s*){3,}|[⁂❦◆]", value):
                 roles[i] = "scene-break"
             elif (
                 prev is not None
@@ -268,6 +283,28 @@ def body_roles(
                 and not separated(i)
             ):
                 roles[i] = "chapter-subtitle"
+            elif (
+                i in listed
+                # A listed line on a page of its own is a chapter left for review.
+                and not separated(i)
+                and before_prose(i, nxt)
+                or chapters >= 2
+                and short(value)
+                and bold
+                and centered
+                and not separated(i)
+                and not opening
+                and before_prose(i, nxt)
+                and any(
+                    (book_style.sizePt or 0) >= 1.1 * size
+                    for r in b.runs
+                    if (book_style := run_styles.get(r.style))
+                )
+            ):
+                # The author listed it, or set it apart, below a chapter.
+                roles[i] = "section-title"
+                if i in listed:
+                    b.type, b.level = "heading", 2
             elif (
                 short(value)
                 and bold

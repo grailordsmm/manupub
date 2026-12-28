@@ -1,6 +1,7 @@
 """Fetch pinned Apache POI components from Maven Central for local DOC import."""
 
 import json
+import subprocess
 from hashlib import sha256
 from pathlib import Path
 from urllib.request import urlopen
@@ -19,3 +20,19 @@ for coordinate, digest in json.loads(lock.read_text()).items():
         raise ValueError(f"Checksum mismatch for {name}")
     if not dest.exists():
         dest.write_bytes(data)
+
+source = Path(__file__).with_name("ReadDoc.java")
+subprocess.run(
+    [
+        "javac",
+        "-encoding",
+        "UTF-8",
+        "-cp",
+        str(target / "*"),
+        "-d",
+        str(target),
+        str(source),
+    ],
+    check=True,
+)
+(target / "ReadDoc.sha256").write_text(sha256(source.read_bytes()).hexdigest())

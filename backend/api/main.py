@@ -26,10 +26,10 @@ from .. import pages as book_pages
 from ..jobs.store import (
     LIMIT,
     REST,
+    TERMINAL,
     TTL,
     Problem,
     Store,
-    adjustable,
     check,
     digest,
     iso,
@@ -268,7 +268,7 @@ def owner(req):
 def keep_cookies(response, **values):
     for name, value in values.items():
         response.set_cookie(
-            name, value, secure=True, httponly=True, samesite="strict", max_age=TTL
+            name, value, secure=True, httponly=True, samesite="strict", max_age=TTL * 2
         )
 
 
@@ -337,7 +337,7 @@ def capabilities(request: Request, response: Response):
         "inputs": formats(),
         "siteKey": os.getenv("TURNSTILE_SITE_KEY") if admission.staging() else None,
         "maxBytes": LIMIT,
-        "retentionSeconds": TTL,
+        "draftIdleSeconds": TTL,
         "templates": TEMPLATES,
         "externalAi": False,
         "outputs": ["epub"],
@@ -364,7 +364,7 @@ def upload(
         if current:
             with store.lock(current.decode()):
                 existing = store.load(current.decode())
-                if existing and existing["state"] != "expired":
+                if existing and existing["state"] not in TERMINAL:
                     check(
                         existing["owner"] != digest(owner(request).encode()),
                         429,
@@ -418,7 +418,7 @@ def save_upload(request, response, file, allowExternalAi):
             not j
             or j["owner"] != digest(owner(request).encode())
             or j["deadline"] <= time.time()
-            or j["state"] == "expired",
+            or j["state"] in TERMINAL,
             429,
             "session_busy",
             "Delete the current session before uploading again.",
@@ -509,11 +509,15 @@ def facts(j):
 
 
 @app.get("/api/analysis/{key}")
-def analysis(request: Request, key: Id):
+def analysis(request: Request, key: Id, compact: bool = False):
     with store.lock(key):
         j = authorized(request, key)
+        info = facts(j)
+        if compact:
+            for k in ("wordReview", "wordRoles", "detectedElements"):
+                info.pop(k, None)
         return {
-            **facts(j),
+            **info,
             "id": key,
             "revision": j["revision"],
             "lastConfig": j.get("config"),
@@ -580,7 +584,7 @@ def stored_cover(request: Request, key: Id, ident: Id):
 
 
 def configurable(j):
-    return j["state"] in ("awaiting_configuration", "ready") or adjustable(j)
+    return j["state"] == "awaiting_configuration"
 
 
 def native(j, mode):
@@ -689,20 +693,6 @@ def submit(request, key, body, action):
         elif action == "convert":
             check(configurable(j))
             config = configuration(j, body)
-        else:
-            check(
-                j["state"] == "cancelled"
-                or (j["state"] == "failed" and j["error"]["retryable"])
-            )
-            action = j["action"]
-            config = j.get("config")
-            src = store.root / key / ("source." + j["format"])
-            check(
-                src.exists() and digest(src.read_bytes()) == j["checksum"],
-                409,
-                "checkpoint",
-                "Upload a new source.",
-            )
         if action == "convert":
             base = store.root / key / j["baseline"]
             name, expected = model(j, config)
@@ -729,11 +719,6 @@ def analyze(request: Request, body: Analysis):
 @app.post("/api/convert", status_code=202)
 def convert(request: Request, body: Config):
     return submit(request, body.id, body, "convert")
-
-
-@app.post("/api/jobs/{key}/retry", status_code=202)
-def retry(request: Request, key: Id, body: Revision):
-    return submit(request, key, body, "retry")
 
 
 @app.post("/api/jobs/{key}/cancel", status_code=202)
@@ -872,6 +857,7 @@ def style(
 ):
     """One design with the visitor's fonts, for the preview in Configure."""
     j = authorized(request, key)
+    check(configurable(j))
     # A design depends on the source format only.
     book = SimpleNamespace(source=SimpleNamespace(format=j["format"]))
     fonts = {
@@ -941,14 +927,23 @@ def download(request: Request, key: Id, kind: Literal["epub", "report"]):
             if kind == "epub"
             else ("report.json", "application/json")
         )
-        return Response(
-            (store.root / key / j["published"] / name).read_bytes(),
+        payload = (store.root / key / j["published"] / name).read_bytes()
+        if kind == "epub" and digest(payload) != j.get("outputHash"):
+            store.interrupt(j, "expired")
+            raise Problem(410, "expired", "Result unavailable. Upload a new source.")
+        response = Response(
+            payload,
             media_type=mime,
             headers={
                 "Content-Disposition": f'attachment; filename="{name}"; '
                 f"filename*=UTF-8''{quote(saved_name(j, name))}"
             },
         )
+        # The checked bytes are now owned by this response. Revoke all access
+        # under the job lock, including on a subsequent transport disconnect.
+        if kind == "epub":
+            store.interrupt(j, "expired")
+        return response
 
 
 @app.delete("/api/session/{key}", status_code=204)

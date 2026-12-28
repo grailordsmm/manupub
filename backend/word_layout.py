@@ -10,6 +10,7 @@ from docx.text.paragraph import Paragraph
 from lxml import etree as ET
 
 from .model import WordPosition, WordSection
+from .word_simplify import xpath
 
 PAGE = re.compile(r"^\s*(?:PAGE|NUMPAGES|SECTIONPAGES)\b", re.IGNORECASE)
 
@@ -88,10 +89,10 @@ def inspect_margins(package, layout, warnings):
 
 def segments(p):
     """Split manual breaks, retaining the paragraph and run properties on both sides."""
-    if not p._p.xpath('.//w:br[@w:type="page"]'):
+    if not xpath(p._p, './/w:br[@w:type="page"]'):
         yield p
         return
-    if p._p.xpath('./w:pPr/w:numPr|.//w:hyperlink//w:br[@w:type="page"]'):
+    if xpath(p._p, './w:pPr/w:numPr|.//w:hyperlink//w:br[@w:type="page"]'):
         raise ValueError("Review a page break inside a list or link")
 
     def fresh():
@@ -134,7 +135,7 @@ def positioned(doc, layout, ancestry, first):
     inherited_breaks = {}
     for ordinal, obj in enumerate(doc.iter_inner_content(), 1):
         para = isinstance(obj, Paragraph)
-        end = para and bool(obj._p.xpath("./w:pPr/w:sectPr"))
+        end = para and bool(xpath(obj._p, "./w:pPr/w:sectPr"))
         if para:
             before = obj.paragraph_format.page_break_before
             if before is None:
@@ -157,7 +158,7 @@ def positioned(doc, layout, ancestry, first):
             empty = False
             if para:
                 el = segment._p
-                hints = el.xpath(".//w:lastRenderedPageBreak")
+                hints = xpath(el, ".//w:lastRenderedPageBreak")
                 layout.renderedBreaks += len(hints)
                 if hints:
                     for node in el.iter():
@@ -166,8 +167,9 @@ def positioned(doc, layout, ancestry, first):
                             break
                         if node.tag == qn("w:t") and node.text:
                             break
-                empty = not el.xpath(
-                    "./*[not(self::w:pPr or self::w:r)]|./w:r/*[not(self::w:rPr or self::w:lastRenderedPageBreak)]"
+                empty = not xpath(
+                    el,
+                    "./*[not(self::w:pPr or self::w:r)]|./w:r/*[not(self::w:rPr or self::w:lastRenderedPageBreak)]",
                 )
                 if empty and (part or end or hints or segment is not obj):
                     continue
@@ -246,7 +248,7 @@ def typography(book):
 def cached_contents(doc):
     """Expose saved TOC results without evaluating fields or following external links."""
     body = doc.element.body
-    for control in body.xpath("./w:sdt"):
+    for control in xpath(body, "./w:sdt"):
         content = control.find(qn("w:sdtContent"))
         if content is None or not any(
             re.match(r"^\s*TOC\b", n.text or "", re.IGNORECASE)
@@ -258,16 +260,16 @@ def cached_contents(doc):
         body.remove(control)
     rows = set()
     stack = []
-    for p in body.xpath("./w:p"):
-        for simple in p.xpath("./w:fldSimple"):
+    for p in xpath(body, "./w:p"):
+        for simple in xpath(p, "./w:fldSimple"):
             if re.match(r"^\s*TOC\b", simple.get(qn("w:instr"), ""), re.IGNORECASE):
-                if not simple.xpath(".//w:t"):
+                if not xpath(simple, ".//w:t"):
                     raise ValueError("Review empty Word contents field")
                 for item in list(simple):
                     simple.addprevious(item)
                 p.remove(simple)
                 rows.add(p)
-        for item in p.xpath(".//w:fldChar|.//w:instrText|.//w:t"):
+        for item in xpath(p, ".//w:fldChar|.//w:instrText|.//w:t"):
             if item.tag == qn("w:t"):
                 if stack and item.text:
                     if not all(f["result"] for f in stack):

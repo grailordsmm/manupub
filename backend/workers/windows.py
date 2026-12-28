@@ -107,7 +107,7 @@ def run(work, runtime, module="backend.workers.engine"):
         "TMP": str(work),
         "PYTHONUTF8": "1",
         "EPUBCHECK_JAR": str(runtime / "checker/epubcheck.jar"),
-        "JAVA_TOOL_OPTIONS": "-Xmx512m -XX:ActiveProcessorCount=2",
+        "JAVA_TOOL_OPTIONS": "-Xmx512m -XX:ActiveProcessorCount=2 -XX:-UsePerfData",
     }
     block = c.create_unicode_buffer(
         "\0".join(f"{k}={v}" for k, v in sorted(env.items())) + "\0"
