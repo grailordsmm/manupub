@@ -54,7 +54,7 @@ def own_css(data, package, opf):
     return rules.replace("<", "")
 
 
-def preview(path, generated_css="", parts=None, draft_book=None):
+def preview(path, generated_css="", parts=None, draft_book=None, *, page_images=None):
     """One page of allowlisted markup. Parts name files the page may change."""
     data, opf, _ = quality.archive(path)
     package = quality.xml(data[opf])
@@ -156,7 +156,10 @@ def preview(path, generated_css="", parts=None, draft_book=None):
         + generated_css
         + "</style><body>"
     ]
-    for item in package.findall("{*}spine/{*}itemref"):
+    spine = package.findall("{*}spine/{*}itemref")
+    if page_images is not None and len(page_images) != len(spine):
+        raise ValueError("Missing fixed page previews")
+    for index, item in enumerate(spine):
         name = files[item.attrib["idref"]]
         body = quality.xml(data[name]).find("{*}body")
         if body is None:
@@ -173,10 +176,18 @@ def preview(path, generated_css="", parts=None, draft_book=None):
                 if section and len(nodes) == len(section.blocks)
                 else {}
             )
+        if page_images is not None:
+            # Only local renders from the PDF worker. Never pass SVG, font files
+            # or arbitrary uploaded styles through the preview boundary.
+            raw, kind = page_images[index]
+            mime = "png" if kind == "png" else "jpeg"
+            content = f'<img alt="{escape(label)}" src="data:image/{mime};base64,{b64encode(raw).decode()}">'
+        else:
+            content = render(body, name)
         html.append(
             f'<section data-spine="{escape(label)}"'
             + (f' data-part="{part}">' if part else ">")
-            + render(body, name)
+            + content
             + "</section>"
         )
     return "".join(html) + "</body></html>"
@@ -375,7 +386,7 @@ def analyze(src, work, language=None):
                     },
                     counts={"pages": len(source.pages)},
                     modes=[FIXED],
-                    reason="Each page is kept as a picture, so it looks the same but the text can’t be resized.",
+                    reason="Fixed pages keep words and pictures together. Readers can zoom in.",
                 )
                 looks = []
                 try:
@@ -401,11 +412,14 @@ def analyze(src, work, language=None):
                     warnings.append(
                         {
                             "code": "fixed_only",
-                            "message": "We’ll keep each original page as a picture so every page stays in order.",
+                            "message": "We’ll keep the original page layout and reading order.",
                         }
                     )
                     survey(pdf, source, looks)
                 info["layout"] = layouts.classify(looks)
+                from ..pdf.advanced import analyze_fixed
+
+                info["fixedPlan"] = analyze_fixed(pdf)
         else:
             from ..word import extract
 
@@ -576,6 +590,7 @@ def convert(src, work, job):
     output = work / "book.epub"
     opts = {"auto": cfg["autoRepair"], "stage": send}
     generated_css = ""
+    page_images = None
     if src.suffix == ".epub" and cfg["mode"] != TEMPLATE:
         send("generating")
         report = quality.qualify(src, output, **opts)
@@ -586,7 +601,17 @@ def convert(src, work, job):
         from ..pdf.fixed import fixed
 
         send("generating")
-        report = fixed(src, output, **cfg["metadata"], **opts)
+        if job.get("analysisHash"):
+            saved = (work.parent / job["baseline"] / "analysis.json").read_bytes()
+            if digest(saved) != job["analysisHash"]:
+                raise ValueError("Changed analysis")
+            opts["plan"] = json.loads(saved).get("fixedPlan")
+        page_images = []
+        report = fixed(
+            src, output, preview_pages=page_images, **cfg["metadata"], **opts
+        )
+        if not report.get("advancedLayout"):
+            page_images = None
     else:
         base = work.parent / job["baseline"]
         trimmed = bool(cfg.get("removeRunning"))
@@ -680,7 +705,9 @@ def convert(src, work, job):
                     )
                 else:
                     generated_css = epub.preview_css(mode, generated_css)
-    (work / "preview.html").write_text(preview(output, generated_css), encoding="utf8")
+    (work / "preview.html").write_text(
+        preview(output, generated_css, page_images=page_images), encoding="utf8"
+    )
     report.update(
         revision=job["revision"],
         inputFormat=job["format"],

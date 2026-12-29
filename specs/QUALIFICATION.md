@@ -208,6 +208,44 @@ Limits:
 - Text recognition was tested in English only. Other languages need their Tesseract data installed.
 - No physical reader, author manuscript or non-Chromium browser was used. The two private print books from the [output audit](OUTPUT-AUDIT.md) were not available, so they were not converted again after these changes.
 
+## Phases 22 and 23 · Word output audit
+
+On 2026-12-29, the same two authorized raw DOCX files were converted before and after the fixes. Private sources, derived copies and screenshots remain outside Git. The first book's typeset PDF and edited EPUB established editorial order only. Two headings added during editing were absent from the DOCX and excluded from the denominator. The second book has 23 numbered chapters and four other named destinations.
+
+| Case | Phase 22 linked starts | Phase 23 linked starts |
+|---|---:|---:|
+| Mixed headings, Side A | 5/20 | 20/20 |
+| Mixed headings, Keep | 5/20 | 20/20 |
+| Normal paragraphs, Orchard | 27/27 | 27/27 |
+| Normal paragraphs, Keep | 25/27 | 27/27 |
+
+Applying Heading 1 to diagnostic copies in Phase 22 restored named destinations but left a nested number at the top level and an oversized title clipped. Phase 23 used only the unchanged sources. The nested number now links to an H2 within its parent file. Seven empty automatic notes produced no orphan markers or return arrows. All four exports passed EPUBCheck 5.4.0 without repairs. Independent spine comparisons matched 184 and 2,215 nonempty source paragraphs per mode in order after whitespace normalization, excluding generated markers. The original seven file hashes matched.
+
+EPUB.js in Chromium loaded all 96 spine documents at 390 and 768 px and at 390 px with a 32 px root font. No measured text block overflowed. One representative forward and backward page turn per book and mode passed at both standard widths. The second book's largest gap in Keep fell from 668 to 187 px at default size. The synthetic benchmark found all 549 chapter starts without extras on 100 files. See [Word reflow regression cases](../tests/test_word_reflow.py). These examples informed the fixes. Physical readers, native apps, independent field accuracy and the web upload journey remain unverified in this phase.
+
+## Phase 24 · Unseen Word manuscripts
+
+On 2026-12-29, two further authorized DOCX files were converted locally with the unchanged Phase 23 engine, once in Keep and once with a genre template. The edited EPUB 2 editions supplied evidence for reading order, chapter boundaries and typography. Each had a single NCX entry and existing validation errors. Neither supplied book content, covers or fonts to the exports. The runs used explicit title, author and English language metadata. Both source titles were absent from the Word file properties and one creator differed from the published byline.
+
+| Case, per mode | Source paragraphs in order | Numbered chapters linked | Correct chapter starts | Extra chapter starts | Scene markers retained |
+|---|---:|---:|---:|---:|---:|
+| Memoir, Keep and Daybook | 522/522 | 9/9 | 9/9 | 1 | 14/14 |
+| Fantasy, Keep and Atlas | 8,556/8,556 | 10/10 | 5/10 | 13 | 132/132 |
+
+The memoir retained both ordered lists (5 and 28 items). Its separately linked closing verse counted as an extra chapter under the numbered-chapter rule. Daybook did not classify the 43 lines of the two long poems as verse. In the fantasy book, Word outline level 2 applied to Chapters 1–5 and continued into 11 paragraphs of Chapter 3. Both exports grouped these chapters under front matter and styled those paragraphs as headings. Chapters 6–10 had no explicit outline level and became top-level chapters. The appendix was linked but split into additional chapters, including a standalone scene marker with Word outline level 1.
+
+The [Word benchmark](WORD-BENCHMARK.md) compared 9,047 visible blocks with provisional labels recorded before conversion. Two native lists accounted for 33 source paragraphs. Block accuracy was 98.38% and macro F1 was 42.69% across 15 roles. The provisional labels count typed lists as ordinary paragraphs, distinguish section titles from chapters and use a quotation heuristic for dialogue. This is a diagnostic score without independent human adjudication. It cannot establish field accuracy. These two cases are now regression material.
+
+All four EPUB 3 files passed EPUBCheck 5.4.0 without repairs. An independent DOCX and spine comparison matched every nonempty paragraph in order after whitespace normalization, including special hyphens. Inline bold and italic marks matched on exported paragraphs, excluding headings. EPUB.js in Chromium followed 136/136 links at 390 px. All 60 spine documents loaded at 390 and 768 px and at 390 px with a 32 px root font. No measured text block overflowed. One forward and return turn passed per export at both standard widths. All four original file hashes matched. Private files and screenshots stayed outside Git. The web upload flow, native apps, physical readers and the full regression suite were outside this audit. Engine and UI behavior were unchanged.
+
+## Phase 25 · Word heading priority
+
+On 2026-12-29, the original fantasy DOCX from Phase 24 was compared with a separate downloaded app export. The first file of that export held 4,632 nonempty paragraphs, including title material and Chapters 1–5. Only Chapters 6–10 started at the top level. Eleven ordinary paragraphs appeared as headings, and a scene marker had its own file.
+
+Local worker analysis, the two draft previews and fresh Expedition and Keep exports now agree on a three-line title page, ten numbered chapter files and one appendix. The two title lines supply the complete metadata title. The 24 subordinate links stay within the appendix. Chapter 1 is the body landmark. Both exports matched all 8,556 nonempty DOCX paragraphs by section after whitespace normalization, retained all 132 scene markers, and passed EPUBCheck 5.4.0 without repairs. Both input hashes matched afterward.
+
+EPUB.js in Chromium followed 72/72 links and loaded all 24 files at 390 and 768 px and at 390 px with 32 px root text. No measured text overflowed. A forward and return turn passed from Chapter 1 in each mode at both standard widths. The Word and chapter test suites passed 91 tests. This focused regression used the worker and browser reader. It did not exercise a hosted upload, physical device, unrelated manuscripts or the full synthetic benchmark.
+
 ## Paged reader
 
 Checked locally on 2026-12-23 with synthetic books in Chromium, using foliate-js 1.0.1 inside the opaque sandbox. The [web journey](../examples/qualify_web.py) passed at 390 and 1440 pixels, including page turns by button, tap and arrow key, movement between chapters and a check that no text is cut off at a page edge. A separate run with simulated touch input covered sideways swipes, taps, vertical swipes that scroll the web page, keeping the place after a resize, manual Word breaks, a tall picture and fixed PDF pages. The frame stayed unable to read its parent page. The TypeScript check, web build and job tests passed (39 passed, 1 skipped). Other Python suites were not rerun because no backend code changed. Real tablets, Kindle hardware and other browsers were not tested.
@@ -221,6 +259,16 @@ Checked locally on 2026-12-23 with synthetic books, after the file names, IDs, c
 Checked locally on 2026-12-23. The full suite passed 263 tests with 1 skipped. Of 144 distinct local EPUBs, mostly BookHiiv output from synthetic and private books, 137 were read, rebuilt in all three templates and read back with identical text. The other 7 hold only pictures and were refused. A synthetic EPUB 2 in the style of other tools passed EPUBCheck 5.4.0 without messages in all three templates. The [web journey](../examples/qualify_web.py) passed in Chromium, including repair, a template change, an edited title and an unticked chapter on a re-uploaded book.
 
 Limits: commercially produced EPUBs and physical readers were not tested. CSS selectors with attributes, siblings or pseudo classes are ignored when looking for emphasis, so such italics can be lost.
+
+## Advanced fixed pages
+
+2026-12-29. Automatic selection passed 81 targeted local tests together with EPUBCheck 5.4.0 and Chrome. The run covered [layer detection and rendering](../tests/test_advanced_fixed.py), the PDF and layout suites, two worker/API jobs and three recovery tests. The rebuilt app preselected fixed layout for the illustrated sample. The browser proceeded without format, engine, spread or panel clicks at 390 and 1440 pixels and downloaded an EPUB containing live type and comic links. The API test confirmed the download hash. The web build, TypeScript and targeted Ruff checks passed.
+
+Tests distinguish image-only scans with hidden OCR from comics with detectable gutters. A recipe with two large pictures retained its live text without panel links. A forced separation failure kept page two as an image and preserved live text on pages one and three. Tests also exercised automatic image output after inspection failure, complete separation failure or an artificially reduced layer budget. The previous manual settings are no longer exposed.
+
+The four-page sample produced three pages with live text, one embedded subset, four comic links and an image-only page. A rotated note stayed in the artwork. The sample passed EPUBCheck without messages. Chrome loaded the embedded font and displayed each exported XHTML page at 840 by 1120. Mean absolute channel differences from PDFium stayed below one level out of 255 per page. Tapping a panel enlarged it and tapping again restored the page. Other cases covered a simulated font permission refusal, a forced separation failure, outline-only panels and full-bleed art without gutters.
+
+The in-app preview uses PDF page images. Renderer checks opened the exported XHTML separately. No physical reader, retail platform or real publisher manuscript was tested. Reader support for SVG selection, facing pages and CSS fragment zoom remains unverified outside Chrome. The tests verify spread metadata, not a device’s two-page view.
 
 ## Layout detection and guided flow
 

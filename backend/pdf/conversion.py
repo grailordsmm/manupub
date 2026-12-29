@@ -9,7 +9,8 @@ from .reflow import PAGE_ISSUES, extract_pdf
 
 
 def original_pages(source, output, reason, **options):
-    report = fixed(source, output, **options)
+    # Recovery must always deliver the original page pictures promised below.
+    report = fixed(source, output, recovery=True, **options)
     report["recovery"] = {"reason": reason, "method": "original_pages"}
     report["warnings"].insert(
         0,

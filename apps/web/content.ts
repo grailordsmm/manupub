@@ -13,6 +13,13 @@ export type Entry = {
   category?: string;
   image?: string;
   imageAlt: string;
+  /* Shows the page as a guide with a menu of its sections. */
+  guide: boolean;
+  /* The advice beside the title of a guide, and why. */
+  tip?: string;
+  tipNote?: string;
+  /* The section of a guide whose subsections stand side by side. */
+  columns?: string;
 };
 
 /* Addresses that belong to the site itself. */
@@ -51,6 +58,8 @@ function read(kind: Kind, name: string) {
       ? data.date.toISOString().slice(0, 10)
       : "";
   if (kind === "posts" && !date) fail("add a date, such as 2026-12-28.");
+  if (data.columns && !content.includes(`## ${data.columns}`))
+    fail(`no section is called ${data.columns}.`);
   if (data.image && !existsSync(join(process.cwd(), "public", data.image)))
     fail(`${data.image} is not in the public folder.`);
   const entry: Entry = {
@@ -62,6 +71,10 @@ function read(kind: Kind, name: string) {
     category: data.category,
     image: data.image,
     imageAlt: data.imageAlt ?? "",
+    guide: data.guide === true,
+    tip: data.tip,
+    tipNote: data.tipNote,
+    columns: data.columns,
   };
   return { entry, draft: data.draft === true };
 }

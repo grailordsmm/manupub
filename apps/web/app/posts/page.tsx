@@ -10,7 +10,7 @@ export default function Posts() {
   const posts = entries("posts");
   return (
     <Site>
-      <h1 tabIndex={-1} className="px-4 py-8 display-40 sm:px-8 sm:py-10">
+      <h1 tabIndex={-1} className="px-4 py-8 type-page-title sm:px-8 sm:py-10">
         Blog
       </h1>
       {!posts.length && (
@@ -26,7 +26,7 @@ export default function Posts() {
             {post.category && <Tag>{post.category}</Tag>}
           </p>
           <div className="min-w-0 md:col-span-2">
-            <h2 className="heading-20 wrap-anywhere">
+            <h2 className="type-heading wrap-anywhere">
               {/* The link covers the whole row. */}
               <a
                 href={`/posts/${post.slug}/`}

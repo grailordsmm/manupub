@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { Article } from "@/components/article";
+import { Guide } from "@/components/guide";
 import { Site } from "@/components/site";
 import { entries, slugs } from "@/content";
 
@@ -15,9 +16,10 @@ export async function generateMetadata(props: Props) {
   return { title: `${title} | BookHiiv`, description };
 }
 export default async function Page(props: Props) {
+  const entry = await find(props);
   return (
     <Site>
-      <Article entry={await find(props)} />
+      {entry.guide ? <Guide entry={entry} /> : <Article entry={entry} />}
     </Site>
   );
 }

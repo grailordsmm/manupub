@@ -33,10 +33,22 @@ The thresholds are provisional. They were set on synthetic books, and recipe wor
 ## Three representations
 
 1. **Reflowable** uses [Book JSON](BOOK-SCHEMA.md). Apply a template or map source styles. Emit semantic chapter XHTML, CSS, linked resources and navigation. Word uses this path unless a separately qualified layout renderer exists.
-2. **Fixed layout** uses ordered pages with stable source IDs, width, height, coordinate units, positioned objects, stacking order and available text equivalents. Emit one viewport per page with matching geometry, pre-paginated package metadata, page order and navigation. Check clipping and scale. Do not apply paragraph templates. Place the words of the PDF behind each page picture, transparent, for search and read-aloud. Use top-level PDF bookmarks as the contents list, with a separate page list, when there are at least two in page order. Mark the first page as the cover image.
+2. **Fixed layout** keeps one viewport per PDF page and the original page order. Use verified bookmarks for the contents when there are at least two in page order. Include a separate page list in that case. Mark a complete image of page one as the cover. Select [live layers or page images](#advanced-fixed-pages) automatically. A failed reflow still recovers with original page images. Neither route applies paragraph templates.
 3. **Native EPUB** retains the package graph, original version, layout, styles and IDs. Patch a working copy only for requested edits and verified repairs. Preserve formatting for reflowable input or preserve layout for fixed input. Do not rebuild through Book JSON unless the author chooses a template.
 
 For new packages write the uncompressed mimetype entry first, container locator, OPF metadata, manifest, spine, navigation, XHTML, CSS, cover and referenced assets. Generate EPUB 3. Preserve native navigation conventions when repairing older packages.
+
+### Advanced fixed pages
+
+Analyze every PDF for fixed output during upload, independently of the choice between flowing text and fixed pages. Prefer advanced output if any page has eligible visible text or separable illustrations, if comic gutters are detected or if the PDF specifies facing pages or right-to-left progression. Ordinary scans, invisible OCR layers and flattened art without these features stay on the image route. The command line runs the same analysis at conversion. Neither interface asks the author to pick an engine.
+
+In a mixed book, use live layers only on suitable pages. Keep failed pages as whole images with available native words behind them for search. When no advanced feature survives verification or layered artwork cannot fit the package budget, retry as an image edition. The final edition must pass the normal checks.
+
+For PDF input only, [the layered exporter](../backend/pdf/advanced.py) emits XHTML with inline SVG, one scene per page. Keep visible, horizontal Latin text as selectable runs at the PDF glyph origins, with the original fill color and size. Embed matching, usable TrueType or OpenType faces only when their permission flags allow it under the existing PDF font policy. Repair supported subset character maps from explicit Unicode mappings. Use reader equivalents for unembedded standard Latin fonts and report affected pages. Scans and outlined lettering stay pictures.
+
+Preserve paint order across text, bitmap illustrations and transparent raster groups. Keep unsupported effects, complex scripts, nested forms and restricted type in the artwork. Compare isolated PDF layers recomposited on white against the reference before replacing eligible runs with live type. Keep the complete page image when separation fails or exceeds the worker budget. Record exceptions by page. This comparison checks isolation. It cannot predict a reading app’s font rendering. No editable source vector or original authoring layer names are promised.
+
+Follow the PDF’s facing-page metadata, first side and reading direction. Otherwise display single pages. A wide PDF page stays intact. For illustrated pages with fewer than 80 live words and no recipe signals, look for [comic panels](../backend/pdf/panels.py) at reduced resolution and confirm them again at export size. The detector looks for 2 to 16 substantial rectangular panels separated by light gutters. Order each row in the book’s reading direction and use local fragment links and CSS to zoom and return. Ambiguous layouts retain the full page. The EPUB contains no scripts.
 
 ### Restyled EPUB
 

@@ -22,7 +22,7 @@ export function Process({
         <div className="w-28 md:w-full md:max-w-64">{page}</div>
       </div>
       <div className="flex min-w-0 flex-col justify-center px-(--pad) py-8 sm:py-10">
-        <h1 tabIndex={-1} className="heading-28 sm:heading-32">
+        <h1 tabIndex={-1} className="type-title">
           {title}
         </h1>
         {lead && (

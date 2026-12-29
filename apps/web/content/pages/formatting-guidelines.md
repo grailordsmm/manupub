@@ -2,6 +2,10 @@
 title: Word Formatting Guidelines
 description: How to set up a DOC or DOCX manuscript so it converts cleanly to an eBook, whether it is plain text or already formatted.
 draft: false
+guide: true
+tip: Use Word's Heading 1 style for every chapter title.
+tipNote: In Word, select the title, then choose Home > Styles > Heading 1. This is how we find your chapters.
+columns: Which Guide to Follow
 ---
 
 Your manuscript doesn't need to look finished. It needs to be clear about what each line is: a chapter title, a scene break or ordinary text. These guidelines show how to do that in Word.
@@ -10,15 +14,31 @@ Work on a copy, so your original stays as it is.
 
 ## Which Guide to Follow
 
-| Your manuscript | Follow | In BookHiiv, choose |
-|---|---|---|
-| **Plain.** Mostly one text style, with chapter titles typed as ordinary lines. | Plain Manuscripts | Apply a Template |
-| **Partly formatted.** Some titles are bold, large or centered, but few use Word styles. | Formatted Manuscripts, starting with Heading 1 | Apply a Template |
-| **Fully formatted.** Titles, headings and quotes use Word styles throughout. | Formatted Manuscripts | Keep My Formatting or Apply a Template |
+Find your manuscript below. The [Rules for Every File](#rules-for-every-file) apply to all three.
 
-The Rules for Every File apply to all three.
+### Plain
 
-If you only do one thing, apply **Heading 1** to every chapter title. It is the most reliable way to mark a chapter.
+Choose **Apply a Template**.
+
+Your book is mostly one text style, and chapter titles are typed as ordinary lines, such as Chapter 1.
+
+The template adds the design for your headings, fonts and spacing. Put each chapter title on its own line so we can find it.
+
+### Partly Formatted
+
+Choose **Apply a Template**.
+
+Some titles are bold, large or centered by hand, but few use Word styles.
+
+The template replaces the uneven formatting with one consistent design. Apply Heading 1 to your chapter titles first, because bold or large text alone can be missed.
+
+### Fully Formatted
+
+Choose **Keep My Formatting**.
+
+Titles, headings and quotes use Word styles throughout, and you like how your book looks.
+
+We keep your text styles where possible. If you want a new look instead, choose **Apply a Template**. Your Word styles tell us what each line is.
 
 ## Rules for Every File
 
@@ -74,29 +94,35 @@ Don't rely on an empty line, because it is easy to lose.
 
 ### Example
 
-```text
+Each sheet below starts after a page break.
+
+```manuscript
+> Title page. Title, subtitle and author, each on its own line.
 The Quiet Coast
 A Journey Home
 By Avery Stone
 [page break]
+> Copyright. The first line starts with the word itself.
 Copyright © 2026 Avery Stone
 All rights reserved.
 [page break]
+> Dedication. It starts with For, To or Dedicated to.
 For my mother
 [page break]
+> First chapter. A marker on its own line shows the scene break.
 Chapter 1: The Harbour
 We left the harbour before the rain arrived.
 ***
 By noon the coast was a pencil line.
 [page break]
+> Next chapter. Its title follows the same pattern.
 Chapter 2: The Crossing
 The engine coughed twice and settled.
 [page break]
+> Back page. The usual name on its own line.
 About the Author
 Avery Stone lives by the sea.
 ```
-
-Insert a real page break wherever the example says `[page break]`. Don't type those words.
 
 ## Formatted Manuscripts
 
@@ -190,8 +216,6 @@ If you can, open the file in Word, choose Save As and select **Word Document (.d
 
 ## After You Upload
 
-Check the chapters we found and correct any we missed. We also tell you when something was simplified or left out. Then read through the preview before you publish, especially pictures, tables and notes.
+Check the chapters we found and clear any that are wrong. If one is missing, apply Heading 1 to its title in Word and upload the file again. We also tell you when something was simplified or left out. Then read through the preview before you publish, especially pictures, tables and notes.
 
 No guide can cover every manuscript. If something looks wrong, fix it in Word and upload the file again.
-
-Ready? [Convert your manuscript](/).

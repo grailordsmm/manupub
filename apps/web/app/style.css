@@ -73,6 +73,15 @@
   /* Decorative numbers beside a list, never the only label. */
   --ordinal: var(--ds-gray-700);
 }
+/* Body and small text. Clearing the other Tailwind sizes keeps text-xs, text-lg
+   and larger from working, so every other size comes from the type scale. */
+@theme {
+  --text-*: initial;
+  --text-base: 1rem;
+  --text-base--line-height: 1.5rem;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.25rem;
+}
 @theme inline {
   --radius-sm: 4px;
   --radius-md: 6px;
@@ -135,6 +144,17 @@
       opacity: 0.35;
     }
   }
+  /* As long as one step of How It Works. It starts above the sheet and ends
+     below it. */
+  --animate-scan: scan 4s linear infinite;
+  @keyframes scan {
+    from {
+      transform: translateY(-100%);
+    }
+    to {
+      transform: translateY(168px);
+    }
+  }
   /* Geist materials: the hairline is part of the shadow. */
   --shadow-base: 0 0 0 1px var(--ds-gray-alpha-400);
   --shadow-small: 0 0 0 1px var(--ds-gray-alpha-400), 0 2px 2px #0000000a;
@@ -148,49 +168,79 @@
   --ease-swift: cubic-bezier(0.175, 0.885, 0.32, 1.1);
 }
 
-/* The type scale. Size, line height, tracking and weight travel together.
-   Tracking tightens as the size grows. Text under 20 pixels keeps its own. */
-@utility display-56 {
-  font-size: 56px;
-  line-height: 60px;
-  letter-spacing: -0.04em;
+/* The type scale. Each class is a role and sets size, line height, tracking
+   and weight together, including the change on larger screens. Never add
+   another size beside it. The roles are explained in specs/DESIGN-SYSTEM.md. */
+/* The title of the landing, security and legal pages and of a guide. */
+@utility type-display {
+  font-size: 40px;
+  line-height: 44px;
+  letter-spacing: -0.035em;
   font-weight: 600;
+  @media (width >= 64rem) {
+    font-size: 56px;
+    line-height: 60px;
+    letter-spacing: -0.04em;
+  }
 }
-@utility display-40 {
+/* The title of the blog, a post or a written page. */
+@utility type-page-title {
   font-size: 40px;
   line-height: 44px;
   letter-spacing: -0.035em;
   font-weight: 600;
 }
-@utility heading-32 {
-  font-size: 32px;
-  line-height: 38px;
-  letter-spacing: -0.03em;
+/* The title of a landing section or a step. */
+@utility type-title {
+  font-size: 28px;
+  line-height: 34px;
+  letter-spacing: -0.028em;
   font-weight: 600;
+  @media (width >= 40rem) {
+    font-size: 32px;
+    line-height: 38px;
+    letter-spacing: -0.03em;
+  }
 }
-@utility heading-28 {
+/* A review. As large as a title, but lighter. */
+@utility type-quote {
+  font-size: 24px;
+  line-height: 32px;
+  letter-spacing: -0.022em;
+  font-weight: 400;
+  @media (width >= 40rem) {
+    font-size: 32px;
+    line-height: 40px;
+    letter-spacing: -0.03em;
+  }
+}
+/* A main heading inside an article or guide. */
+@utility type-heading-lg {
   font-size: 28px;
   line-height: 34px;
   letter-spacing: -0.028em;
   font-weight: 600;
 }
-@utility heading-20 {
+/* The heading of a group, card or dialog. */
+@utility type-heading {
   font-size: 20px;
   line-height: 28px;
   letter-spacing: -0.018em;
   font-weight: 600;
 }
-@utility heading-16 {
-  font-size: 16px;
-  line-height: 24px;
-  letter-spacing: -0.011em;
-  font-weight: 600;
-}
-@utility copy-18 {
+/* The sentence under a page title, and article text. */
+@utility type-lead {
   font-size: 18px;
   line-height: 28px;
   letter-spacing: -0.006em;
   font-weight: 400;
+}
+/* The smallest heading, and a term, feature or question above body text. */
+@utility type-label {
+  font-size: 16px;
+  line-height: 24px;
+  letter-spacing: -0.011em;
+  font-weight: 600;
 }
 
 /* The panel of a step fills the window below the step names. */
@@ -335,7 +385,7 @@ body[data-scroll-locked] {
    carries none. */
 @layer components {
   .prose {
-    @apply copy-18 wrap-anywhere;
+    @apply type-lead wrap-anywhere;
   }
   .prose > * + * {
     margin-top: 1.25rem;
@@ -350,13 +400,13 @@ body[data-scroll-locked] {
     margin-top: 0;
   }
   .prose h2 {
-    @apply heading-28;
+    @apply type-heading-lg;
   }
   .prose h3 {
-    @apply heading-20;
+    @apply type-heading;
   }
   .prose h4 {
-    @apply heading-16;
+    @apply type-label;
   }
   .prose a {
     @apply underline decoration-border-hover underline-offset-4 transition-colors hover:decoration-foreground;
@@ -392,14 +442,72 @@ body[data-scroll-locked] {
   .prose pre code {
     padding: 0;
   }
-  /* A wide table scrolls by itself. */
+  .prose a.heading-link {
+    text-decoration: none;
+  }
+  .prose :is(h2, h3) {
+    @apply scroll-mt-16 lg:scroll-mt-8;
+  }
+  /* Lines between the rows only. A table that is too wide scrolls. */
   .prose table {
-    @apply block overflow-x-auto text-base;
+    @apply w-full text-base;
   }
   .prose :is(th, td) {
-    @apply border px-3 py-2 text-start wrap-normal;
+    @apply border-b py-3 pe-6 text-start align-top wrap-normal last:pe-0;
   }
   .prose th {
-    @apply bg-accent font-medium;
+    @apply py-2 text-sm font-medium text-muted-foreground;
+  }
+  .prose td:first-child {
+    font-weight: 500;
+  }
+  /* Three or more columns become one block per row on phones. */
+  @media (width < 40rem) {
+    .prose .stacks :is(tbody, tr, td) {
+      display: block;
+    }
+    .prose .stacks thead {
+      @apply sr-only;
+    }
+    .prose .stacks tr {
+      @apply border-b py-4;
+    }
+    .prose .stacks td {
+      @apply border-0 p-0 wrap-anywhere;
+    }
+    .prose .stacks td + td {
+      margin-top: 0.5rem;
+    }
+    .prose .stacks td + td::before {
+      @apply block text-sm text-muted-foreground;
+      content: attr(data-label);
+    }
+  }
+  /* A guide is read in parts, so its text is smaller and its rules are
+     numbered in circles. */
+  .prose.guide {
+    @apply text-base;
+  }
+  .guide > :is(p, ul, ol) {
+    max-width: 42rem;
+  }
+  .guide > ol {
+    counter-reset: step;
+    list-style: none;
+    padding: 0;
+  }
+  .guide > ol > li {
+    @apply relative ps-10 text-muted-foreground;
+    counter-increment: step;
+  }
+  .guide > ol > li + li {
+    margin-top: 1rem;
+  }
+  .guide > ol > li::before {
+    @apply absolute start-0 top-0 grid size-6 place-items-center rounded-full border border-border-hover bg-background text-sm font-medium text-foreground tabular-nums;
+    content: counter(step);
+  }
+  .guide > ol strong {
+    @apply font-medium text-foreground;
   }
 }

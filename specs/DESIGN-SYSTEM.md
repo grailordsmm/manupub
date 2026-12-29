@@ -6,7 +6,7 @@ Use the styling, never the marks. The Vercel name, triangle and logotype are tra
 
 ## Principles
 
-1. The book is the picture. Show a real page in a real design, never an illustration of one.
+1. The book is the picture. Show a real page in a real design, never an illustration of one. The How It Works stack is the one exception, because it draws the steps and not the book.
 2. Black, white and gray do the work. The backdrop marks book pages, and every other color carries meaning.
 3. Edges are hairlines. Shadows are barely visible and only lift what floats.
 4. Size makes the hierarchy, not color.
@@ -89,21 +89,32 @@ The hairline around text boxes follows Geist and is lighter than the 3 to 1 that
 
 Geist Sans sets interface text. Geist Mono sets the reader position and zoom percentage. It is a variable font (SIL OFL 1.1) that the build serves from the geist package. Never load it from another host. Book pages are the only other type on screen, always in the fonts of their own design. That contrast is deliberate, so never set interface text in a book font. Numbers that change use tabular figures.
 
-Size, line height, tracking and weight belong together. Use the class, not the parts. Classes marked with a star exist in style.css.
+Each class is a role. It sets size, line height, tracking and weight together, and changes size by itself on larger screens. Use the class alone, never with another size, weight or tracking. The type classes live in style.css. The larger and smaller Tailwind sizes, such as text-lg and text-xs, are switched off there and have no effect.
 
-| Style | Size / line | Tracking | Weight | Use |
-|---|---|---|---|---|
-| display-56 * | 56 / 60 | -0.04 | 600 | Hero title from 1,024 pixels |
-| display-40 * | 40 / 44 | -0.035 | 600 | Hero title below that |
-| heading-32 * | 32 / 38 | -0.03 | 600 | Step and landing section titles |
-| heading-28 * | 28 / 34 | -0.028 | 600 | The same titles on phones |
-| heading-20 * | 20 / 28 | -0.018 | 600 | Drop zone, landing step and dialog titles |
-| heading-16 * | 16 / 24 | -0.011 | 600 | Section titles |
-| copy-18 * | 18 / 28 | -0.006 | 400 | Hero lead, feature statements, questions |
-| text-base font-medium | 16 / 24 | 0 | 500 | Landing feature headings with 18 pixel icons |
-| text-base | 16 / 24 | 0 | 400 | Reading text: leads, stages, features, answers |
-| text-sm | 14 / 20 | 0 | 400 | Help, facts, step names and compact controls. The smallest size. |
-| Button | 16, 14 | 0 | 500 | Buttons only |
+| Role | Phone | Larger screens | Tracking | Weight | Use |
+|---|---|---|---|---|---|
+| type-display | 40 / 44 | 56 / 60 from 1,024 | -0.035, -0.04 | 600 | Title of the landing, security and legal pages and of a guide |
+| type-page-title | 40 / 44 | Same | -0.035 | 600 | Title of the blog, a post or a written page |
+| type-title | 28 / 34 | 32 / 38 from 640 | -0.028, -0.03 | 600 | Landing section and step titles |
+| type-quote | 24 / 32 | 32 / 40 from 640 | -0.022, -0.03 | 400 | Author reviews |
+| type-heading-lg | 28 / 34 | Same | -0.028 | 600 | Main headings inside an article or guide, numbers of the step stack |
+| type-heading | 20 / 28 | Same | -0.018 | 600 | Drop zone, groups of controls, facts, dialogs |
+| type-lead | 18 / 28 | Same | -0.006 | 400 | The sentence under a page title, article text |
+| type-label | 16 / 24 | Same | -0.011 | 600 | The smallest heading, and a feature, format, term or question above its body text |
+| text-base | 16 / 24 | Same | 0 | 400 | Body text |
+| text-sm | 14 / 20 | Same | 0 | 400 or 500 | Help, facts, tags, step names and compact controls. The smallest size. |
+| Button | 16, 14 | Same | 0 | 500 | Buttons only |
+
+Pair the roles the same way everywhere.
+
+| Place | Pair |
+|---|---|
+| Top of a page | type-display with type-lead in muted-foreground, 16 to 20 pixels apart |
+| Section | type-title alone |
+| Feature, format, term, question | type-label in foreground with text-base in muted-foreground |
+| Group or example | type-heading with text-base or text-sm in muted-foreground |
+
+Only the logo, the publishing logos, font samples and book pages use sizes of their own.
 
 Tracking is in ems and tightens as the size grows. Every title is semibold. Geist sets marketing titles in regular weight at -0.06 em, which read as thin and cramped here. Headings balance their lines and paragraphs avoid a lone last word.
 
@@ -134,7 +145,7 @@ The page behind a dialog fades to Gray 100 at 80%. It is not darkened.
 
 ## Motion
 
-Colors change over 150 ms with cubic-bezier(0.4, 0, 0.2, 1). Dialogs open over 200 ms with the swift curve, cubic-bezier(0.175, 0.885, 0.32, 1.1). The lines of a plain page dim one after another while the file is read. The landing logo and author reviews have their own motion rules below. Honor reduced motion for other effects.
+Colors change over 150 ms with cubic-bezier(0.4, 0, 0.2, 1). Dialogs open over 200 ms with the swift curve, cubic-bezier(0.175, 0.885, 0.32, 1.1). The lines of a plain page dim one after another while the file is read. The sheets of the How It Works stack move over 500 ms and its panels fade over 300 ms. The landing logo and author reviews have their own motion rules below. Honor reduced motion for other effects.
 
 ## Components
 
@@ -152,9 +163,8 @@ Colors change over 150 ms with cubic-bezier(0.4, 0, 0.2, 1). Dialogs open over 2
 | Tag | A Gray 200 pill in 14 pixel text, for a fact of one to four words. Never for a warning or an error. |
 | Tooltip | A black label with 14 pixel white text that names an icon button on hover or keyboard focus. Set `title` on the shared Button. Never show the browser’s own. |
 | Info button | A 16 pixel icon in a small plain button beside a title or action, at most one each. It opens a small white card on click, because phones have no hover. For background help only. A tag can open the same card, as on suggested chapters. |
-| Notes | Minor advice folded into one row with its count, using the accordion. Closed at first. |
 | Change row | A full-width row with an icon, a name, an optional tag and an arrow, on the Download step. |
-| Section | heading-20 above its controls, 32 pixels below a hairline that runs the full width of its cell. No box and no icon. Lists, switches and choices are rows between full-width hairlines. |
+| Section | type-heading above its controls, 32 pixels below a hairline that runs the full width of its cell. No box and no icon. Lists, switches and choices are rows between full-width hairlines. |
 | Drop zone | White with a dashed Gray 700 edge and the format icons. Turns light gray with a black edge while a file is held over it. |
 | Book page | A 3:4 white sheet with 2 pixel corners on the backdrop. It shows a sample chapter, or the visitor's title page in the chosen design. Before a design is known, or without a template, it is a plain page. |
 | Process panel | Two cells of the frame. The book page takes two fifths on the backdrop, the work three fifths. On phones the page sits above, small. From 768 pixels it is as high as the window allows, between 560 and 960 pixels, like the two-column panel. |
@@ -162,20 +172,25 @@ Colors change over 150 ms with cubic-bezier(0.4, 0, 0.2, 1). Dialogs open over 2
 | Preview controls | Center a white floating toolbar with 12 pixel corners and shadow-small in the 64 pixel row below the book on #f6f7f8. Group navigation, zoom and display controls with short vertical dividers. Center the chapter selector above the sheet, up to 350 pixels wide with 8 pixel corners and a 40 pixel minimum height (44 on touch). |
 | Steps | The first row of the frame, with five joined cells 56 pixels high. Each has its number in the ordinal color, from 768 pixels, and its name. The current one is white with medium weight text and a 2 pixel black line along the bottom. Finished ones have a tick on the right. Phones show five thin bars with the current name and position. |
 | Stages | Rows of 16 pixel text between full-width hairlines. A gray spoke spinner on the current stage, green ticks for finished ones, small gray dots for the rest. |
-| Facts | Joined cells with what was counted, on Format and Download. A quiet 14 pixel label above a heading-20 value. Empty counts are left out. |
+| Facts | Joined cells with what was counted, on Format and Download. A quiet 14 pixel label above a type-heading value. Empty counts are left out. |
 | Progress | 10 pixels high, black on Gray 200, with the percentage beside it |
 | Message | White floating card with a red or green icon. The card itself stays white. |
-| Dialog | A square white sheet. Two joined 56 pixel cells end it, with the white safe choice on the left and the black confirmation on the right, including for deletion. |
+| Dialog | A square white sheet up to 30 rem wide, with 32 pixel padding (24 on phones) and 16 pixel text. Two joined 64 pixel cells end it, with the white safe choice on the left and the black confirmation on the right, including for deletion. |
 | Note | Hairline box in 14 pixel text. Red text on Red 100 for errors. |
-| Frame | One square hairline box as wide as the content, around the landing page and every step. Sections are cells that share their lines, with no gaps, shadows or rounded corners. On the landing page, from 768 pixels, the thirds line up between sections, and a section title takes the first third. On phones the cells stack. A 21 pixel cross in the hover border color marks the top left and bottom right corners. In the hero the backdrop fills its cell to the edges. |
+| Frame | One square hairline box as wide as the content, around the landing page and every step. Sections are cells that share their lines, with no gaps, shadows or rounded corners. On the landing page, from 768 pixels, the thirds line up between sections, and a section title takes the first third. The hero joins them from 1,024 pixels, with the sample page in the last third. On phones the cells stack. A 21 pixel cross in the hover border color marks the top left and bottom right corners. In the hero the backdrop fills its cell to the edges. |
 | BookHiiv logo | Use the local [GrailHiiv mark](../apps/web/public/bookhiiv.svg) at 32 × 34 pixels, swinging from −75 degrees to upright (−30 degrees) and back with a three-second ease-in-out in each direction. Set BookHiiv in uppercase Geist Sans Medium at 20 pixels, 4 pixels from the mark. The 62 pixel header has a full-width bottom hairline and up to 1,400 pixels of inner width. Leave 45 pixels above the desktop landing frame and 24 on phones. |
 | Site footer | The same on the landing page, blog and written pages. Use a full-width top hairline. Align the links and bottom row to the 1,400 pixel header content. Set 14 pixel medium headings over regular muted links in four columns, two below 768 pixels. |
-| Article | One column up to 46 rem wide, centered in its frame cell. Title in display-40, text in copy-18 and headings in heading-28, 20 and 16. Links are underlined. Wide tables and code scroll by themselves. |
-| Publishing logos | Four plain monochrome logos in a single row, two per row below 768 pixels. Omit headings, links and hover treatments. |
-| Author reviews | Center the stars above a balanced, regular-weight quote, 24 to 40 pixels. Follow it with the author and italic book title. Crossfade reviews over 700 ms and reserve the tallest height. Omit visible controls and counters. |
-| Feature | A quiet 14 pixel label with its icon above one statement in copy-18 |
-| Accordion | Rows in copy-18 without lines or numbers, each with a 16 pixel chevron. A closed row turns light gray under the pointer, with a radius of 6. The answer lines up with the question. |
-| Format icons | The files that go in are white outlines. The EPUB that comes out is black. |
+| Article | One column up to 46 rem wide, centered in its frame cell. Title in type-page-title, text in type-lead and headings in type-heading-lg, type-heading and type-label. Links are underlined. Tables have lines between rows only, with a quiet 14 pixel header and a medium first column. Below 640 pixels, tables of three or more columns become one labelled block per row. Section headings link to themselves and show a link icon on hover or focus. Wide code scrolls by itself. |
+| Guide | A long page to look things up in. It opens like the security page, with a white tip card on the backdrop. The card starts with an uppercase Important tag with a 14 pixel alert icon. Every section is a frame cell in 16 pixel text, at most 42 rem wide, beside the page menu. Numbered rules use 24 pixel hairline circles. Three subsections can stand side by side as joined cells. |
+| Page menu | “On This Page” in 14 pixel text along a hairline, with a black line and medium text on the current section. It takes 17 rem on the right and stays in view from 1,024 pixels. Below that it is a 48 pixel bar that stays at the top, names the current section and unfolds. |
+| Manuscript pages | Plain 3:4 sheets on the backdrop in 14 pixel Geist Sans, because they show a typed manuscript and not a book design. Three in a row, two below 768 pixels. Each caption starts with a medium phrase, followed by quiet text. |
+| Step stack | Five white 168 pixel sheets with 12 pixel corners, laid flat in line on the backdrop, 56 pixels apart, with dashed guides at the outer corners. Each has its number in type-heading-lg and its name in medium 16 pixel text. The current one is solid white with a black edge, black text and a soft even shadow. The others are translucent, and those already passed are the clearest and rise 28 pixels. A soft gray band, 40 pixels high with a darker lower edge, reads down the current sheet once in the four seconds of a step. Reduced motion hides it. From 1,024 pixels the stack takes the first third and its white panel the other two. Between 768 and 1,023 pixels it is 19 rem wide. On phones it sits above the panel. |
+| Publishing logos | Amazon Kindle, Apple Books, Rakuten Kobo and Barnes & Noble in plain monochrome in a single row, two per row below 768 pixels. Recolor each logo to black. Omit headings, links and hover treatments. |
+| Author reviews | Center the stars above a balanced quote in type-quote, up to 42 rem wide. Follow it with the author and italic book title. Crossfade reviews over 700 ms and reserve the tallest height. Omit visible controls and counters. |
+| Feature | A type-label title beside a quiet 18 pixel icon, above one statement in quiet body text |
+| Accordion | Questions in type-label without lines or numbers, each with a 16 pixel chevron. A closed row turns light gray under the pointer, with a radius of 6. The answer lines up with the question. |
+| Format icons | The files that go in are white outlines. The EPUB that comes out is black. They appear 39 pixels wide in the drop zone and 28 beside the names of the supported formats. |
+| Title beside rows | The title takes the first third and the rows the other two. From 768 pixels the title starts 24 pixels down and the rows 32, so the title centers on the first row. |
 
 ## Icons
 

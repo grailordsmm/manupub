@@ -159,13 +159,23 @@ def preserve_structure(book, structured):
         for s in book.sections
         if s.role == "chapter" and s.blocks[0].level == 1
     }
-    additions = {
-        s.blocks[0].id: True
-        for s in structured.sections
-        if s.role == "chapter" and s.blocks[0].id not in original
-    }
-    result = apply_outline(book, additions)
+    additions = {}
+    for s in structured.sections:
+        first = s.blocks[0]
+        if first.id in original:
+            continue
+        if s.role == "chapter" or (
+            s.role in ("front", "back")
+            and first.level == 1
+            and first.wordRole in FRONT_HEADS + BACK_HEADS
+        ):
+            additions[first.id] = s.role
+    nested = {b.id for b in structured.blocks() if b.level == 2 and b.id in original}
+    result = apply_outline(book, dict.fromkeys(additions, True), nested=nested)
     if additions:
+        for section in result.sections:
+            if section.blocks[0].id in additions:
+                section.role = additions[section.blocks[0].id]
         labels = {n.target: n.label for n in structured.toc}
         for node in result.toc:
             if node.target in additions:
@@ -187,9 +197,9 @@ def rename_chapters(book, names):
     return book
 
 
-def apply_outline(book, changes):
+def apply_outline(book, changes, *, nested=()):
     """Move chapter starts on a copy. Text, order and styling stay as they are."""
-    if not changes:
+    if not changes and not nested:
         return book
     book = book.model_copy(deep=True)
     book._files = dict(book._files)
@@ -209,7 +219,10 @@ def apply_outline(book, changes):
         for i, block in enumerate(old.blocks):
             choice = changes.get(block.id)
             starts = not i
-            if choice is True:
+            if block.id in nested and sections:
+                block.level = 2
+                starts = False
+            elif choice is True:
                 block.type, block.level = "heading", 1
                 if book.source.format == "pdf":
                     block.wordRole = "chapter-title"

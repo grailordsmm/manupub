@@ -102,7 +102,7 @@ Pages and posts are Markdown files that the web build turns into static pages.
 | `apps/web/content/pages/about.md` | `/about/` |
 | `apps/web/public/media/photo.jpg` | `/media/photo.jpg` |
 
-The table shows example addresses. The included About page is a draft, so `/about/` is not published yet. The [security page](../apps/web/app/security/page.tsx) at `/security/` and the [privacy policy](../apps/web/app/privacy/page.tsx) at `/privacy/` are React pages. Their claims must pass the [public launch gate](DEPLOYMENT.md#public-launch-gate).
+The table shows example addresses. The included About page is a draft, so `/about/` is not published yet. The [security page](../apps/web/app/security/page.tsx) at `/security/` and the [privacy policy](../apps/web/app/privacy/page.tsx) at `/privacy/` are React pages, as are the [terms](../apps/web/app/terms/page.tsx) at `/terms/`. Their claims must pass the [public launch gate](DEPLOYMENT.md#public-launch-gate).
 
 Name each file in lowercase with hyphens. Begin with these details
 
@@ -121,6 +121,15 @@ The text starts here.
 ```
 
 Title and description are required, and posts need a date. The rest is optional. Pages ignore the category. The title is the main heading, so start sections with `##`. Raw HTML tags are left out. Set `draft` to `false` and rebuild to publish. The date is shown but does not schedule anything. To preview drafts, run `npx.cmd next dev --webpack` in `apps/web`. The build stops and names the file when a detail is missing or wrong. Link to a page from the footer or another page yourself, since only posts are listed.
+
+For a long reference page, add `guide: true`. Each `##` section then gets its own cell and a place in the page menu. These details are optional.
+
+| Detail | Effect |
+|---|---|
+| `tip`, `tipNote` | The advice in the card beside the title, and the reason for it |
+| `columns` | The title of the section whose `###` parts stand side by side. Use three parts. |
+
+Link to a section by its heading in lowercase with hyphens, such as `#rules-for-every-file`. A `- [ ]` list becomes a checklist to tick. To draw the pages of a sample manuscript, use a code block marked `manuscript`. Write `[page break]` on its own line between pages and start a caption with `>`. See the [formatting guidelines](../apps/web/content/pages/formatting-guidelines.md) for an example.
 
 ## Local backend
 
@@ -215,10 +224,11 @@ Use authorized local files and fresh output names. Keep reference editions separ
 ```powershell
 python -m backend out/input.pdf out/reflow.epub --layout reflowable --design fiction-hearth --language en --title "Book title" --author "Author" --remove-running-matter
 python -m backend out/input.pdf out/pages.epub --layout fixed --fixed-dpi 108 --language en --title "Book title" --author "Author"
+python -m backend out/input.pdf out/comic.epub --layout fixed --language en --title "Book title" --author "Author"
 python -m examples.audit_outputs out/reference.epub out/reflow.epub
 ```
 
-Use margin removal only after reviewing recurring print elements. Fixed PDF output defaults to 144 dpi and is compressed automatically only when the EPUB would be too large. Choose a resolution explicitly to turn that off.
+Use margin removal only after reviewing recurring print elements. Fixed PDF output automatically chooses layers or images and detects spreads and comic panels. It defaults to 144 dpi and compresses artwork when needed. Choose a resolution explicitly to turn off the resolution and quality retries.
 
 ### PDF Preserve fonts
 

@@ -12,11 +12,10 @@ import {
 import { Button } from "@/components/ui/button";
 import { Facts } from "@/components/facts";
 import { Info } from "@/components/info";
-import { Notes } from "@/components/notes";
 import { Section } from "@/components/section";
 import { Tag } from "@/components/tag";
 import { Workbench } from "@/components/workbench";
-import { bytes, keepsPackage, notices, material } from "./api";
+import { bytes, keepsPackage, notices, plural } from "./api";
 import { Reader } from "./reader";
 import type { Workspace } from "./useBook";
 
@@ -56,6 +55,15 @@ export function Result({ w }: { w: Workspace }) {
   const { job, info, report } = w;
   if (!job || !info) return null;
   const saved = info.lastConfig || w.settings;
+  const advanced = report?.advancedLayout;
+  const rasterPages = advanced
+    ? Array.from(
+        new Set([
+          ...advanced.fallbackPages.map((item) => item.page),
+          ...advanced.paintedTextPages,
+        ]),
+      ).sort((a, b) => a - b)
+    : [];
   const kept = !saved || keepsPackage(info, saved);
   const choices = info.modes.length > 1;
   const title = (kept ? null : saved?.metadata?.title) || info.metadata.title;
@@ -75,7 +83,7 @@ export function Result({ w }: { w: Workspace }) {
   const repairs = report?.repairs.length || 0;
   const review = Array.from(
     new Set([
-      ...notices(job.warnings.filter((v) => material(v.code))),
+      ...notices(job.warnings),
       ...issues
         .filter((i) => i.severity?.toUpperCase() !== "INFO")
         .map((i) => {
@@ -89,10 +97,6 @@ export function Result({ w }: { w: Workspace }) {
           return "We found a file warning. Review the finished book in your reading app.";
         }),
     ]),
-  );
-  const notes = notices(
-    job.warnings.filter((v) => !material(v.code)),
-    ["pdf_fixed_recovery"],
   );
   const skipped = [
     (saved?.template || saved?.fonts) && "design changes",
@@ -116,7 +120,7 @@ export function Result({ w }: { w: Workspace }) {
     >
       <h1
         tabIndex={-1}
-        className="flex items-center gap-2.5 heading-28 sm:heading-32"
+        className="flex items-center gap-2.5 type-title"
       >
         <CircleCheck
           aria-hidden="true"
@@ -129,7 +133,7 @@ export function Result({ w }: { w: Workspace }) {
             : "Your EPUB Is Ready"}
       </h1>
       <div className="mt-4 mb-6 flex flex-wrap items-center gap-x-3 gap-y-2">
-        <h2 className="heading-16 wrap-anywhere">{title || "Your Book"}</h2>
+        <h2 className="type-label wrap-anywhere">{title || "Your Book"}</h2>
         <Tag>
           <Check aria-hidden="true" className="size-3.5 text-success" />
           EPUBCheck Passed
@@ -143,6 +147,60 @@ export function Result({ w }: { w: Workspace }) {
           ["Repairs", repairs],
         ]}
       />
+      {advanced && (
+        <Section title="Your Fixed Pages">
+          <div className="grid gap-2 text-sm">
+            {advanced.liveTextPages > 0 && (
+              <p>
+                You can select text on {advanced.liveTextPages} of{" "}
+                {report?.pages} pages.
+              </p>
+            )}
+            {advanced.embeddedFonts > 0 && (
+              <p>
+                The EPUB includes{" "}
+                {plural(advanced.embeddedFonts, "embedded font")}.
+              </p>
+            )}
+            {advanced.spread !== "single" && (
+              <p>
+                Facing pages read{" "}
+                {advanced.spread === "rtl" ? "right to left" : "left to right"}{" "}
+                in landscape.
+              </p>
+            )}
+            {advanced.panelCount > 0 && (
+              <p>
+                The EPUB includes{" "}
+                {plural(advanced.panelCount, "comic panel link")}. Tap a panel
+                to zoom in and tap again to see the full page.
+              </p>
+            )}
+            {advanced.imageOnlyPages.length > 0 && (
+              <p>
+                Pages without searchable text include{" "}
+                {advanced.imageOnlyPages.join(", ")}.
+              </p>
+            )}
+            {rasterPages.length > 0 && (
+              <p>
+                Some content stayed in the artwork on pages{" "}
+                {rasterPages.join(", ")}.
+              </p>
+            )}
+            {advanced.standardFontPages.length > 0 && (
+              <p>
+                Reader fonts replace standard fonts missing from the PDF on
+                pages {advanced.standardFontPages.join(", ")}.
+              </p>
+            )}
+            <p className="text-muted-foreground">
+              This preview shows the original PDF pages. Open the EPUB in a
+              reading app to check how it displays the layout.
+            </p>
+          </div>
+        </Section>
+      )}
       {!report && (
         <p role="status" className="mt-4 text-sm text-muted-foreground">
           We couldn't load the check details. You can still download your EPUB.
@@ -186,8 +244,8 @@ export function Result({ w }: { w: Workspace }) {
         </Info>
       </div>
       <p className="mt-3 text-sm text-muted-foreground">
-        Save your EPUB before you close or reload this tab. BookHiiv has removed
-        the server copy.
+        Download your EPUB before you close or reload this tab. We’ve already
+        deleted our copy.
       </p>
       {w.file && (choices || !kept) && (
         <Section
@@ -220,7 +278,6 @@ export function Result({ w }: { w: Workspace }) {
           )}
         </Section>
       )}
-      <Notes title="Worth Checking" items={notes} />
       <div className="-mx-(--pad) mt-8 -mb-4 flex flex-wrap justify-between [section+&]:mt-0 gap-1 border-t border-border px-[calc(var(--pad)-0.75rem)] pt-4">
         <Button
           variant="ghost"
@@ -248,17 +305,17 @@ export function Result({ w }: { w: Workspace }) {
           onClick={async () => {
             if (
               await w.ask({
-                title: "Delete This Book’s Files?",
+                title: "Delete This Book?",
                 body: "We’ll delete your upload, edits, cover and finished EPUB. Copies on your device stay there. This can’t be undone.",
-                action: "Clear Book",
+                action: "Delete Book",
                 cancel: "Keep This Book",
               })
             )
-              w.reset("We cleared this book from the tab.");
+              w.reset("We deleted this book.");
           }}
         >
           <Trash2 />
-          Clear Book
+          Delete Book
         </Button>
       </div>
     </Workbench>

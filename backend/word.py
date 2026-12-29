@@ -39,6 +39,7 @@ from .model import (
 from .reasons import Refusal
 from .word_chapters import chapter_line, combine_headings
 from .word_layout import cached_contents, inspect_margins, positioned, section_settings
+from .word_priority import prioritize_outline
 from .word_simplify import NOTICES, Simplifier, w, xpath
 from .word_styles import (
     HEADING,
@@ -662,6 +663,7 @@ def extract(
     assets, files = [], {}
     anchors = {}
     notes = {}
+    empty_notes = set()
     layout = WordLayout(sections=section_settings(doc))
     with ZipFile(path) as z:
         inspect_margins(z, layout, warnings)
@@ -688,7 +690,28 @@ def extract(
                     and entry.get(w("id"))
                 ):
                     simplifier.run(entry)
-                    notes[kind + entry.get(w("id"))] = entry
+                    key = kind + entry.get(w("id"))
+                    # Word can leave an automatic reference with no note text.
+                    # Only ignore bare placeholders, never custom marks or objects.
+                    if (
+                        entry.find(".//" + w(kind + "Ref")) is not None
+                        and all(child.tag == w("p") for child in entry)
+                        and all(
+                            child.tag == w("pPr")
+                            or (
+                                child.tag == w("r")
+                                and all(
+                                    e.tag in (w("rPr"), w(kind + "Ref"), w("tab"))
+                                    or (e.tag == w("t") and not (e.text or "").strip())
+                                    for e in child
+                                )
+                            )
+                            for p in entry
+                            for child in p
+                        )
+                    ):
+                        empty_notes.add(key)
+                    notes[key] = entry
 
     def asset(data, ref, alt):
         if len(data) > 50_000_000:
@@ -850,6 +873,8 @@ def extract(
                     key = ET.QName(note).localname.removesuffix("Reference") + note.get(
                         qn("w:id")
                     )
+                    if key in empty_notes and not note.get(w("customMarkFollows")):
+                        continue
                     if key not in notes or key in pending or role == "note":
                         changed("changed_note", ref)
                         continue
@@ -943,7 +968,7 @@ def extract(
 
     def place(dest, block, marker, position, i):
         """Add a list item below the deepest open list that can hold it."""
-        level, fmt, _list_id, counter = marker
+        level, fmt, counter, mask = marker
         ordered = fmt != "bullet"
         kind = LIST_FORMATS[fmt] if ordered else None
 
@@ -956,6 +981,7 @@ def extract(
                 items=[[block]],
                 ordered=ordered,
                 listStart=counter if ordered and counter != 1 else None,
+                listMask=mask,
                 numbering=kind if kind != "decimal" else None,
             )
 
@@ -969,6 +995,7 @@ def extract(
             last is not None
             and last.type == "list"
             and last.ordered == ordered
+            and last.listMask == mask
             and (not ordered or counter == (last.listStart or 1) + len(last.items))
             and (last.numbering or "decimal") == (kind or "decimal")
         ):
@@ -977,7 +1004,7 @@ def extract(
             holder.append(fresh())
 
     unresolved = []
-    stack = []
+    body = []
     numbered = next(
         (
             rel.target_part.element
@@ -1111,7 +1138,17 @@ def extract(
             if marker:
                 depth, fmt, key = marker
                 counter, prefix = counters.advance(key, depth)
-                marker = (*marker, counter)
+                # Keep resolved parent ordinals while the final ordinal advances.
+                mask = None
+                if fmt == "decimal" and counters.spec(key, depth)[2].endswith(
+                    (f"%{depth + 1}.", f"%{depth + 1})")
+                ):
+                    match = re.fullmatch(
+                        r"(\(?(?:[0-9]{1,10}\.){0,8})[0-9]+([.)])", prefix
+                    )
+                    if match and prefix != f"{counter}.":
+                        mask = match[1] + "%1" + match[2]
+                marker = (depth, fmt, counter, mask)
                 heading = HEADING.fullmatch(styles[block.style].word_name)
                 if (
                     heading
@@ -1133,6 +1170,18 @@ def extract(
                         changed("changed_list", block.sourceRef)
                     marker = None
         block.wordPosition = position
+        if block.type == "caption" and body and body[-1].type == "image":
+            body[-1].captionId = block.id
+        if marker:
+            place(body, block, marker, position, i)
+        else:
+            body.append(block)
+
+    # Resolve conflicts across the manuscript before splitting it into files.
+    title_page = prioritize_outline(body, styles, meta)
+    front_label = "Title page" if title_page else meta.title or "Front matter"
+    stack = []
+    for block in body:
         if not sections or block.level == 1:
             sections.append(
                 Section(
@@ -1145,7 +1194,7 @@ def extract(
             node = Node(
                 label="".join(r.text or " " for r in block.runs).strip()
                 if block.level
-                else meta.title or "Front matter",
+                else front_label,
                 target=block.id,
             )
             toc.append(node)
@@ -1159,14 +1208,8 @@ def extract(
             )
             stack[-1][1].children.append(node)
             stack.append((block.level, node))
-        dest = sections[-1].blocks
-        if block.type == "caption" and dest and dest[-1].type == "image":
-            dest[-1].captionId = block.id
-        if marker:
-            place(dest, block, marker, position, i)
-        else:
-            dest.append(block)
-    if set(notes) - set(pending):
+        sections[-1].blocks.append(block)
+    if set(notes) - set(pending) - empty_notes:
         changed("changed_note", "word/document.xml")
     for key in pending:
         entry = notes[key]

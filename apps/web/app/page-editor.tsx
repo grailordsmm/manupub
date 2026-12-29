@@ -375,7 +375,10 @@ export function PageEditor({ id, label, value, invalid, onChange }: Props) {
       </div>
       {address !== null && (
         <div className="border-b border-border p-2">
-          <label htmlFor={id + "Link"} className="text-sm">
+          <label
+            htmlFor={id + "Link"}
+            className="pointer-events-none text-sm"
+          >
             Link Address
           </label>
           <div className="flex items-center gap-1">

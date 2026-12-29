@@ -43,6 +43,7 @@ export function SiteFooter({ caps }: { caps?: Caps }) {
         ["EPUB validation", "#faq-validation"],
         ["Security and Compliance", "/security/"],
         ["Privacy Policy", "/privacy/"],
+        ["Terms of Service", "/terms/"],
       ],
     },
   ];

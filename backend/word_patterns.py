@@ -8,7 +8,7 @@ from pathlib import Path
 from statistics import median
 
 from .markup import printed_number
-from .word_chapters import BACK, FRONT, PREFIX
+from .word_chapters import BACK, FRONT, NUMBER, PREFIX
 from .word_elements import ENTRY
 
 CALIBRATION = json.loads(
@@ -142,6 +142,111 @@ def contents(book, blocks, text, roles, labels, visible, issues):
         issues["contents_order"].append(matched[0])
         return ordered_core(matched)
     return set(matched)
+
+
+def heading_series(book, blocks, text, visible, roles, starts, labels, plain, display):
+    """Recover mixed-style members of a series anchored by real top-level headings."""
+    inferred = {w.sourceRef for w in book.warnings if w.code == "inferred_heading"}
+    anchors = {
+        i
+        for i in visible
+        if blocks[i].level == 1
+        and blocks[i].sourceRef not in inferred
+        and starts.get(i) == "chapter"
+        and i not in labels
+    }
+    if len(anchors) < 3:
+        return
+    # A repeated phrase plus a varying title is stronger than a shared first word.
+    words = {i: text[i].split() for i in visible if 0 < len(text[i]) <= 90}
+    prefixes = defaultdict(set)
+    for i in anchors & words.keys():
+        parts = words[i]
+        for n in range(2, min(5, len(parts))):
+            if all(w.isalpha() for w in parts[:n]) and not re.match(
+                PREFIX, text[i], re.IGNORECASE
+            ):
+                prefixes[" ".join(parts[:n]).casefold()].add(" ".join(parts).casefold())
+    known = {prefix for prefix, titles in prefixes.items() if len(titles) >= 3}
+    if not known:
+        return
+    counts = Counter(" ".join(v).casefold() for v in words.values())
+    series = set()
+    for i, parts in words.items():
+        if not any(
+            " ".join(parts[:n]).casefold() in known
+            for n in range(2, min(5, len(parts)))
+        ):
+            continue
+        if i in anchors:
+            series.add(i)
+            continue
+        if (
+            not plain(i)
+            or "\t" in text[i]
+            or "\n" in text[i]
+            or (blocks[i].wordPosition and blocks[i].wordPosition.contentsEntry)
+            or roles.get(i) not in (None, "list")
+            or counts[" ".join(parts).casefold()] != 1
+            or len(parts) > 9
+            or not parts[0][0].isupper()
+            or not (
+                display(i)
+                or (
+                    blocks[i].wordPosition
+                    and (
+                        blocks[i].wordPosition.boundary
+                        or blocks[i].wordPosition.blanksBefore
+                    )
+                )
+            )
+            or not all(
+                re.fullmatch(r"(?:[A-Z]\.){2,}", w)
+                or w == "&"
+                or w.casefold() in {"of", "on", "in", "and", "the", "a", "to", "for"}
+                or (w[0].isupper() and re.fullmatch(r"[\w’'-]+", w))
+                for w in parts
+            )
+        ):
+            continue
+        series.add(i)
+    # A line in a contents list or a group of short labels lacks a body.
+    span = 0
+    for i in reversed(visible):
+        if i in series:
+            if i not in anchors and span < 40:
+                series.remove(i)
+            else:
+                starts[i] = "chapter"
+                roles[i] = "chapter-title"
+            span = 0
+        elif blocks[i].level and blocks[i].sourceRef not in inferred:
+            span = 0
+        else:
+            span += sum(
+                len((r.text or "").split()) for b in blocks[i].walk() for r in b.runs
+            )
+
+    # A lone inferred number just inside a named section is subordinate.
+    # Never downgrade an explicit heading or a number paired with its own title.
+    parent = None
+    for pos, i in enumerate(visible):
+        if i in series:
+            parent = pos
+        elif i in starts:
+            if (
+                parent is not None
+                and pos - parent <= 2
+                and (pos == parent + 1 or len(text[visible[pos - 1]].split()) <= 30)
+                and blocks[i].sourceRef in inferred
+                and i not in labels
+                and NUMBER.fullmatch(text[i])
+                and not (blocks[i].wordPosition and blocks[i].wordPosition.boundary)
+            ):
+                starts.pop(i)
+                blocks[i].level = 2
+                roles[i] = "section-title"
+            parent = None
 
 
 def infer(

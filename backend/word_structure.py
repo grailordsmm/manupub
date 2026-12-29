@@ -23,7 +23,7 @@ from .word_elements import (
     opening_roles,
 )
 from .word_layout import typography
-from .word_patterns import CALIBRATION, audit, infer
+from .word_patterns import CALIBRATION, audit, heading_series, infer
 from .word_review import review
 from .word_styles import SPECIAL, WORD_ROLES, reference_only
 
@@ -500,7 +500,7 @@ def prepare(book, *, overrides=None, rows=None, findings=None):
         and names[i] not in WORD_ROLES
         and reference_only(book.styles, blocks[i].runs)
     }
-    roles = {}
+    roles = {i: blocks[i].wordRole for i in visible if blocks[i].wordRole in TITLE_PAGE}
     starts = {}
     labels = {}
     english = (book.metadata.language or "en").split("-")[0].lower() == "en"
@@ -840,6 +840,25 @@ def prepare(book, *, overrides=None, rows=None, findings=None):
         _title_page,
         display,
     )
+    # In a numbered manuscript, a displayed time shift inside a passage does
+    # not compete with the chapter sequence. Reserve it before guessing titles.
+    if english and "chapter" in starts.values():
+        for i, nxt in itertools.pairwise(visible):
+            if (
+                i != first
+                and i not in starts
+                and i not in roles
+                and plain(i)
+                and not separated(i)
+                and MOMENT.fullmatch(text[i])
+                and len(text[i].split()) >= 2
+                and styles[i]
+                and styles[i].alignment == "center"
+                and plain(nxt)
+                and not separated(nxt)
+                and len(text[nxt].split()) >= 5
+            ):
+                roles[i] = "section-title"
     # Consecutive standalone numbers are usually a list or a contents fragment.
     adjacent_markers = set()
     for i, j in itertools.pairwise(visible):
@@ -1087,6 +1106,46 @@ def prepare(book, *, overrides=None, rows=None, findings=None):
             "reason": reason,
         }
         issues["chapter_review"].append(i)
+    if english:
+        heading_series(
+            book, blocks, text, visible, roles, starts, labels, plain, display
+        )
+        # A run of short profile labels in an appendix is not a second
+        # chapter series. Keep explicit page starts and other named back matter.
+        appendix = False
+        for i in visible:
+            if starts.get(i) == "back":
+                appendix = text[i].casefold() == "appendix"
+            elif appendix and starts.get(i) == "chapter":
+                if blocks[i].level == 1 or separated(i):
+                    appendix = False
+                else:
+                    starts.pop(i)
+                    labels.pop(i, None)
+                    roles[i] = "section-title"
+        for pos, i in enumerate(visible):
+            if i in starts or i in roles or not plain(i) or not pos:
+                continue
+            prev = visible[pos - 1]
+            if (
+                i < boundary
+                and roles.get(prev) == "copyright"
+                and not separated(i)
+                and i == prev + 1
+                and styles[i]
+                and styles[prev]
+                and styles[i].alignment == styles[prev].alignment
+                and (
+                    re.fullmatch(r"isbn(?:-1[03])?\s*:?", text[i], re.IGNORECASE)
+                    or (
+                        len(text[i].split()) <= 6
+                        and not ends_sentence(text[prev])
+                        and text[i][0].islower()
+                        and ends_sentence(text[i])
+                    )
+                )
+            ):
+                roles[i] = "copyright"
     # Repeated bold chapter openings should not be demoted as isolated subheads.
     if len(candidates) >= 3 and not any(blocks[j].level for j in visible):
         for i in candidates:
@@ -1153,6 +1212,9 @@ def _assemble(book, derived, blocks, text, roles, starts, labels):
     derived.toc = []
     stack = []
     decisions = []
+    front_label = meta.title or "Front matter"
+    if any(b.wordRole == "book-title" for b in book.sections[0].blocks):
+        front_label = "Title page"
     for i, b in enumerate(blocks):
         if i in roles:
             b.wordRole = roles[i]
@@ -1170,9 +1232,7 @@ def _assemble(book, derived, blocks, text, roles, starts, labels):
                 blocks=[],
             )
             derived.sections.append(section)
-            label = (
-                labels.get(i, text[i]) if i in starts else meta.title or "Front matter"
-            )
+            label = labels.get(i, text[i]) if i in starts else front_label
             node = Node(label=label, target=b.id)
             derived.toc.append(node)
             stack = [(1, node)]

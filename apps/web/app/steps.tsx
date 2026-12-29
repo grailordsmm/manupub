@@ -4,7 +4,6 @@ import { Button } from "@/components/ui/button";
 import { ChoiceCard, joined } from "@/components/choice-card";
 import { Facts } from "@/components/facts";
 import { Info } from "@/components/info";
-import { Notes } from "@/components/notes";
 import { Tag } from "@/components/tag";
 import { FormField } from "@/components/form-field";
 import { BookPage, PlainPage } from "@/components/book-page";
@@ -22,7 +21,6 @@ import { Progress } from "@/components/ui/progress";
 import { RadioGroup } from "@/components/ui/radio-group";
 import { Spinner } from "@/components/ui/spinner";
 import {
-  request,
   bytes,
   converting,
   keepsPackage,
@@ -31,7 +29,6 @@ import {
   selectedPages,
   hasText,
   notices,
-  material,
   plural,
   reading,
   validIsbn,
@@ -52,7 +49,7 @@ const descriptions: Record<string, string> = {
   preserve_formatting:
     "Keep your text styles where possible. Readers can resize the text, so line and page breaks may change.",
   preserve_layout:
-    "Keep each PDF page as an image. Readers can zoom in, but they can’t resize the text.",
+    "Keep words and pictures in place. Readers can zoom in, but they can’t resize the text.",
 };
 function Languages({ value }: { value: string }) {
   return (
@@ -77,7 +74,7 @@ export function Heading({
 }) {
   return (
     <div className="mb-6">
-      <h1 tabIndex={-1} className="heading-28 sm:heading-32">
+      <h1 tabIndex={-1} className="type-title">
         {children}
       </h1>
       {lead && (
@@ -390,18 +387,11 @@ function FormatStep({ w }: { w: Workspace }) {
   const collection =
     offered.find((c) => c.templates.some((t) => t.id === s.template)) ||
     offered[0];
-  // Header, page number and contents changes are routine for an eBook.
-  const relevant = a.warnings.filter(({ code }) => {
-    if (a.format === "epub" && s.mode !== "apply_template")
-      return !material(code);
-    if (a.format === "pdf" && s.mode === "preserve_layout") return false;
-    return code !== "epub_review";
-  });
-  const changes = notices(relevant.filter((v) => material(v.code)));
-  const notes = notices(
-    relevant.filter((v) => !material(v.code)),
-    ["print_margins", "saved_toc", "running_matter", "fixed_only"],
-  );
+  // An EPUB that keeps its design and a PDF that keeps its pages lose nothing.
+  const intact =
+    (a.format === "epub" && s.mode !== "apply_template") ||
+    (a.format === "pdf" && s.mode === "preserve_layout");
+  const changes = intact ? [] : notices(a.warnings);
   function describe(id: string) {
     const epub = a.format === "epub";
     if (a.modes.includes(id))
@@ -562,7 +552,6 @@ function FormatStep({ w }: { w: Workspace }) {
           )}
         </Section>
       )}
-      <Notes title="Worth Checking" items={notes} />
     </Workbench>
   );
 }
@@ -588,14 +577,9 @@ function ChapterRow({ w, row }: { w: Workspace; row: Chapter }) {
           aria-label={name}
           aria-describedby={row.reviewReason ? "reason-" + row.id : undefined}
           checked={checked}
-          onCheckedChange={(on) => {
-            const wordOverrides = { ...s.wordOverrides };
-            delete wordOverrides[row.id];
-            w.change({
-              wordOverrides,
-              chapters: { ...s.chapters, [row.id]: on === true },
-            });
-          }}
+          onCheckedChange={(on) =>
+            w.change({ chapters: { ...s.chapters, [row.id]: on === true } })
+          }
         />
         {!editing && (
           <span className="min-w-0 wrap-anywhere">
@@ -603,7 +587,7 @@ function ChapterRow({ w, row }: { w: Workspace; row: Chapter }) {
             {row.reviewReason && (
               <span
                 id={"reason-" + row.id}
-                className="block text-xs text-muted-foreground"
+                className="block text-sm text-muted-foreground"
               >
                 {row.detected ? "Check this heading" : "Suggested"}.{" "}
                 {row.reviewReason}
@@ -665,296 +649,8 @@ function ChapterRow({ w, row }: { w: Workspace; row: Chapter }) {
     </li>
   );
 }
-type RoleRow = {
-  similarGroup?: number;
-  id: string;
-  role: string;
-  reason: string;
-  excerpt: string;
-  editable: boolean;
-  confidence: string;
-  region: number;
-  sourceStyle?: string;
-};
-const OUTLINE = [
-  "book-title",
-  "part-title",
-  "chapter-number",
-  "chapter-title",
-  "chapter-subtitle",
-  "section-title",
-  "subheading",
-];
-function CompareStructure({ w, rows }: { w: Workspace; rows: RoleRow[] }) {
-  const s = w.settings!;
-  const found = rows
-    .filter((r) => r.excerpt)
-    .map((r) => {
-      const chosen = s.chapters?.[r.id];
-      const role =
-        s.wordOverrides?.[r.id] ||
-        (chosen
-          ? "chapter-title"
-          : chosen === false && r.role === "chapter-title"
-            ? "body-paragraph"
-            : r.role);
-      return { ...r, now: role, name: s.chapterNames?.[r.id] || r.excerpt };
-    })
-    .filter(
-      (r) =>
-        OUTLINE.includes(r.now) ||
-        OUTLINE.includes(r.role) ||
-        /heading|title/i.test(r.sourceStyle || ""),
-    );
-  if (!found.length) return null;
-  return (
-    <details className="py-2">
-      <summary>Compare your file with the eBook ({found.length} lines)</summary>
-      <div className="max-h-96 overflow-auto" tabIndex={0}>
-        <table className="my-2 w-full text-left">
-          <thead>
-            <tr>
-              <th scope="col" className="py-1 pr-3">
-                In your file
-              </th>
-              <th scope="col" className="py-1">
-                In the eBook
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {found.map((r) => (
-              <tr key={r.id} className="border-t border-border align-top">
-                <td className="py-2 pr-3 break-words">
-                  {r.excerpt}
-                  <small className="block">{r.sourceStyle || "no style"}</small>
-                </td>
-                <td className="py-2 break-words">
-                  {r.name}
-                  <small className="block">
-                    {r.now.replaceAll("-", " ")}
-                    {r.now !== r.role && " (your change)"}
-                  </small>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </details>
-  );
-}
-function ReviewRoles({ w }: { w: Workspace }) {
-  const [data, setData] = useState<{
-    wordReview: RoleRow[];
-    wordRoles: string[];
-  }>();
-  const [search, setSearch] = useState("");
-  const [page, setPage] = useState(0);
-  const [error, setError] = useState(false);
-  const [group, setGroup] = useState<number>();
-  const s = w.settings!;
-  const edits = s.wordOverrides || {};
-  const rows =
-    data?.wordReview?.filter(
-      (r) =>
-        (!group || r.similarGroup === group) &&
-        r.editable &&
-        r.excerpt &&
-        (r.excerpt + " " + r.role).toLowerCase().includes(search.toLowerCase()),
-    ) || [];
-  const offered = new Set(w.info?.chapters?.[s.mode]?.map((r) => r.id));
-  const size = 12;
-  return (
-    <details
-      className="px-(--pad) py-3 text-sm"
-      onToggle={async (e) => {
-        if (!e.currentTarget.open || data || !w.job) return;
-        try {
-          setError(false);
-          setData(
-            await request<{ wordReview: RoleRow[]; wordRoles: string[] }>(
-              "analysis/" + w.job.id,
-            ),
-          );
-        } catch {
-          setError(true);
-        }
-      }}
-    >
-      <summary>
-        Review paragraph roles ({Object.keys(edits).length} changes)
-      </summary>
-      {error ? (
-        <p>Could not load the paragraphs. Close and reopen to retry.</p>
-      ) : !data ? (
-        <p>Loading paragraphs…</p>
-      ) : (
-        <>
-          <p className="my-2">
-            Use Chapters and Sections for chapter starts. These changes apply
-            when you convert.
-          </p>
-          <CompareStructure w={w} rows={data.wordReview || []} />
-          <Input
-            aria-label="Search paragraphs"
-            placeholder="Search text or role"
-            value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
-              setPage(0);
-            }}
-          />
-          {group && (
-            <div className="flex flex-wrap gap-3 py-2">
-              <button
-                type="button"
-                className="underline"
-                onClick={() => {
-                  setGroup(undefined);
-                  setPage(0);
-                }}
-              >
-                Show all paragraphs
-              </button>
-              {rows.length > 1 && rows.length <= 1000 && (
-                <NativeSelect
-                  aria-label="Apply role to matching paragraphs"
-                  value=""
-                  onChange={(e) => {
-                    const role = e.target.value;
-                    if (
-                      !role ||
-                      !window.confirm(
-                        "Apply " +
-                          role.replaceAll("-", " ") +
-                          " to " +
-                          rows.length +
-                          " matching paragraphs?",
-                      )
-                    )
-                      return;
-                    const next = { ...edits },
-                      chapters = { ...s.chapters };
-                    for (const r of rows) {
-                      next[r.id] = role;
-                      if (offered.has(r.id))
-                        chapters[r.id] = role === "chapter-title";
-                    }
-                    if (Object.keys(next).length > 1000) {
-                      w.setError("Select fewer paragraphs to edit at once.");
-                      return;
-                    }
-                    w.change({ wordOverrides: next, chapters });
-                  }}
-                >
-                  <NativeSelectOption value="">
-                    Apply to {rows.length} matches
-                  </NativeSelectOption>
-                  {[
-                    "chapter-title",
-                    "section-title",
-                    "subheading",
-                    "body-paragraph",
-                    "quote",
-                    "verse",
-                    "caption",
-                  ].map((value) => (
-                    <NativeSelectOption key={value} value={value}>
-                      {value.replaceAll("-", " ")}
-                    </NativeSelectOption>
-                  ))}
-                </NativeSelect>
-              )}
-            </div>
-          )}
-          {rows.slice(page * size, (page + 1) * size).map((r) => (
-            <div key={r.id} className="block py-2">
-              <span className="block break-words">{r.excerpt}</span>
-              <small className="block">
-                In your file: {r.sourceStyle || "no style"}. In the eBook:{" "}
-                {(edits[r.id] || r.role).replaceAll("-", " ")}. {r.reason}
-              </small>
-              <NativeSelect
-                aria-label={"Role for " + r.excerpt}
-                value={edits[r.id] || ""}
-                onChange={(e) => {
-                  const next = { ...edits };
-                  if (e.target.value) next[r.id] = e.target.value;
-                  else delete next[r.id];
-                  const chapters = { ...s.chapters };
-                  if (offered.has(r.id)) {
-                    if (e.target.value)
-                      chapters[r.id] = e.target.value === "chapter-title";
-                    else delete chapters[r.id];
-                  }
-                  w.change({ wordOverrides: next, chapters });
-                }}
-              >
-                <NativeSelectOption value="">
-                  Automatic · {r.role}
-                </NativeSelectOption>
-                {data.wordRoles
-                  .filter(
-                    (v) =>
-                      !offered.has(r.id) ||
-                      [
-                        "chapter-title",
-                        "section-title",
-                        "subheading",
-                        "quote",
-                        "verse",
-                        "body-paragraph",
-                        "caption",
-                        "scene-break",
-                      ].includes(v),
-                  )
-                  .map((v) => (
-                    <NativeSelectOption key={v} value={v}>
-                      {v.replaceAll("-", " ")}
-                    </NativeSelectOption>
-                  ))}
-              </NativeSelect>
-              {!group && r.similarGroup && (
-                <button
-                  type="button"
-                  className="block py-1 underline"
-                  onClick={() => {
-                    setSearch("");
-                    setPage(0);
-                    setGroup(r.similarGroup);
-                  }}
-                >
-                  Review similar paragraphs
-                </button>
-              )}
-            </div>
-          ))}
-          <div className="flex justify-between py-2">
-            <button
-              type="button"
-              disabled={!page}
-              onClick={() => setPage(page - 1)}
-            >
-              Previous
-            </button>
-            <span>{rows.length} matches</span>
-            <button
-              type="button"
-              disabled={(page + 1) * size >= rows.length}
-              onClick={() => setPage(page + 1)}
-            >
-              Next
-            </button>
-          </div>
-        </>
-      )}
-    </details>
-  );
-}
 function Chapters({ w }: { w: Workspace }) {
   const s = w.settings!;
-  const [showMore, setShowMore] = useState(false);
   const offered = w.info!.chapters?.[s.mode] || [];
   if (s.mode === "preserve_layout" || keepsPackage(w.info!, s)) return null;
   if (!offered.length)
@@ -966,11 +662,9 @@ function Chapters({ w }: { w: Workspace }) {
         </p>
       </Section>
     );
-  const primary = offered.filter(
-    (r) => r.detected || r.reviewReason || s.chapters?.[r.id],
-  );
-  const rows = showMore || !primary.length ? offered : primary;
-
+  // Weaker matches show only when nothing better was found.
+  const found = offered.filter((r) => r.detected || r.reviewReason);
+  const rows = found.length ? found : offered;
   const kept = rows.filter((r) => s.chapters?.[r.id] ?? r.detected).length;
   if (!rows.length)
     return (
@@ -1005,15 +699,6 @@ function Chapters({ w }: { w: Workspace }) {
         </Tag>
       }
     >
-      {primary.length > 0 && primary.length < offered.length && (
-        <button
-          type="button"
-          className="px-(--pad) py-3 text-sm underline"
-          onClick={() => setShowMore(!showMore)}
-        >
-          {showMore ? "Hide other headings" : "Show other possible headings"}
-        </button>
-      )}
       <ul className="divide-y divide-border">
         {rows.map((r) => (
           <ChapterRow key={s.mode + r.id} w={w} row={r} />
@@ -1449,10 +1134,6 @@ function ConfigureStep({ w }: { w: Workspace }) {
         {previewed && a.cover && <Cover w={w} image={image} />}
         <ExtraPages w={w} tried={tried} />
         <Chapters w={w} />
-        {s.mode === "apply_template" &&
-          ["doc", "docx"].includes(w.info!.format) && (
-            <ReviewRoles key={w.job?.id} w={w} />
-          )}
         {s.mode === "apply_template" && <FontChoices w={w} />}
       </Workbench>
     </form>

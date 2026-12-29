@@ -24,7 +24,9 @@ export function FormField({
   const id = useId();
   return (
     <Field role={undefined} className={className}>
-      <FieldLabel htmlFor={id}>
+      {/* Names the field for screen readers. Only the box itself reacts to the
+          pointer, not the row above it. */}
+      <FieldLabel htmlFor={id} className="pointer-events-none">
         {label}
         {required && (
           <span

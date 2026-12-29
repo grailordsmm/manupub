@@ -71,7 +71,7 @@ export function AuthorReviews() {
               />
             ))}
           </div>
-          <blockquote className="my-6 max-w-[38rem] text-2xl leading-[1.15] tracking-[-0.035em] text-balance sm:text-3xl lg:max-w-[51rem] lg:text-[40px]">
+          <blockquote className="my-6 max-w-[38rem] type-quote text-balance lg:max-w-[42rem]">
             “{quote}”
           </blockquote>
           <figcaption className="flex flex-col items-center gap-1 text-sm sm:flex-row sm:gap-3">

@@ -1,4 +1,4 @@
-"""Pre-paginated EPUB 3. Each PDF page is a picture with its words behind it."""
+"""Pre-paginated EPUB 3 with automatic selection of live layers or images."""
 
 import re
 from dataclasses import dataclass
@@ -167,13 +167,7 @@ def verify_fixed(path, frames, contents=()):
                 raise ValueError("Page raster mismatch")
 
 
-def build_fixed(pdf, meta, dest, *, dpi=144, quality=None):
-    if dpi not in (96, 108, 144):
-        raise ValueError("Unsupported fixed PDF resolution")
-    package, spine, item = package_parts(meta)
-    md = package.find("metadata")
-    ET.SubElement(md, "meta", property="rendition:layout").text = "pre-paginated"
-    ET.SubElement(md, "meta", property="rendition:spread").text = "none"
+def navigation(pdf, meta):
     nav, body = page(meta.title, meta.language)
 
     def listing(kind):
@@ -194,6 +188,19 @@ def build_fixed(pdf, meta, dest, *, dpi=144, quality=None):
                 levels.append(ET.SubElement(levels[-1][-1], NS + "ol"))
             entry(levels[-1], title, index)
     ol = listing("page-list" if contents else "toc")
+    for i in range(len(pdf)):
+        entry(ol, f"Page {i + 1}", i)
+    return nav, contents
+
+
+def build_fixed(pdf, meta, dest, *, dpi=144, quality=None):
+    if dpi not in (96, 108, 144):
+        raise ValueError("Unsupported fixed PDF resolution")
+    package, spine, item = package_parts(meta)
+    md = package.find("metadata")
+    ET.SubElement(md, "meta", property="rendition:layout").text = "pre-paginated"
+    ET.SubElement(md, "meta", property="rendition:spread").text = "none"
+    nav, contents = navigation(pdf, meta)
     frames = []
     total = 0
     with ZipFile(dest, "x", compression=ZIP_DEFLATED) as z:
@@ -255,7 +262,6 @@ def build_fixed(pdf, meta, dest, *, dpi=144, quality=None):
                 # Stores and libraries show the first page as the cover.
                 picture.set("properties", "cover-image")
             ET.SubElement(spine, "itemref", idref=key)
-            entry(ol, label, i)
             z.writestr(f"EPUB/images/{key}.{kind}", data)
             z.writestr("EPUB/" + key + ".xhtml", document(doc))
         readable = sum(bool(f.text) for f in frames)
@@ -282,7 +288,17 @@ def build_fixed(pdf, meta, dest, *, dpi=144, quality=None):
 
 
 def fixed(
-    path, output, *, auto=True, stage=None, dpi=None, expected_source=None, **kwargs
+    path,
+    output,
+    *,
+    auto=True,
+    stage=None,
+    dpi=None,
+    expected_source=None,
+    plan=None,
+    recovery=False,
+    preview_pages=None,
+    **kwargs,
 ):
     """Use the best quality that fits, or exactly the resolution asked for."""
     with (
@@ -293,6 +309,29 @@ def fixed(
             raise ValueError("Changed source PDF")
         dest = Path(folder) / "fixed.epub"
         steps = [(dpi, None)] if dpi else STEPS
+        if not recovery and plan is None:
+            from .advanced import analyze_fixed
+
+            plan = analyze_fixed(pdf)
+        if not recovery and plan["engine"] == "advanced":
+            from .advanced import publish
+
+            report = publish(
+                pdf,
+                meta,
+                source.id,
+                dest,
+                output,
+                steps,
+                plan,
+                preview_pages,
+                auto=auto,
+                stage=stage,
+            )
+            if report is not None:
+                return {**report, "fixedEngine": "advanced"}
+            if preview_pages is not None:
+                preview_pages.clear()
         for scale, quality in steps:
             try:
                 contents = [(title, page) for title, page, _ in bookmark_tree(pdf)]
@@ -315,6 +354,10 @@ def fixed(
             warnings.append(
                 "The page pictures were compressed so that the EPUB stays under 50 MB. Zoom in on the preview to check fine print."
             )
+        if plan and plan["engine"] == "advanced":
+            warnings.append(
+                "The layered edition could not preserve usable layers within the file limits. This EPUB keeps the original page images."
+            )
         result = qualify(
             dest,
             output,
@@ -331,6 +374,7 @@ def fixed(
             "sourceFormat": "pdf",
             "sourceId": source.id,
             "layout": "fixed",
+            "fixedEngine": "image",
             "pdfEngine": "docling-parse",
             "pages": len(frames),
             "textPages": readable,

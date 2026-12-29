@@ -8,7 +8,7 @@ function BookHiivLogo() {
   return (
     <span
       translate="no"
-      className="inline-flex items-center gap-1 text-xl leading-none font-medium uppercase"
+      className="inline-flex items-center gap-1 text-[20px] leading-none font-medium uppercase"
     >
       <img
         src="/bookhiiv.svg"
@@ -48,13 +48,13 @@ export function Site({ children }: { children: ReactNode }) {
         <Frame className="sm:mt-[45px]">
           {children}
           <section className="flex flex-col gap-6 px-4 py-8 sm:flex-row sm:items-center sm:justify-between sm:px-8 sm:py-10">
-            <h2 className="heading-28 sm:heading-32">
+            <h2 className="type-title">
               Ready to Make Your eBook?
             </h2>
             <Button asChild size="lg" className="shrink-0">
               <a href="/">
                 <File />
-                Choose Your File
+                Select File
               </a>
             </Button>
           </section>

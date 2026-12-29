@@ -58,7 +58,6 @@ export type Settings = {
   toc: string;
   coverId: string | null;
   removeRunning?: boolean;
-  wordOverrides?: Record<string, string>;
   chapters?: Record<string, boolean>;
   chapterNames?: Record<string, string>;
   /* Pages a template adds because the file has none. */
@@ -122,6 +121,16 @@ export type Analysis = {
   lastConfig: Settings | null;
 };
 export type Report = {
+  advancedLayout?: {
+    liveTextPages: number;
+    embeddedFonts: number;
+    panelCount: number;
+    spread: "single" | "ltr" | "rtl";
+    fallbackPages: { page: number; reason: string }[];
+    paintedTextPages: number[];
+    imageOnlyPages: number[];
+    standardFontPages: number[];
+  };
   layout?: "fixed" | "reflowable";
   epubcheck: string;
   checks: { messages: { severity: string; message?: string; ID?: string }[] }[];
@@ -385,9 +394,8 @@ export const languages = (
   .split(" ")
   .map((code) => [code, languageName(code)] as const)
   .sort((a, b) => a[1].localeCompare(b[1]));
-// These describe normal steps, not something an author needs to act on.
-const routine = ["inferred_heading", "normalized", "blank_page"];
-export function material(code: string) {
+// Changes to the book itself. Other warnings are advice and stay in the report.
+function material(code: string) {
   return (
     code.startsWith("changed_") ||
     [
@@ -410,11 +418,11 @@ export function material(code: string) {
     ].includes(code)
   );
 }
-export function notices(items: WarningItem[], hidden: string[] = []) {
+export function notices(items: WarningItem[]) {
   return Array.from(
     new Set(
       items
-        .filter((v) => ![...routine, ...hidden].includes(v.code))
+        .filter((v) => material(v.code))
         .map((v) => {
           const page = /^page(\d+)$/.exec(v.sourceRef || "")?.[1];
           const msg = v.message.replace(

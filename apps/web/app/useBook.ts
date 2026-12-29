@@ -412,10 +412,6 @@ export function useBook() {
           !!info.runningMatter &&
           settings.mode !== "preserve_layout" &&
           (settings.removeRunning ?? true),
-        wordOverrides:
-          settings.mode === "apply_template"
-            ? settings.wordOverrides || {}
-            : {},
         chapters: Object.fromEntries(
           (info.chapters?.[settings.mode] || [])
             .filter(

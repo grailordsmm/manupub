@@ -18,21 +18,61 @@ import { tag } from "@/components/tag";
 import type { Caps } from "./api";
 import { useEffect, useState } from "react";
 import { AuthorReviews } from "./author-reviews";
+import { HowItWorks } from "./how-it-works";
 import genres from "./templates.json";
+/* Files that go in are white outlines. The EPUB that comes out is black. */
+function FileIcon({ name, width = 39 }: { name: string; width?: number }) {
+  const filled = name === "EPUB";
+  return (
+    <svg
+      width={width}
+      height={Math.round((width * 58) / 54)}
+      viewBox="0 0 54 58"
+      aria-hidden="true"
+      className={"shrink-0 " + (filled ? "text-foreground" : "text-card")}
+    >
+      <path
+        fill="currentColor"
+        stroke={filled ? "var(--foreground)" : "var(--border-hover)"}
+        d="M8 1H36L52 17V50Q52 57 45 57H8Q2 57 2 50V8Q2 1 8 1"
+      />
+      <path
+        fill={filled ? "#ffffff40" : "var(--accent)"}
+        stroke={filled ? "none" : "var(--border-hover)"}
+        d="M36 1V14Q36 17 39 17H52Z"
+      />
+      {filled ? (
+        <path
+          d="M39 30L27 42 14 29 27 16 34 23 27 30"
+          fill="none"
+          stroke="white"
+          strokeWidth="4"
+        />
+      ) : (
+        <text
+          x="27"
+          y="41"
+          fill="var(--foreground)"
+          fontSize={name === "PDF" ? 15 : 22}
+          fontWeight="600"
+          textAnchor="middle"
+        >
+          {name === "PDF" ? "PDF" : "W"}
+        </text>
+      )}
+    </svg>
+  );
+}
 export function Formats({ staging = false }: { staging?: boolean }) {
   return (
     <div
       className="formats flex items-center justify-center gap-3"
       aria-hidden="true"
     >
-      {[
-        [staging ? "DOCX" : "DOC", "W", false],
-        ["PDF", "PDF", false],
-        ["EPUB", "", true],
-      ]
-        .filter(([name]) => !staging || name !== "PDF")
-        .map(([name, letter, filled]) => (
-          <div className="flex items-center gap-3" key={String(name)}>
+      {[staging ? "DOCX" : "DOC", "PDF", "EPUB"]
+        .filter((name) => !staging || name !== "PDF")
+        .map((name) => (
+          <div className="flex items-center gap-3" key={name}>
             {name === "EPUB" && (
               <ArrowRight
                 size={16}
@@ -41,43 +81,7 @@ export function Formats({ staging = false }: { staging?: boolean }) {
               />
             )}
             <div>
-              <svg
-                width="39"
-                height="42"
-                viewBox="0 0 54 58"
-                aria-hidden="true"
-                className={filled ? "text-foreground" : "text-card"}
-              >
-                <path
-                  fill="currentColor"
-                  stroke={filled ? "var(--foreground)" : "var(--border-hover)"}
-                  d="M8 1H36L52 17V50Q52 57 45 57H8Q2 57 2 50V8Q2 1 8 1"
-                />
-                <path
-                  fill={filled ? "#ffffff40" : "var(--accent)"}
-                  stroke={filled ? "none" : "var(--border-hover)"}
-                  d="M36 1V14Q36 17 39 17H52Z"
-                />
-                {letter ? (
-                  <text
-                    x="27"
-                    y="41"
-                    fill="var(--foreground)"
-                    fontSize={name === "PDF" ? 15 : 22}
-                    fontWeight="600"
-                    textAnchor="middle"
-                  >
-                    {letter}
-                  </text>
-                ) : (
-                  <path
-                    d="M39 30L27 42 14 29 27 16 34 23 27 30"
-                    fill="none"
-                    stroke="white"
-                    strokeWidth="4"
-                  />
-                )}
-              </svg>
+              <FileIcon name={name} />
             </div>
           </div>
         ))}
@@ -129,7 +133,7 @@ export function Drop({
           manuscript.
         </p>
       )}
-      <h2 className="mt-4 heading-20">
+      <h2 className="mt-4 type-heading">
         {active ? (
           "Drop to Select"
         ) : (
@@ -202,9 +206,9 @@ export function Showcase() {
   return (
     <div
       id="designs"
-      className="showcase flex min-w-0 scroll-mt-6 flex-col justify-center bg-stage px-2 pt-8 pb-5 lg:px-5"
+      className="showcase flex min-w-0 scroll-mt-6 flex-col justify-center bg-stage px-2 pt-8 pb-5"
     >
-      <BookPage design={design} className="mx-auto max-w-68 lg:max-w-78" />
+      <BookPage design={design} className="mx-auto max-w-68 xl:max-w-78" />
       <div
         role="group"
         aria-label="Preview sample designs by genre"
@@ -215,7 +219,7 @@ export function Showcase() {
             key={id}
             type="button"
             aria-pressed={id === design}
-            className="min-h-8 rounded-md px-1.5 text-sm lg:px-2 text-muted-foreground transition-colors hover:bg-card/70 hover:text-foreground aria-pressed:bg-card aria-pressed:font-medium aria-pressed:text-foreground aria-pressed:shadow-small pointer-coarse:min-h-11"
+            className="min-h-8 rounded-md px-1.5 text-sm lg:px-1 xl:px-1.5 text-muted-foreground transition-colors hover:bg-card/70 hover:text-foreground aria-pressed:bg-card aria-pressed:font-medium aria-pressed:text-foreground aria-pressed:shadow-small pointer-coarse:min-h-11"
             onClick={() => choose(id)}
           >
             {genre}
@@ -232,6 +236,7 @@ const thirds =
 export function Features() {
   return (
     <div id="features" className={"features scroll-mt-6 " + thirds}>
+      <h2 className="sr-only">Features</h2>
       {(
         [
           [
@@ -252,11 +257,15 @@ export function Features() {
         ] as const
       ).map(([Icon, title, description]) => (
         <article key={title} className={cell}>
-          <h3 className="flex gap-2 text-base font-medium text-muted-foreground">
-            <Icon size={18} className="mt-[3px] shrink-0" aria-hidden="true" />
+          <h3 className="flex gap-2 type-label">
+            <Icon
+              size={18}
+              className="mt-[3px] shrink-0 text-muted-foreground"
+              aria-hidden="true"
+            />
             {title}
           </h3>
-          <p className="mt-3 copy-18">{description}</p>
+          <p className="mt-2 text-muted-foreground">{description}</p>
         </article>
       ))}
     </div>
@@ -265,9 +274,7 @@ export function Features() {
 /* The title takes the first third and its content the other two. */
 const block =
   "grid scroll-mt-6 divide-y divide-border md:grid-cols-3 md:divide-x md:divide-y-0";
-const title = "heading-28 sm:heading-32";
-/* Counts a list the way a printed contents page does. */
-const ordinal = (i: number) => String(i + 1).padStart(2, "0");
+const title = "type-title";
 export function Details({ caps }: { caps: Caps }) {
   const [answer, setAnswer] = useState("");
 
@@ -294,7 +301,9 @@ export function Details({ caps }: { caps: Caps }) {
   return (
     <>
       <section id="formats" className={block}>
-        <h2 className={cell + " " + title}>Supported Formats</h2>
+        <h2 className={"px-4 py-8 sm:px-8 md:py-6 " + title}>
+          Supported Formats
+        </h2>
         <dl className="divide-y divide-border md:col-span-2">
           {[
             [
@@ -318,44 +327,18 @@ export function Details({ caps }: { caps: Caps }) {
               <div
                 id={id}
                 key={id}
-                className="grid scroll-mt-6 gap-1 px-4 py-6 sm:grid-cols-[8.5rem_1fr] sm:gap-4 sm:px-8"
+                className="grid scroll-mt-6 gap-1 px-4 py-6 sm:grid-cols-[9.5rem_1fr] sm:gap-4 sm:px-8 md:py-8"
               >
-                <dt className="font-medium">{term}</dt>
+                <dt className="flex h-6 items-center gap-3 type-label max-sm:mb-2">
+                  <FileIcon name={term} width={28} />
+                  {term}
+                </dt>
                 <dd className="text-muted-foreground">{desc}</dd>
               </div>
             ))}
         </dl>
       </section>
-      <section id="how-it-works" className="scroll-mt-6">
-        <h2 className={cell + " " + title}>How It Works</h2>
-        <ol className={"border-t " + thirds}>
-          {[
-            [
-              "Upload Your File",
-              "We check your book and show the available options.",
-            ],
-            [
-              "Review Your Book",
-              "Choose a layout and check your book details.",
-            ],
-            [
-              "Preview and Download",
-              "Review the finished EPUB and save a copy.",
-            ],
-          ].map(([name, text], i) => (
-            <li key={name} className={cell}>
-              <span
-                aria-hidden="true"
-                className="copy-18 text-ordinal tabular-nums"
-              >
-                {ordinal(i)}
-              </span>
-              <h3 className="mt-4 heading-20 md:mt-10">{name}</h3>
-              <p className="mt-1 text-muted-foreground">{text}</p>
-            </li>
-          ))}
-        </ol>
-      </section>
+      <HowItWorks caps={caps} title={title} />
       <AuthorReviews />
       <section id="faq" className={block}>
         <h2 className={cell + " " + title}>Frequently Asked Questions</h2>
@@ -380,7 +363,8 @@ export function Details({ caps }: { caps: Caps }) {
             [
               "faq-retention",
               "How Long Do You Keep My Files?",
-              filePolicy + ` We send the finished EPUB to this tab and delete the server copy. Save it before closing or reloading. If the transfer never starts, the result expires in one minute. Drafts expire after ${caps.draftIdleSeconds / 60} minutes of inactivity. Start Over removes a draft sooner.`,
+              filePolicy +
+                ` We send the finished EPUB to this tab and delete the server copy. Save it before closing or reloading. If the transfer never starts, the result expires in one minute. Drafts expire after ${caps.draftIdleSeconds / 60} minutes of inactivity. Start Over removes a draft sooner.`,
             ],
             ...(caps?.inputs.includes("pdf")
               ? [
@@ -392,7 +376,7 @@ export function Details({ caps }: { caps: Caps }) {
                   [
                     "faq-layout",
                     "Will My Pages Look the Same?",
-                    "Flowing text changes line and page breaks as readers adjust the font size. A fixed PDF layout keeps each page as an image. Zoom in to check small print.",
+                    "Flowing text changes line and page breaks as readers adjust the font size. Fixed layout keeps your PDF pages in place. BookHiiv automatically keeps selectable text where possible and uses page images for complex designs.",
                   ],
                 ]
               : []),
@@ -444,7 +428,7 @@ export function Details({ caps }: { caps: Caps }) {
           onClick={browse}
         >
           <File />
-          Choose Your File
+          Select File
         </Button>
       </section>
     </>

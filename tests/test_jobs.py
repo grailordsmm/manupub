@@ -414,6 +414,54 @@ def test_active_interruption(client, reason):
 
 
 @pytest.mark.skipif(not os.getenv("EPUBCHECK_JAR"), reason="EPUBCheck required")
+def test_advanced_fixed_job(client, tmp_path):
+    from examples.pdf_samples import canvas
+
+    path = tmp_path / "panels.pdf"
+    c = canvas(path)
+    for left in (10, 220):
+        c.setFillColorRGB(0.2, 0.4, 0.5)
+        c.rect(left, 30, 190, 500, stroke=0, fill=1)
+    c.setFillColorRGB(1, 1, 1)
+    c.drawString(40, 470, "A long journey home")
+    c.save()
+    key = upload(client, path.read_bytes(), "pdf")
+    post(client, "analyze", {"id": key, "revision": 0})
+    run(True)
+    assert state(client, key)["state"] == "awaiting_configuration"
+    plan = client.get("/api/analysis/" + key).json()["fixedPlan"]
+    assert plan["engine"] == "advanced"
+    assert plan["layerPages"] == plan["panelPages"] == [1]
+    cfg = dict(config(key), mode="preserve_layout", template=None)
+    post(client, "convert", dict(cfg, advancedFixed={"spread": "rtl"}), "invalid", 422)
+    post(client, "convert", cfg, "advanced")
+    run(True)
+    assert state(client, key)["state"] == "ready", state(client, key)
+    preview = client.get("/api/preview/" + key)
+    assert preview.status_code == 200
+    assert b"data:image/" in preview.content and b"<svg" not in preview.content
+    job = main.store.load(key)
+    folder = main.store.root / key / job["published"]
+    report = json.loads((folder / "report.json").read_text(encoding="utf8"))
+    assert report["advancedLayout"]["panelCount"] == 2
+    assert report["advancedLayout"]["liveTextPages"] == 1
+    assert report["fixedEngine"] == "advanced"
+    assert "advancedFixed" not in report["options"]
+    ticket = post(
+        client, f"jobs/{key}/ticket", {"revision": 1, "kind": "epub"}, status=200
+    )
+    downloaded = client.get(
+        f"/api/download/{key}?kind=epub",
+        headers={"Authorization": "Bearer " + ticket["token"]},
+    )
+    assert (
+        downloaded.status_code == 200 and digest(downloaded.content) == report["sha256"]
+    )
+    with ZipFile(BytesIO(downloaded.content)) as z:
+        assert b"A long journey home" in z.read("EPUB/page-1.xhtml")
+
+
+@pytest.mark.skipif(not os.getenv("EPUBCHECK_JAR"), reason="EPUBCheck required")
 @pytest.mark.parametrize("fmt", ["pdf", "doc", "epub"])
 def test_routes(client, fmt, tmp_path):
     from pathlib import Path

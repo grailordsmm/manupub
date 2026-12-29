@@ -175,12 +175,12 @@ export default function Home() {
         />
         {!started ? (
           <Frame className="sm:mt-[45px]">
-            <section className="hero grid divide-y divide-border md:grid-cols-[1fr_21rem] md:divide-x md:divide-y-0 lg:grid-cols-[1fr_24rem]">
-              <div className="min-w-0 px-4 py-8 sm:px-8 sm:py-10 lg:py-14">
-                <h1 tabIndex={-1} className="display-40 lg:display-56">
+            <section className="hero grid divide-y divide-border md:grid-cols-[1fr_21rem] md:divide-x md:divide-y-0 lg:grid-cols-3">
+              <div className="min-w-0 px-4 py-8 sm:px-8 sm:py-10 lg:col-span-2 lg:py-14">
+                <h1 tabIndex={-1} className="type-display">
                   Turn Your Manuscript Into an eBook
                 </h1>
-                <p className="mt-4 max-w-[34rem] copy-18 text-muted-foreground lg:mt-5">
+                <p className="mt-4 max-w-[34rem] type-lead text-muted-foreground lg:mt-5">
                   {!w.caps
                     ? "Preview your book and download a checked EPUB."
                     : w.caps.siteKey

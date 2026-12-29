@@ -28,10 +28,14 @@ Phases 0–6 implemented for the tested local profiles in [qualification](QUALIF
 | 19 | Word confidence and evidence | Check explicit, contextual and ambiguous lines on the immutable source |
 | 20 | Internal Word role corrections | Validate role changes, navigation, revision isolation and template-only behavior through the API. The earlier review panel was removed from the web app |
 | 21 | Conversion review fixes | Convert rich Word and PDF features with warnings, explain refusals, correct chapters, offer header removal and pass the [recorded checks](QUALIFICATION.md#phase-21--conversion-review-fixes) |
+| 22 | Real manuscript baseline | Compare unchanged Word sources, supplied outputs and fresh exports. Isolate the effect of Heading 1 on copies. |
+| 23 | Word navigation and reflow | Repeat the [two private cases](QUALIFICATION.md#phases-22-and-23--word-output-audit) in both modes and check narrow screens, enlarged text, links and content order. |
+| 24 | [Unseen Word manuscripts](QUALIFICATION.md#phase-24--unseen-word-manuscripts) | Check two new DOCX files against edited EPUBs. Score chapter hierarchy separately from link validity, body text and reader layout. |
+| 25 | [Word heading priority](QUALIFICATION.md#phase-25--word-heading-priority) | Check the isolated title page, numbered chapters, prose, scene markers and appendix depth against the downloaded fantasy export in both modes. |
 
 ## Manuscript detection follow-up
 
-The [local Word benchmark](WORD-BENCHMARK.md) covers whole-book patterns, contents comparison, warnings and reviewable suggestions. On 2026-12-26 the synthetic evaluation reached 91.15% macro F1. The 95% target remains open, as does independent evaluation on authorized, human-labeled books with zero unexplained text loss.
+The [local Word benchmark](WORD-BENCHMARK.md) reached 99.74% macro F1 on the 100 synthetic evaluation layouts in the Phase 23 rerun. Phase 24 preserved all source paragraphs but found only 14 of 19 numbered chapters at the correct level. Phase 25 recovered the five missed chapters on the fantasy regression case. Memoir verse formatting and the 95% macro F1 target with zero unexplained text loss on an independent, human-labeled corpus remain open.
 
 ## Open decisions
 
@@ -45,5 +49,7 @@ When resolving a row record the date, decision, tested versions, evidence locati
 
 
 ## Local conversion follow-up
+
+2026-12-29. The [automatic fixed-layout exporter](CONVERSION-PIPELINES.md#advanced-fixed-pages) uses [pypdfium2](https://github.com/pypdfium2-team/pypdfium2) 5.15.2 for PDF inspection and layered output in the worker. Use the platform wheel with bundled native PDFium in a single isolated worker process. The installed package lists BSD-3-Clause, Apache-2.0 and bundled third-party licenses. Keep its notices with redistributed builds. Public hosting review and physical-reader tests remain open. [Local fixtures](QUALIFICATION.md#advanced-fixed-pages) cover automatic selection, layers and image fallback. The image route still uses Docling.
 
 The updated rules exceed the synthetic Word role target on the existing generator. Real-world evaluation, broader legacy and multilingual fixtures, OCR error rates, and device checks remain open. See the Word benchmark follow-up and the conversion pipeline limits.

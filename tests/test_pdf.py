@@ -217,7 +217,11 @@ def test_pdf_cli(layout, name, tmp_path, corpus, capsys, monkeypatch):
     monkeypatch.setattr("sys.argv", args)
     main()
     result = json.loads(capsys.readouterr().out)
-    assert result.get("analysis", result)["pdfEngine"] == "docling-parse"
+    if layout == "fixed":
+        assert result["fixedEngine"] == "advanced"
+        assert result["advancedLayout"]["liveTextPages"] == 2
+    else:
+        assert result["analysis"]["pdfEngine"] == "docling-parse"
     assert result["layout"] == layout and result["epubcheck"] == "passed"
     assert result["checks"][-1]["messages"] == []
     assert dest.exists()
@@ -362,13 +366,18 @@ def test_fixed_lowers_quality_until_it_fits(corpus, tmp_path, monkeypatch):
         module, "qualify", lambda src, out, *, verify, **_: verify(src) or {"gates": {}}
     )
     options = {"title": "Tide", "author": "Lee", "language": "en"}
-    result = module.fixed(corpus / "illustrated.pdf", tmp_path / "a.epub", **options)
+    source = tmp_path / "flat.pdf"
+    c = canvas(source)
+    c.drawImage(ImageReader(Image.new("RGB", (420, 560), "navy")), 0, 0)
+    c.save()
+    result = module.fixed(source, tmp_path / "a.epub", **options)
+    assert result["fixedEngine"] == "image"
     assert (result["dpi"], result["imageQuality"]) == (108, 85)
     assert any("compressed" in w for w in result["warnings"])
     monkeypatch.setattr(module, "LIMIT", 10)
     monkeypatch.setattr(module, "build_fixed", build_fixed)
     with pytest.raises(Refusal) as caught:
-        module.fixed(corpus / "illustrated.pdf", tmp_path / "b.epub", **options)
+        module.fixed(source, tmp_path / "b.epub", **options)
     assert caught.value.code == "fixed_too_large"
 
 

@@ -77,6 +77,8 @@ A 429 indicates a rate, session or queue constraint. Unavailable workers, storag
 
 ## PDF structure analysis
 
+PDF analysis includes a server-generated `fixedPlan` identifying the image or advanced engine. When inspection succeeds it includes candidate layer pages, panel pages, complex pages, direction and first page side. Send the ordinary `preserve_layout` request without engine, spread or panel options. The worker uses the verified analysis or recomputes it for an older draft. The report records the actual `fixedEngine` as `image` or `advanced`. For layered exports, `advancedLayout` records layer pages, live text and embedded font counts, spread metadata, panel rectangles in viewport pixels, image-only pages, painted text, font substitutions and page fallbacks. The web preview uses only rendered PDF images.
+
 Reflowable PDFs include `elementCounts`, `evidence` counts for matched hints and `pdfFindings` with a code, count, first block ID and message. Check `warnings` for page-specific extraction issues. Both reflow modes offer the same chapter choices. An unchecked row with `reviewReason` is a suggestion. Word-only probabilities and role overrides do not apply. Fixed layout keeps its own navigation.
 
 ```json

@@ -2,6 +2,59 @@
 
 Claude and Codex take turns in this checkout. Follow the [shared workflow](AGENTS.md#shared-workflow-for-claude-and-codex). Before each local commit, add one entry covering its changes directly below this paragraph. Uncommitted changes need no entry.
 
+## 2026-12-29 — Claude — added: fixed layout engine (combined history)
+
+- **Combined commits.** At the owner's request, this commit replaces the five before it, from “optimized: formatting guidelines page, simpler Details” to “updated: agent skills”. Their entries stay below. No other file changed. The merged local branch `backup/bookhiiv-98a4e16` was deleted at the owner's request.
+- **Checks.** The combined files match the last of the five commits apart from this entry. A search of the outgoing changes for common key formats found no credentials. No tests were rerun, because no code changed.
+
+## 2026-12-29 — Claude — updated: agent skills
+
+- **Skills.** `.agents/skills` and `.claude/skills` hold the changes that were already in the checkout. They update the installed Better Auth, Corey Haines, GitHub, Matt Pocock and Vercel skills, add more marketing and engineering skills, and remove files the new versions renamed or dropped. No app code changed.
+- **Checks.** A search for common API key and private key formats in the new and changed files found nothing. The skill contents were not reviewed or run.
+
+## 2026-12-29 — Claude — added: terms page, How It Works and one type scale
+
+One commit for the interface work since the guidelines redesign. Part of it was already uncommitted when this session began and is described here from its diff.
+
+- **Type scale.** `apps/web/app/style.css` replaces the size-named classes with roles such as `type-title` and `type-label`, and turns off the other Tailwind sizes, so text-xs, text-lg and larger have no effect. Pages and components under `apps/web/app` and `apps/web/components` use the roles. The smallest interface text is now 14 pixels, including the reader label and toolbar.
+- **Homepage.** `landing.tsx`, `page.tsx`, `author-reviews.tsx` and `publishing-logos.tsx` in `apps/web/app` align the hero divider with the thirds from 1,024 pixels, use Select File for both buttons, add a hidden Features heading, put file icons beside the formats and center section titles on their first row. The owner replaced Google Play Books with Barnes & Noble. `apps/web/public/publishing/barnes-noble.svg` comes from Wikimedia Commons, recolored black.
+- **Earlier uncommitted work.** Added `apps/web/app/how-it-works.tsx`, the terms at `apps/web/app/terms/page.tsx` with a footer link, and an unpublished Markdown draft in `apps/web/content/pages/terms.md`. Removed the Worth Checking notes and `components/notes.tsx`. `api.ts`, `steps.tsx` and `result.tsx` show only changes to the book. Dialogs in `confirm.tsx` and `ui/alert-dialog.tsx` are larger and take focus themselves. Clear Book became Delete Book. Field labels in `form-field.tsx` and `page-editor.tsx` no longer react to the pointer.
+- **Docs and scripts.** Updated `specs/{DEPLOYMENT,DESIGN-SYSTEM,DEVELOPMENT,UI-UX-SPEC}.md` and `examples/{qualify_web,qualify_staging}.py`.
+- **Checks.** The web build with its type check passed, and Ruff passed on both scripts. The homepage was measured at five widths from 320 or 390 to 1440 pixels without sideways scrolling. The Format step and its preview opened in Chrome with `out/sample.docx`. The security, privacy, guidelines and blog post pages were viewed on desktop.
+- **Skipped.** The test suites and both qualification scripts, because only the interface changed. Details, Convert and Download were not opened after the type change.
+- **Remaining.** Before public launch, replace or remove the made-up reviews, check each store's rules for its logo, and confirm that contact@bookhiiv.com receives mail. The preview stayed on Opening Preview in the Claude app's built-in browser but opened in Chrome. The cause is unknown. Run `examples/qualify_web.py` before the next release.
+
+## 2026-12-29 — Codex — added: automatic fixed-layout PDF conversion
+
+- **Engine.** `backend/pdf/{advanced,layers,panels,fixed,conversion}.py` and `requirements{,-qa}.txt` move PDFium into the worker runtime. Inspect each PDF for usable text, permitted fonts, artwork, facing pages and comic gutters. Preserve paint order and page geometry, include a complete cover and bookmarks, and add script-free panel zoom. Keep difficult pages as images. Retry an image edition if no benefits survive or the layered package exceeds its budget. Failed reflow retains the original image recovery route.
+- **App.** `backend/workers/{engine,runner}.py` save and verify the analysis, keep the preview image-only and report the actual engine. `apps/web/app/{api.ts,landing.tsx,steps.tsx,result.tsx}` explain fixed pages and surface what survived conversion without adding settings.
+- **Evidence.** `tests/{test_advanced_fixed,test_jobs,test_pdf}.py` and `specs/{API-SPEC,CONVERSION-PIPELINES,DEVELOPMENT,PRODUCT-SPEC,QUALIFICATION,ROADMAP,TECH-STACK,TESTING,UI-UX-SPEC}.md` cover automatic selection, export, fallback, the CLI example and reader limits.
+- **Checks.** 81 targeted tests passed locally with EPUBCheck 5.4.0, disposable Redis, real workers and Chrome. The built site completed the illustrated PDF flow without engine choices. Checked 390 and 1440 px widths, download integrity, layer rendering and zoom. The web build, TypeScript, targeted Ruff and whitespace checks passed. Tests ran in the working checkout with separate UI edits present.
+- **Remaining.** Synthetic books only. Physical readers, retailer previews, publisher manuscripts and production hosting remain unverified. Unrelated web and skill changes stay outside this commit.
+
+## 2026-12-29 — Codex — optimized: Word heading priority and EPUB reflow
+
+Phases 22–25 covered the initial manuscript audit, Word fixes, two unseen books and a repeat of the fantasy case against the downloaded app export. Private manuscripts, comparison files and reader screenshots remain outside Git.
+
+- **Word structure.** `backend/word.py` and the new `backend/word_priority.py` resolve conflicting outlines before splitting the book. A separate opening page can supply title, subtitle and author. Consecutive chapter numbers with supporting layout or heading evidence outrank stray levels. Keep prose and scene breaks out of navigation and nest appendix entries. `backend/{chapters,word_patterns,word_structure}.py` recover mixed heading series, retain genuine nested numbers, carry named front and back sections into Keep, and handle time shifts, copyright continuations and ISBN labels.
+- **EPUB and schema.** `backend/{model,word,markup,epub}.py` preserve decimal list prefixes and real notes, ignore empty automatic note placeholders, mark title pages despite leading blanks and omit unlinked empty opening files. Reader CSS limits excessive blank space, wraps oversized text, bounds indents and centers space-padded headings in Keep.
+- **Evidence.** Added synthetic regressions in `tests/test_word_reflow.py`. Updated `specs/{BOOK-SCHEMA,FORMATTING-ENGINE,QUALIFICATION,ROADMAP}.md` with list masks, detection rules, separate baselines and results. Phase 23 reached 20/20 and 27/27 linked destinations in both modes. Phase 24 exposed five misplaced chapters on an unseen manuscript.
+- **Checks.** Phase 25 passed 91 Word and chapter tests. Worker previews and both new exports showed a separate title page, all ten chapters and one appendix. Expedition and Keep passed EPUBCheck 5.4.0 without repairs. All 8,556 nonempty paragraphs matched in order per export. EPUB.js followed 72/72 links and showed no measured text overflow at 390 or 768 px or with enlarged phone text. Ruff and Git whitespace checks passed.
+- **Remaining.** Phase 25 focused on the reported Word failure, so hosted upload, physical readers, other books and the full benchmark were not rerun. Poetry formatting and independent human-labeled evaluation remain open. The owner deferred AI. Keep external processing off and avoid new formatting warnings.
+
+## 2026-12-29 — Claude — optimized: formatting guidelines page, simpler Details
+
+One commit for the guidelines redesign and the removal of three review controls. The conversion engine did not change, and the site header and footer were left alone at the owner's request.
+
+- **Guide layout.** Added `apps/web/components/{guide,contents,markdown,manuscript-pages}.tsx`. A page with `guide: true` gets a split opening with a tip card, a menu that marks the current section, joined columns, numbered rules and sample manuscript sheets. `apps/web/content.ts` reads the new details and `apps/web/app/[slug]/page.tsx` picks the layout. The patterns follow Vercel's product, pricing and docs pages.
+- **Shared Markdown.** `apps/web/components/article.tsx` and `apps/web/app/style.css` give posts and pages lighter tables, headings that link to themselves and checklists to tick. Ticks are not saved.
+- **Guidelines text.** `apps/web/content/pages/formatting-guidelines.md` opens with an Important card about Heading 1. Each of the three manuscript types starts with the option to choose. Fully Formatted now recommends Keep My Formatting. Authors with a missing chapter are told to fix it in Word and upload again.
+- **Details step.** Removed Review paragraph roles, Compare your file with the eBook and Show other possible headings from `apps/web/app/steps.tsx`, because authors prepare their manuscript with the guidelines. Weaker heading matches show only when nothing was detected or suggested. `api.ts` and `useBook.ts` no longer send `wordOverrides`. The API and engine still accept it. Do not bring the panel back without the owner's agreement.
+- **Docs and checks.** Updated `specs/{DESIGN-SYSTEM,DEVELOPMENT,UI-UX-SPEC}.md` and removed the panel's steps from `examples/qualify_web.py`.
+- **Checks.** The web build passed after the last edit. The type check passed after the Details change, and later edits were type checked by the build. Ruff passed on `qualify_web.py`. The guidelines page was checked in a browser at 375, 768 and 1440 pixels, and later wording edits at desktop width only. The synthetic `out/sample.docx` went through Details and converted on the local site.
+- **Skipped.** The test suites and the full `examples/qualify_web.py` journey, because only the interface and content changed. The fallback list for books without detected chapters was not tried.
+- **Next.** Run `examples/qualify_web.py` before the next release.
+
 ## 2026-12-28 — Claude — optimized: generation engine (lone # scene breaks, combined history)
 
 - **Combined commits.** At the owner's request, this commit replaces the five before it, from “added: pages (terms, privacy)” to the first “optimized: generation engine”. Their entries stay below. The hash 580cfbf in an older entry refers to the first of them and is no longer on `main`. The local branch `backup/before-squash-2026-12-28` keeps the originals.

@@ -260,6 +260,17 @@ def inline(characters):
     )
 
 
+def reflow_value(prop, value):
+    """Limit print-sized Word dimensions when a reading column is narrow."""
+    if prop == "font-size" and float(value.removesuffix("rem")) > 4:
+        return f"min({value}, max(2rem, 7vw))"
+    if prop in ("margin-left", "margin-right", "text-indent"):
+        amount = float(value.removesuffix("em"))
+        if abs(amount) > 2:
+            return f"min({value}, 12%)" if amount > 0 else f"max({value}, -12%)"
+    return value
+
+
 class Markup:
     """One consistent plan for writing a book and for checking the result."""
 
@@ -389,6 +400,8 @@ class Markup:
             def name(kind, values):
                 if not values:
                     return None
+                if self.book.source.format in ("doc", "docx"):
+                    values = tuple((k, reflow_value(k, v)) for k, v in values)
                 if (kind, values) not in names:
                     label, n = kind, 1
                     while label in taken:
@@ -472,6 +485,12 @@ class Markup:
             else:
                 names.append(self.classes.get(block.id))
         names.append(role)
+        if (
+            block.level == 1
+            and "word-spaced-title" in self.known
+            and re.match(r" {8,}\S", "".join(r.text or "\n" for r in block.runs))
+        ):
+            names.append("word-spaced-title")
         if block.pageAlign:
             names.append("page-" + block.pageAlign)
         if block.wordPosition and block.wordPosition.boundary:

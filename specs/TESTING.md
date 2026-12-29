@@ -14,6 +14,7 @@ Build the fixture library before integrating engines. Use synthetic or authorize
 | Poetry | Stanza gaps, significant spaces and hard line breaks survive |
 | Academic book | Tables, citations, superscripts, footnotes and backlinks remain connected |
 | Illustrated children's book | Fixed pages match count, aspect ratio and placement without clipping |
+| [Advanced fixed pages](../tests/test_advanced_fixed.py) | Compare rendered pages in Chromium, confirm live glyphs and font loading, restricted-font fallback, layer order, spread sides, gutter order, tap to zoom and return, cover and bookmarks. Check EPUBCheck and rejection of a changed page. |
 | Print novel PDF | Reconstruct paragraphs and retain genuine repeated prose while flagging uncertain running headers |
 | [Plain and typeset PDFs](../tests/test_pdf_structure.py) | Check chapter labels, tags, bookmarks, verse, double spacing, page boundaries and printed contents. Recover only corroborated headings. Distinguish overprinted cells from repeated lines. Retain uncertain hyphens. Force missing or reordered text, lost links or emphasis and a moved picture. Check the rebuilt text, assets, EPUB markup and unchanged source bytes. |
 | PDF recovery | Preserve a page when an extracted cell disappears. Download a reflow with four complex pages and one readable page. Convert an entirely ambiguous PDF through the CLI. Force a final comparison failure in the worker and check its fixed preview, original page order, stages, metadata, applied options and fresh EPUBCheck pass. Confirm a changed source or failed fallback leaves no download. |
@@ -147,6 +148,8 @@ A few class names carry no style and exist for the browser checks: pick, hero, f
 Run `python -m pytest tests/test_pages.py tests/test_jobs.py::test_configure_previews_and_covers`. Check original text prefills, whole-page replacement without duplicates, unchanged headings, missing sections, reading order, escaped text, original title and byline, OPF metadata edits, replacement covers, chapter spacing and PDF choices. Reject duplicate, unselected, blank or unsupported additions. The rules of an uploaded EPUB must load nothing in its preview. The [web journey](../examples/qualify_web.py) checks switches, retained drafts, blank-field focus, preview text, covers and fonts.
 
 ## Layout and formatting detection
+
+For automatic fixed pages, set `EPUBCHECK_JAR`, `CHROMIUM_PATH` and `BOOKHIIV_TEST_REDIS` as described in [development](DEVELOPMENT.md). Build the web export and set `BOOKHIIV_TEST_ADVANCED_WEB=1` to include the browser journey. Run `python -m pytest tests/test_advanced_fixed.py tests/test_jobs.py::test_advanced_fixed_job tests/test_jobs.py::test_routes[pdf]`. Check that a picture book proceeds without engine controls. Require the downloaded file to match the job hash. Cover invisible OCR, flattened art, comic gutters, recipes, source spreads, partial page failure and whole-book retry.
 
 Run `python -m pytest tests/test_layouts.py` with EPUBCheck. Check picture books, comics, cookbooks, designed pages, novels with a map or plates and scans, the four ways an EPUB declares fixed pages, raw and formatted Word files, numbered titles against lists, both contents lists, landmarks, and the words, bookmarks and cover of fixed pages. Run the PDF tests as well after changing text recognition.
 

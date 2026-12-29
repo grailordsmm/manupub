@@ -24,7 +24,7 @@ export function Facts({
           className="grow basis-16 bg-muted px-3 py-4 first:pl-(--pad) sm:px-4"
         >
           <dt className="text-sm text-muted-foreground">{label}</dt>
-          <dd className="mt-0.5 heading-20 whitespace-nowrap tabular-nums">
+          <dd className="mt-0.5 type-heading whitespace-nowrap tabular-nums">
             {typeof value === "number" ? value.toLocaleString("en") : value}
           </dd>
         </div>

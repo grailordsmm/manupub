@@ -75,7 +75,7 @@ function fontOption(id: string, name: string) {
     >
       <Select.ItemText>
         <span
-          className={id === "template" ? "text-sm" : "text-lg leading-normal"}
+          className={id === "template" ? "text-sm" : "text-[18px] leading-normal"}
           style={
             id === "template" ? undefined : { fontFamily: `"sample-${id}"` }
           }

@@ -1,16 +1,22 @@
 import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 
-/* The layout shared by the security page and the privacy policy. */
+/* The layout shared by the security page, the privacy policy and
+   the terms. */
 
 const cell = "px-4 py-8 sm:px-8 sm:py-10";
-const heading = "heading-28 sm:heading-32";
+const heading = "type-title";
 
 export const link =
   "text-foreground underline decoration-border-hover underline-offset-4 transition-colors hover:decoration-foreground";
 export const email = (
   <a href="mailto:privacy@bookhiiv.com" className={link}>
     privacy@bookhiiv.com
+  </a>
+);
+export const contactEmail = (
+  <a href="mailto:contact@bookhiiv.com" className={link}>
+    contact@bookhiiv.com
   </a>
 );
 export const securityEmail = (
@@ -36,10 +42,10 @@ export function TrustHero({
   return (
     <header className="grid divide-y divide-border md:grid-cols-[1fr_21rem] md:divide-x md:divide-y-0 lg:grid-cols-[1fr_24rem]">
       <div className="flex min-w-0 flex-col justify-center px-4 py-8 sm:px-8 sm:py-10 lg:py-14">
-        <h1 tabIndex={-1} className="display-40 lg:display-56">
+        <h1 tabIndex={-1} className="type-display">
           {title}
         </h1>
-        <p className="mt-4 max-w-[34rem] copy-18 text-muted-foreground lg:mt-5">
+        <p className="mt-4 max-w-[34rem] type-lead text-muted-foreground lg:mt-5">
           {lead}
         </p>
         {note && <p className="mt-4 text-sm text-muted-foreground">{note}</p>}
@@ -91,7 +97,7 @@ export function TrustPanel({
               <Icon size={16} />
             </span>
             <div className="min-w-0 pt-0.5">
-              <p className="font-medium">{name}</p>
+              <p className="type-label">{name}</p>
               <p className="text-sm text-muted-foreground">{text}</p>
             </div>
           </li>
@@ -111,7 +117,7 @@ export function TrustCards({ title, cards }: { title: string; cards: Cards }) {
       <ul className="grid gap-px border-t bg-border md:grid-cols-2">
         {cards.map(([Icon, name, text]) => (
           <li key={name} className={cell + " bg-muted"}>
-            <h3 className="flex gap-2 text-base font-medium">
+            <h3 className="flex gap-2 type-label">
               <Icon
                 size={18}
                 className="mt-[3px] shrink-0"
@@ -119,7 +125,7 @@ export function TrustCards({ title, cards }: { title: string; cards: Cards }) {
               />
               {name}
             </h3>
-            <p className="mt-3 text-muted-foreground">{text}</p>
+            <p className="mt-2 text-muted-foreground">{text}</p>
           </li>
         ))}
       </ul>
@@ -136,14 +142,14 @@ export function TrustTopic({ id, title, rows }: Topic) {
       id={id}
       className="grid scroll-mt-6 divide-y divide-border md:grid-cols-3 md:divide-x md:divide-y-0"
     >
-      <h2 className={cell + " " + heading}>{title}</h2>
+      <h2 className={"px-4 py-8 sm:px-8 md:py-6 " + heading}>{title}</h2>
       <dl className="divide-y divide-border md:col-span-2">
         {rows.map(([term, text]) => (
           <div
             key={term}
-            className="grid gap-1 px-4 py-6 sm:grid-cols-[12rem_1fr] sm:gap-6 sm:px-8"
+            className="grid gap-1 px-4 py-6 sm:grid-cols-[12rem_1fr] sm:gap-6 sm:px-8 md:py-8"
           >
-            <dt className="font-medium">{term}</dt>
+            <dt className="type-label">{term}</dt>
             <dd className="min-w-0 text-muted-foreground">{text}</dd>
           </div>
         ))}

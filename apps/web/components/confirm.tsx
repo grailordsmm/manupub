@@ -43,8 +43,11 @@ export function Confirm({
       {shown && (
         <AlertDialogContent
           onOverlayClick={() => question?.answer(false)}
-          onOpenAutoFocus={() => {
+          onOpenAutoFocus={(event) => {
             opener.current = document.activeElement;
+            // Focus the dialog itself so neither answer looks chosen.
+            event.preventDefault();
+            (event.currentTarget as HTMLElement).focus();
           }}
           onCloseAutoFocus={() => {
             // Gone when the answer was yes. The page then moves focus itself.
@@ -58,9 +61,8 @@ export function Confirm({
             {shown.offerDownload && children}
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel size="sm">{shown.cancel}</AlertDialogCancel>
+            <AlertDialogCancel>{shown.cancel}</AlertDialogCancel>
             <AlertDialogAction
-              size="sm"
               disabled={busy}
               onClick={() => question?.answer(true)}
             >

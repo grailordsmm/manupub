@@ -172,7 +172,14 @@ body .subtitle + .author-name {font-size:2.584em;font-weight:900;margin-top:4.35
  body .title-art {padding-top:1em}
 }
 """
+    if book.source.format in ("doc", "docx"):
+        rules += "\nbody {overflow-wrap:break-word}"
+        if any(b.listMask for b in book.blocks()):
+            rules += '\nli[data-marker]::marker {content:attr(data-marker) " "}'
     if mode == "preserve" and book.source.wordLayout:
+        # Retain intentional pauses and actual page boundaries in the XHTML.
+        rules += "\nbody p:empty + p:empty + p:empty {min-height:0;margin:0}"
+        rules += "\nh1.word-spaced-title {white-space:pre-line;text-align:center;text-indent:0;margin-left:0;margin-right:0}"
         rules += "\nh1 + h1 {page-break-before:avoid;break-before:avoid}"
         rules += "\n.word-break:not(:first-child) {page-break-before:always;break-before:page}"
     for align in ("left", "center", "right"):
@@ -291,12 +298,19 @@ def chapter(section, plan, contents):
         plan.labels.get(section.id, book.metadata.title), book.metadata.language
     )
     if not plan.pdf and section.blocks:
+        opening = section.blocks[0]
+        if section.role == "front" and book.source.format in ("doc", "docx"):
+            # Keep may retain empty Word paragraphs above the title.
+            opening = next(
+                (b for b in section.blocks if b.type != "paragraph" or b.runs),
+                opening,
+            )
         kind = {
             "book-title": "titlepage",
             "copyright": "copyright-page",
             "dedication": "dedication",
             "epigraph": "epigraph",
-        }.get(section.blocks[0].wordRole)
+        }.get(opening.wordRole)
         if not kind and book.source.format == "epub" and section.role == "part":
             kind = "part"
         if kind:
@@ -354,8 +368,12 @@ def chapter(section, plan, contents):
                     td.set("colspan", str(cell.colSpan))
                 for child in cell.blocks:
                     render(td, child)
-        for group in b.items:
+        for ordinal, group in enumerate(
+            b.items, b.listStart if b.listStart is not None else 1
+        ):
             li = ET.SubElement(el, NS + "li")
+            if b.listMask:
+                li.set("data-marker", b.listMask.replace("%1", str(ordinal)))
             for child in group:
                 render(li, child)
         write_runs(el, b)
@@ -895,6 +913,20 @@ def convert(
             )
     elif word_overrides:
         raise ValueError("Word review requires a Word template")
+    if book.source.format in ("doc", "docx") and len(book.sections) > 1:
+        # Recognizing the first title can isolate the author's leading blank lines.
+        first = book.sections[0]
+        if first.role == "front" and all(
+            b.type == "paragraph" and not b.runs for b in first.blocks
+        ):
+            ids = {b.id for b in first.blocks}
+            if not any(r.target in ids for b in book.blocks() for r in b.runs):
+                book = book.model_copy(
+                    update={
+                        "sections": book.sections[1:],
+                        "toc": [n for n in book.toc if n.target not in ids],
+                    }
+                )
     book = rename_chapters(book, chapter_names)
     if mode != "preserve":
         text = dict(page_text or {})

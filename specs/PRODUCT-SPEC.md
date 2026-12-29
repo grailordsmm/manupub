@@ -18,7 +18,7 @@ By owner decision on 2026-12-28, the site also has a blog at /posts and written 
 
 ## Product invariants
 
-- Select Apply a Template by default when the book supports it. When the pages are the design, as in picture books, comics and illustrated cookbooks, select the fixed layout instead. Visitors decide. The API still reports the mode the analysis recommends within the three modes in [formatting](FORMATTING-ENGINE.md).
+- Select Apply a Template by default when the book supports it. For picture books, comics and illustrated cookbooks whose design depends on page placement, preselect Keep the Page Layout. Visitors can switch between available [formatting modes](FORMATTING-ENGINE.md). Within fixed PDF output, automatically select the engine, preserve declared spreads, detect comic panels and retain complex pages as images without asking for settings or confirmation.
 - Preserve the author's words, reading order and meaningful formatting. Explain reflow limitations before conversion. Surface uncertain decisions for review.
 - Deliver a checked EPUB. Avoid guarantees of retailer acceptance or exact appearance across readers.
 - Expose only enabled capabilities and actual results. A user can change the design without uploading again, return later in the same browser, or delete the files by starting over.

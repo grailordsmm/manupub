@@ -86,7 +86,7 @@ def browser_test(origin, secret, root):
             ),
         )
         page.goto(origin)
-        expect(page.get_by_role("button", name="Select File")).to_be_enabled()
+        expect(page.get_by_role("button", name="Select File").first).to_be_enabled()
         page.locator("#browse").set_input_files("out/sample.docx")
         page.get_by_role("button", name="Upload File", exact=True).click()
         expect(page.locator("h1")).to_contain_text(
@@ -95,7 +95,7 @@ def browser_test(origin, secret, root):
         page.get_by_role("button", name="Start Over", exact=True).click()
         dialog = page.get_by_role("alertdialog")
         dialog.get_by_role("button", name="Delete and Start Over").click()
-        expect(page.get_by_role("button", name="Select File")).to_be_enabled()
+        expect(page.get_by_role("button", name="Select File").first).to_be_enabled()
         assert not list((root / "jobs").iterdir())
         browser.close()
 

@@ -36,7 +36,7 @@ export function Section({
       )}
     >
       <div className="flex min-h-8 items-center gap-1.5">
-        <h2 id={id} className="heading-20">
+        <h2 id={id} className="type-heading">
           {title}
           {optional && (
             <span className="text-base font-normal tracking-normal text-muted-foreground">

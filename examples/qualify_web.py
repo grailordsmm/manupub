@@ -77,7 +77,7 @@ def main():
             expect(page.locator("main [role=alert]")).to_contain_text("connect")
             page.unroute("**/api/capabilities")
             button("Try Again").click()
-            expect(button("Select File")).to_be_enabled()
+            expect(button("Select File").first).to_be_enabled()
             expect(page.locator("main [role=alert]")).to_be_empty()
             expect(page.locator("header")).to_have_css("border-bottom-width", "1px")
             expect(page.locator("header nav, link[rel~=icon]")).to_have_count(0)
@@ -111,7 +111,7 @@ def main():
                 "Opening preview"
                 not in page.request.get(origin + "/reader.html").text()
             )
-            expect(button("Select File")).to_have_css(
+            expect(button("Select File").first).to_have_css(
                 "background-color", "rgb(23, 23, 23)"
             )
             expect(page.locator(".hero .formats")).to_be_visible()
@@ -168,8 +168,8 @@ def main():
                 )
                 button("Dismiss Message").click()
                 expect(page.locator("main [role=alert]")).to_be_empty()
-                expect(button("Select File")).to_be_focused()
-            button("Select File").focus()
+                expect(button("Select File").first).to_be_focused()
+            button("Select File").first.focus()
             with page.expect_file_chooser() as chooser:
                 page.keyboard.press("Enter")
             chooser.value.set_files(source)
@@ -233,26 +233,6 @@ def main():
                 "The Harbour at Dawn"
             )
             live = page.frame_locator("iframe").locator("body")
-            roles = (
-                page.locator("summary").filter(has_text="Review paragraph roles").first
-            )
-            roles.click()
-            compare = page.locator("summary").filter(
-                has_text="Compare your file with the eBook"
-            )
-            compare.click()
-            row = page.get_by_role("row").filter(has_text="Chapter 1").first
-            expect(row).to_contain_text("Heading 1", ignore_case=True)
-            expect(row).to_contain_text("chapter title")
-            shot("compare")
-            compare.click()
-            search = page.get_by_label("Search paragraphs")
-            search.fill("The tide turned.")
-            role = page.get_by_label("Role for The tide turned.", exact=True)
-            role.select_option("quote")
-            expect(roles).to_contain_text("1 changes")
-            role.select_option("")
-            roles.click()
             expect(page.locator("#titlePage")).not_to_be_checked()
             expect(live).to_contain_text("The tide turned.")
             expect(live).not_to_contain_text("The Harbour at Dawn")
@@ -405,10 +385,10 @@ def main():
                 return event.value.path().read_bytes()
 
             def delete():
-                button("Clear Book").click()
+                button("Delete Book").click()
                 dialog = page.get_by_role("alertdialog")
-                dialog.get_by_role("button", name="Clear Book").click()
-                expect(page.locator("main")).to_contain_text("We cleared this book")
+                dialog.get_by_role("button", name="Delete Book").click()
+                expect(page.locator("main")).to_contain_text("We deleted this book")
 
             def qa():
                 """Use the observed report. The server copy is already gone."""
@@ -453,13 +433,18 @@ def main():
                     button("Convert Again").click()
                     dialog = page.get_by_role("alertdialog")
                     expect(dialog).to_contain_text("even if the conversion fails")
-                    expect(button("Keep Editing")).to_be_focused()
-                    expect(button("Keep Editing")).to_have_css("outline-style", "none")
+                    expect(dialog).to_be_focused()
+                    expect(dialog).to_have_css("outline-style", "none")
                     expect(button("Replace EPUB")).to_have_css(
                         "background-color", "rgb(23, 23, 23)"
                     )
-                    page.keyboard.press("Tab")
-                    expect(button("Replace EPUB")).to_be_focused()
+                    for name in (
+                        "Download Current EPUB",
+                        "Keep Editing",
+                        "Replace EPUB",
+                    ):
+                        page.keyboard.press("Tab")
+                        expect(button(name)).to_be_focused()
                     # A white ring inside the black button, where grey would not show.
                     expect(button("Replace EPUB")).to_have_css(
                         "outline-color", "rgb(255, 255, 255)"
@@ -472,7 +457,7 @@ def main():
                     expect(button("Download EPUB")).to_be_visible(timeout=30000)
             assert checked == ["fiction-side-a", "fantasy-moonfall"]
             delete()
-            expect(button("Select File")).to_be_enabled()
+            expect(button("Select File").first).to_be_enabled()
             assert not list((root / "jobs").iterdir())
             page.unroute("**/events")
 
@@ -515,7 +500,7 @@ def main():
                     z.read(n).decode() for n in z.namelist() if n.endswith(".xhtml")
                 )
             delete()
-            expect(button("Select File")).to_be_enabled()
+            expect(button("Select File").first).to_be_enabled()
             raw_source = folder / "Unstyled.docx"
             raw_doc = Document()
             for line in (
@@ -630,7 +615,7 @@ def main():
             assert report["wordLayout"]["manualBreaks"] == 4
             assert report["sha256"] == sha256(download("Download EPUB")).hexdigest()
             delete()
-            expect(button("Select File")).to_be_enabled()
+            expect(button("Select File").first).to_be_enabled()
 
             # A locked file says so, and nothing internal shows.
             locked = PdfWriter()
@@ -644,7 +629,7 @@ def main():
             expect(page.locator("main")).not_to_contain_text("extracting")
             shot("locked")
             button("Choose Another File").click()
-            expect(button("Select File")).to_be_enabled()
+            expect(button("Select File").first).to_be_enabled()
 
             # Repeated headers are left out by default. Chapters can be corrected.
             headed = canvas(folder / "Headed.pdf")
@@ -717,7 +702,7 @@ def main():
                 assert "Low Tide" in nav and "High Tide" not in nav
                 assert "High Tide" in text
             delete()
-            expect(button("Select File")).to_be_enabled()
+            expect(button("Select File").first).to_be_enabled()
 
             # A picture book keeps its pages, with its words behind the pictures.
             art = Image.effect_noise((320, 320), 90).convert("RGB")
@@ -801,7 +786,7 @@ def main():
             finally:
                 page.context.set_offline(False)
             page.reload()
-            expect(button("Select File")).to_be_enabled()
+            expect(button("Select File").first).to_be_enabled()
             expect(button("Download EPUB")).to_have_count(0)
             # Unfinished drafts still time out, independently of completed books.
             page.locator("#browse").set_input_files(source)
@@ -816,7 +801,7 @@ def main():
             job["deadline"] = time.time() - 1
             db.set(key, json.dumps(job), keepttl=True)
             page.reload()
-            expect(button("Select File")).to_be_enabled()
+            expect(button("Select File").first).to_be_enabled()
             for _ in range(60):
                 if not list((root / "jobs").iterdir()):
                     break

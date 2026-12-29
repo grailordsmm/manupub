@@ -1,9 +1,8 @@
-import Markdown from "react-markdown";
-import remarkGfm from "remark-gfm";
 import { formatDate, type Entry } from "@/content";
+import { Markdown } from "@/components/markdown";
 import { Tag } from "@/components/tag";
 
-/* One post or page. Raw HTML in the Markdown is left out. */
+/* One post or page. */
 export function Article({ entry }: { entry: Entry }) {
   return (
     <article>
@@ -14,10 +13,10 @@ export function Article({ entry }: { entry: Entry }) {
             {entry.category && <Tag>{entry.category}</Tag>}
           </p>
         )}
-        <h1 tabIndex={-1} className="display-40 wrap-anywhere">
+        <h1 tabIndex={-1} className="type-page-title wrap-anywhere">
           {entry.title}
         </h1>
-        <p className="mt-4 copy-18 text-muted-foreground">
+        <p className="mt-4 type-lead text-muted-foreground">
           {entry.description}
         </p>
         {entry.image && (
@@ -25,14 +24,7 @@ export function Article({ entry }: { entry: Entry }) {
         )}
       </header>
       <div className="prose mx-auto max-w-[46rem] px-4 pt-8 pb-10 sm:px-8 sm:pb-16">
-        <Markdown
-          skipHtml
-          remarkPlugins={[remarkGfm]}
-          // The title is the only first-level heading.
-          components={{ h1: "h2" }}
-        >
-          {entry.body}
-        </Markdown>
+        <Markdown>{entry.body}</Markdown>
       </div>
     </article>
   );

@@ -30,8 +30,11 @@ The [security page](../apps/web/app/security/page.tsx) and [privacy policy](../a
 - Turnstile and request limits run on the public server.
 - The origin accepts traffic from Cloudflare only. Caddy takes the visitor address from CF-Connecting-IP after confirming the peer is Cloudflare. Today it uses the peer address, so request limits would count many visitors together.
 - Cloudflare never caches /api. Web Analytics and other script injection stay off, because the page promises no analytics. Check which cookies Cloudflare sets against the page.
+- Someone monitors contact@bookhiiv.com, which the [terms](../apps/web/app/terms/page.tsx) name for questions, refunds and copyright complaints. The owner has not yet confirmed that it receives mail.
 
 ### Payment launch gate
+
+The terms already describe Creem payments and refunds. Check those sections against the finished checkout before charging anyone.
 
 The [draft policy with payments](../apps/web/content/pages/privacy-with-payments.md) describes BookHiiv with [Creem](https://www.creem.io) as merchant of record. None of this is built. Until it is, keep the draft unpublished. Before its text replaces the current policy
 

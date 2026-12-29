@@ -57,6 +57,8 @@ Optional source.wordLayout records Word section starts, numbering formats and re
 
 Optional wordPosition records the one-based top-level source ordinal (paragraph), section and content region, plus blanksBefore, renderedBefore and any explicit boundary (manual, before or section). Inline splits share the source ordinal. Regions count nonempty spans between explicit breaks. Physical page coordinates remain unknown.
 
+An ordered decimal list may have a `listMask` such as `(2.%1)`. The parent ordinals are resolved numbers. Replace the single `%1` with the current ordinal starting at `listStart` or 1. Only decimal digits, periods, parentheses and the placeholder are permitted. The EPUB keeps native ordered lists and adds the resolved label to each item for readers supporting custom markers.
+
 Optional wordPosition.contentsEntry identifies a cached Word contents row. Style.leftIndentPt retains paragraph inset separately from first-line indentation. The optional wordRole on a derived Word block identifies a preset presentation class. Omit it when unset. Keep the baseline unchanged. The original sourceRef and ordered runs survive section changes.
 
 The optional title-page sequence is `book-title`, `subtitle`, `tagline`, `author-name`. The tagline holds a separate introductory line and never supplies author metadata. A `chapter-subtitle` may sit between `chapter-title` and `opening-paragraph`. Both subtitle roles and the tagline retain their original runs and do not start sections.

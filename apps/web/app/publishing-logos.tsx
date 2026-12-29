@@ -39,18 +39,15 @@ const platforms = [
     ),
   },
   {
-    name: "Google Play Books",
+    name: "Barnes & Noble",
     logo: (
-      <span className="flex items-center gap-[0.35em] text-[clamp(12px,3.6vw,18px)] font-medium tracking-[-0.04em] md:text-base lg:text-lg">
-        <img
-          src="/publishing/play-books.svg"
-          width={22}
-          height={25}
-          alt=""
-          className="h-auto w-[1.2em]"
-        />
-        Google Play Books
-      </span>
+      <img
+        src="/publishing/barnes-noble.svg"
+        width={200}
+        height={17}
+        alt=""
+        className="h-auto w-[min(90%,200px)]"
+      />
     ),
   },
 ];

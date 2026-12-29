@@ -151,6 +151,7 @@ def execute(key, revision, task):
                             "covers",
                             "checksum",
                             "baseline",
+                            "analysisHash",
                             "modelHash",
                             "trimmedHash",
                             "language",

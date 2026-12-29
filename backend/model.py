@@ -229,6 +229,11 @@ class Block(Record):
     items: list[list["Block"]] = []
     ordered: bool | None = None
     listStart: int | None = Field(None, exclude_if=lambda v: v is None)
+    listMask: str | None = Field(
+        None,
+        pattern=r"^\(?(?:[0-9]{1,10}\.){0,8}%1[.)]$",
+        exclude_if=lambda v: v is None,
+    )
     numbering: (
         Literal["lower-alpha", "upper-alpha", "lower-roman", "upper-roman"] | None
     ) = Field(None, exclude_if=lambda value: value is None)
@@ -240,6 +245,7 @@ class Block(Record):
             or (self.type == "table") != bool(self.rows)
             or (self.type == "list") != bool(self.items)
             or bool(self.items) != (self.ordered is not None)
+            or (self.listMask and (not self.ordered or self.numbering))
             or any(not row for row in self.rows + self.items)
             or (self.type in ("image", "table", "list") and self.runs)
             or (self.type == "image" and not self.assetId)

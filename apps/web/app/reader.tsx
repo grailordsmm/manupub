@@ -195,7 +195,7 @@ export function Reader({
         <div className="mx-auto max-w-[350px]">
           <p
             role="status"
-            className="mb-2 flex h-4 items-center justify-center gap-2 text-[11px] tracking-widest text-muted-foreground uppercase"
+            className="mb-1 flex h-5 items-center justify-center gap-2 text-sm tracking-[0.08em] text-muted-foreground uppercase"
           >
             {loading ? (
               <Spinner aria-hidden="true" role={undefined} className="size-3" />
@@ -307,7 +307,7 @@ export function Reader({
             </Button>
             <span
               aria-hidden="true"
-              className="min-w-12 text-center font-mono text-[13px] @max-[20rem]:min-w-8"
+              className="min-w-12 text-center font-mono text-sm @max-[20rem]:min-w-8"
             >
               {place.pages > 0 &&
                 (fixed
@@ -344,7 +344,7 @@ export function Reader({
             >
               <Minus />
             </Button>
-            <span className="w-12 text-center font-mono text-[13px] @max-[25rem]:hidden">
+            <span className="w-12 text-center font-mono text-sm @max-[25rem]:hidden">
               {Math.round(percent * 100)}%
             </span>
             <Button
