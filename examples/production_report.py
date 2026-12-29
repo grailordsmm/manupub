@@ -54,8 +54,9 @@ def summarize(folder, hourly=None, per_gb=None):
     load = read("load.json")
     parts = load.get("sandboxBreakdownSeconds")
     # Runs before the startup optimization recorded only the total.
+    # Runs before the PDF check have no time for it.
     if parts is not None and (
-        set(parts)
+        set(parts) - {"pdf"}
         != {
             "importsAndCanaries",
             "buildAndRemainingImports",

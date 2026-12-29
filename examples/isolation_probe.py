@@ -26,12 +26,14 @@ for path, mode in [
 # Windows can spend tens of seconds on each first native module load in
 # a fresh runtime. Overlap independent imports under the same AppContainer
 # and Job Object. Only fixed modules, no job data or user-provided code.
+# With this process and its hidden console, six groups reach the limit of eight.
 groups = (
-    "ssl",
-    "_hashlib,_bz2,_lzma",
+    "ssl,_hashlib,_bz2,_lzma",
     "lxml.etree,docx",
     "PIL.Image,_decimal,_uuid",
-    "pydantic_core,markupsafe",
+    "pydantic_core",
+    "docling_parse.pdf_parser",
+    "tesserocr,pypdfium2,fontTools.ttLib,pypdf",
 )
 children = [
     subprocess.Popen([sys.executable, "-B", "-c", "import " + group])
@@ -70,12 +72,34 @@ built = time.perf_counter()
 if not engine.quality.validate(output, work)["passed"]:
     raise RuntimeError("Sandbox EPUBCheck failed")
 validated = time.perf_counter()
+
+# A picture of a page covers rendering, OCR with its language data and both
+# PDF editions: resizable text and fixed pages.
+from PIL import Image, ImageDraw, ImageFont
+
+from backend.pdf import conversion, fixed
+
+scan = Image.new("RGB", (1240, 1754), "white")
+ImageDraw.Draw(scan).text(
+    (120, 200), "The tide is rising.", "black", ImageFont.load_default(60)
+)
+source = work / "scan.pdf"
+scan.save(source, resolution=150)
+details = {"language": "en", "title": "Probe", "author": "BookHiiv"}
+report = conversion.convert_pdf(
+    source, "fiction-hearth", work / "reflow.epub", auto=False, **details
+)
+if report["layout"] != "reflowable" or report["analysis"]["ocrPages"] != [1]:
+    raise RuntimeError("Sandbox OCR failed")
+fixed.fixed(source, work / "fixed.epub", **details)
+converted = time.perf_counter()
 (work / "timings.json").write_text(
     json.dumps(
         {
             "importsAndCanaries": round(loaded - entered, 3),
             "buildAndRemainingImports": round(built - loaded, 3),
             "epubcheck": round(validated - built, 3),
+            "pdf": round(converted - validated, 3),
         }
     )
 )

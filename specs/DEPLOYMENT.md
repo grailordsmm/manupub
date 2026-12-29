@@ -22,7 +22,7 @@ This is a target topology. No server, production credentials or deployed service
 
 The [security page](../apps/web/app/security/page.tsx) and [privacy policy](../apps/web/app/privacy/page.tsx) describe the service as it must run in public. By owner decision on 2026-12-28 these are launch requirements, not verified facts. Test each one at both Hetzner locations, Falkenstein and Ashburn, before the pages go public, or remove the claim.
 
-- Every conversion, including DOC and PDF, runs isolated without network access. Only the Windows staging profile does this today, for DOCX and EPUB.
+- Every conversion, including DOC and PDF, runs isolated without network access. Only the Windows staging profile does this today, for DOCX and EPUB. Its runtime can also convert PDF, but the staging API does not accept PDF uploads.
 - Every page uses HTTPS, and HTTP redirects to it. Cloudflare connects to the origin with Full (strict) encryption.
 - The owner confirmed the incident response promise on 2026-12-28. Someone monitors privacy@bookhiiv.com for privacy requests and copyright concerns, and security@bookhiiv.com for security reports. Both addresses receive mail.
 - Backups and host snapshots exclude the job directory and Redis.

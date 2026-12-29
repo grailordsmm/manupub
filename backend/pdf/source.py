@@ -15,7 +15,7 @@ from docling_parse.pdf_parser import (
     ThreadedPdfParserConfig,
 )
 from pypdf import PdfReader, PdfWriter
-from pypdf.errors import PyPdfError
+from pypdf.errors import DependencyError, PyPdfError
 
 from ..model import Metadata, Page, Source
 from ..reasons import Refusal
@@ -150,6 +150,9 @@ def open_pdf(path, *, language, title=None, author=None, publisher=None, isbn=No
             yield pdf, raw, source, meta
         finally:
             pdf.close()
+    except DependencyError as exc:
+        # Strong encryption needs a package this app does not install.
+        raise Refusal("pdf_locked", "Supply an unlocked PDF") from exc
     except (PyPdfError, RuntimeError) as exc:
         raise Refusal(
             "pdf_damaged", "Cannot read PDF. Supply an intact, unlocked file."

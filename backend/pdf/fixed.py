@@ -5,7 +5,6 @@ from dataclasses import dataclass
 from hashlib import sha256
 from io import BytesIO
 from pathlib import Path
-from tempfile import TemporaryDirectory
 from zipfile import ZIP_DEFLATED, ZipFile
 
 from lxml import etree as ET
@@ -22,6 +21,7 @@ from ..epub import (
 )
 from ..quality import qualify
 from ..reasons import Refusal
+from ..scratch import scratch
 from .layout import lines, native
 from .source import open_pdf, png, render
 
@@ -303,11 +303,11 @@ def fixed(
     """Use the best quality that fits, or exactly the resolution asked for."""
     with (
         open_pdf(path, **kwargs) as (pdf, _, source, meta),
-        TemporaryDirectory(dir=Path(output).parent) as folder,
+        scratch(Path(output).parent) as folder,
     ):
         if expected_source and source.id != expected_source:
             raise ValueError("Changed source PDF")
-        dest = Path(folder) / "fixed.epub"
+        dest = folder / "fixed.epub"
         steps = [(dpi, None)] if dpi else STEPS
         if not recovery and plan is None:
             from .advanced import analyze_fixed

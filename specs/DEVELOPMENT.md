@@ -204,6 +204,8 @@ npm.cmd --prefix apps/web run build
 python -m examples.qualify_staging
 ```
 
+The [runtime tool](../tools/staging_runtime.py) copies the Word, PDF and OCR libraries and the language data in .tools/tessdata, so run tools/install_ocr.py first. It needs a JDK with javac on PATH to [adapt EPUBCheck's temporary image files](../tools/sandbox_checker.py) to the sandbox. It also loads every native file once, because Windows can hold each new one for about 25 seconds. The sandbox probe checks Word, OCR and both PDF editions.
+
 The exercise starts a temporary HTTPS gateway and private services on random loopback ports. It does not use the development session on port 8012. It replaces Cloudflare responses with controlled fixtures and removes the stack on exit. Check the command exit status and local report at `out/staging-qualification/report.json` together. See [deployment](DEPLOYMENT.md) for the profile and limits. Never expose the exercise or the local development token to a public listener.
 
 ## Phase 14 qualification

@@ -2,6 +2,20 @@
 
 Claude and Codex take turns in this checkout. Follow the [shared workflow](AGENTS.md#shared-workflow-for-claude-and-codex). Before each local commit, add one entry covering its changes directly below this paragraph. Uncommitted changes need no entry.
 
+## 2026-12-29 — Claude — updated: Python requirements and PDF support in Windows staging
+
+Two sessions worked on this commit: one on the requirements, one on the staging runtime.
+
+- **Requirements.** `requirements.txt` now lists only what the app runs on. Removed Jinja2 and MarkupSafe, which nothing uses. Moved pytest, ruff, iniconfig, pluggy, packaging, Pygments and colorama to `requirements-qa.txt`, which still includes the runtime list. Install that file for development.
+- **Staging runtime.** `tools/staging_runtime.py` copied no PDF or OCR libraries, so the isolated converter could not load `docling_parse`. It now copies them with their dependencies and the OCR language data. It also loads every native file once, because Windows can hold each new one for about 25 seconds.
+- **EPUBCheck in the sandbox.** Every book with a picture failed there, because Java's temporary file call is blocked. The new `tools/sandbox_checker.py` redirects that one call in the runtime's own copy of EPUBCheck. Its checks are unchanged. Preparing a runtime now needs `javac` on PATH.
+- **PDF engine.** `backend/pdf/fixed.py` uses the shared `scratch` helper, because the sandbox could not open its temporary folder. `backend/pdf/source.py` reports PDFs with AES encryption as locked instead of crashing.
+- **Probe and docs.** `examples/isolation_probe.py` covers OCR and both PDF editions, and `examples/production_report.py` accepts its new timing. Updated `specs/{DEPLOYMENT,DEVELOPMENT}.md`.
+- **Requirements checks.** In an environment built from `requirements.txt` alone, every backend module imported. tesserocr hung for over a minute from that new folder but loaded there from the existing files, so the package set is not the cause. All 637 tests were collected. Ruff passed on the combined changes.
+- **Staging checks.** The staging session reported these, and they were not repeated before the commit. Text, scanned and illustrated PDFs and Word files with and without a picture converted in the sandbox and passed EPUBCheck. The isolation probe passed with a 450 MB peak. `examples.qualify_staging` passed with Word. `test_pdf`, `test_advanced_fixed` and `test_production_report` gave 56 passed and 1 skipped.
+- **Skipped.** The full test suite and `examples.qualify_production`.
+- **Remaining.** The staging API still accepts only DOCX and EPUB. Before it accepts PDF, decide on the limit of 120 CPU seconds per job: a 12-page scan used 37, so dense scans beyond roughly 40 pages may exceed it. The installed packages that no requirements file pins, mostly brought in by docling-parse, can change between installs.
+
 ## 2026-12-29 — Claude — added: fixed layout engine (combined history)
 
 - **Combined commits.** At the owner's request, this commit replaces the five before it, from “optimized: formatting guidelines page, simpler Details” to “updated: agent skills”. Their entries stay below. No other file changed. The merged local branch `backup/bookhiiv-98a4e16` was deleted at the owner's request.
