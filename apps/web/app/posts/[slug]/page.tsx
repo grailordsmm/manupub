@@ -12,7 +12,7 @@ export const dynamicParams = false;
 export const generateStaticParams = () => slugs("posts");
 export async function generateMetadata(props: Props) {
   const { title, description } = await find(props);
-  return { title: `${title} | BookHiiv`, description };
+  return { title: `${title} | Manupub`, description };
 }
 export default async function Post(props: Props) {
   return (

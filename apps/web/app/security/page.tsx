@@ -32,9 +32,9 @@ import {
 import { Button } from "@/components/ui/button";
 
 export const metadata = {
-  title: "Security and Compliance | BookHiiv",
+  title: "Security and Compliance | Manupub",
   description:
-    "See how BookHiiv protects your manuscript, when we delete your files and how to report a security problem.",
+    "See how Manupub protects your manuscript, when we delete your files and how to report a security problem.",
 };
 
 /* Each statement must hold on the public server. See the public launch gate in
@@ -71,7 +71,7 @@ const groups: { title: string; cards: Cards }[] = [
       [
         Eye,
         "Protected Previews",
-        "Your preview opens in a locked-down frame. It can’t load content from other websites, submit forms or read your BookHiiv cookies.",
+        "Your preview opens in a locked-down frame. It can’t load content from other websites, submit forms or read your Manupub cookies.",
       ],
       [
         Server,
@@ -191,11 +191,11 @@ const topics: Topic[] = [
       ],
       [
         "Your manuscript",
-        "We don’t read manuscripts, and BookHiiv has no staff page for viewing them. Because there are no accounts, we usually can’t link a past upload to you.",
+        "We don’t read manuscripts, and Manupub has no staff page for viewing them. Because there are no accounts, we usually can’t link a past upload to you.",
       ],
       [
         "Certifications",
-        "BookHiiv itself doesn’t currently hold an ISO 27001 certificate or a SOC 2 report.",
+        "Manupub itself doesn’t currently hold an ISO 27001 certificate or a SOC 2 report.",
       ],
     ],
   },

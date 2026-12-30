@@ -9,7 +9,7 @@
   --font-mono: var(--font-geist-mono), monospace;
   --font-sans: var(--font-geist-sans), Arial, sans-serif;
 }
-/* The Geist scales that BookHiiv uses. The steps are explained in
+/* The Geist scales that Manupub uses. The steps are explained in
    specs/DESIGN-SYSTEM.md. Components use the roles below, never a step. */
 :root {
   --ds-background-100: #ffffff;

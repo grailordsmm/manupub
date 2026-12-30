@@ -3,7 +3,7 @@ import { Tag } from "@/components/tag";
 import { entries, formatDate } from "@/content";
 
 const description = "Guides to formatting manuscripts and publishing eBooks.";
-export const metadata = { title: "Blog | BookHiiv", description };
+export const metadata = { title: "Blog | Manupub", description };
 export default function Posts() {
   const posts = entries("posts");
   return (

@@ -12,7 +12,7 @@ A few minutes in Word can save you corrections after conversion. Start with a co
 
 Select each chapter title and apply **Heading 1** from the Styles menu. Use **Heading 2** for sections inside a chapter. Reading apps build the table of contents from these headings.
 
-BookHiiv also looks for chapters when a manuscript has no heading styles. Review the headings it finds before you convert.
+Manupub also looks for chapters when a manuscript has no heading styles. Review the headings it finds before you convert.
 
 ## Settle Tracked Changes and Comments
 

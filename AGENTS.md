@@ -1,6 +1,6 @@
-# BookHiiv development guide
+# Manupub development guide
 
-BookHiiv is a public, anonymous, single-page eBook formatter and converter. This file indexes the development source of truth. These are design contracts, not evidence of working software.
+Manupub is a public, anonymous, single-page eBook formatter and converter. This file indexes the development source of truth. These are design contracts, not evidence of working software.
 
 ## Shared workflow for Claude and Codex
 

@@ -1490,7 +1490,7 @@ def _assemble(reading, remove_running, *, recovery):
                 geometry.number,
                 "Some pages have two columns. Check that their text reads in the right order.",
             )
-            if folder := os.getenv("BOOKHIIV_DOCLING_ARTIFACTS"):
+            if folder := os.getenv("MANUPUB_DOCLING_ARTIFACTS"):
                 from .review import check_order
 
                 number = geometry.number

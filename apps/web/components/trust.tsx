@@ -10,18 +10,18 @@ const heading = "type-title";
 export const link =
   "text-foreground underline decoration-border-hover underline-offset-4 transition-colors hover:decoration-foreground";
 export const email = (
-  <a href="mailto:privacy@bookhiiv.com" className={link}>
-    privacy@bookhiiv.com
+  <a href="mailto:privacy@manupub.com" className={link}>
+    privacy@manupub.com
   </a>
 );
 export const contactEmail = (
-  <a href="mailto:contact@bookhiiv.com" className={link}>
-    contact@bookhiiv.com
+  <a href="mailto:contact@manupub.com" className={link}>
+    contact@manupub.com
   </a>
 );
 export const securityEmail = (
-  <a href="mailto:security@bookhiiv.com" className={link}>
-    security@bookhiiv.com
+  <a href="mailto:security@manupub.com" className={link}>
+    security@manupub.com
   </a>
 );
 

@@ -172,8 +172,8 @@ def execute(key, revision, task):
                     "HOME",
                     "JAVA_HOME",
                     "EPUBCHECK_JAR",
-                    "BOOKHIIV_TESSDATA",
-                    "BOOKHIIV_DOCLING_ARTIFACTS",
+                    "MANUPUB_TESSDATA",
+                    "MANUPUB_DOCLING_ARTIFACTS",
                     "HF_HUB_OFFLINE",
                     "LANG",
                     "LOCALAPPDATA",
@@ -185,13 +185,13 @@ def execute(key, revision, task):
             env["JAVA_TOOL_OPTIONS"] = "-XX:-UsePerfData"
             env.update(TEMP=str(work), TMP=str(work), TMPDIR=str(work), PYTHONUTF8="1")
             command = [sys.executable, "-m", "backend.workers.engine", str(work)]
-            if os.getenv("BOOKHIIV_PROFILE") == "staging":
+            if os.getenv("MANUPUB_PROFILE") == "staging":
                 command = [
                     sys.executable,
                     "-m",
                     "backend.workers.windows",
                     str(work),
-                    os.environ["BOOKHIIV_RUNTIME"],
+                    os.environ["MANUPUB_RUNTIME"],
                 ]
             with (work / "progress").open("wb") as log:
                 proc = subprocess.Popen(
@@ -269,12 +269,12 @@ def main():
         while True:
             try:
                 store.sweep()
-                store.db.set("bh:cleanup", "ok", ex=12)
+                store.db.set("mp:cleanup", "ok", ex=12)
             except (RedisError, OSError, Problem):
                 print("Cleanup unavailable. Retrying.", file=sys.stderr)
             time.sleep(2)
     elif sys.argv[1:] in (["standard"], ["heavy"]):
-        if os.getenv("BOOKHIIV_PROFILE") == "staging":
+        if os.getenv("MANUPUB_PROFILE") == "staging":
             from .health import heartbeat
 
             if sys.argv[1] != "standard":

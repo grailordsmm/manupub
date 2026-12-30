@@ -47,7 +47,7 @@ EVALUATION = [
 def fixture(path, markers):
     d = Document()
     d.core_properties.title = "A Season at Sea"
-    d.core_properties.author = "BookHiiv Samples"
+    d.core_properties.author = "Manupub Samples"
     for n, marker in enumerate(markers):
         p = d.add_paragraph()
         p.alignment = WD_ALIGN_PARAGRAPH.CENTER

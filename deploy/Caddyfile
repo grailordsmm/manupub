@@ -19,7 +19,7 @@
 		X-Frame-Options SAMEORIGIN
 	}
 }
-{$BOOKHIIV_ORIGIN} {
+{$MANUPUB_ORIGIN} {
 	bind {$BIND_IP:127.0.0.1}
 	tls "{$TLS_CERT}" "{$TLS_KEY}"
 	import headers
@@ -28,7 +28,7 @@
 	}
 	handle /api/* {
 		reverse_proxy {$API_UPSTREAM} {
-			header_up X-BookHiiv-IP {remote_host}
+			header_up X-Manupub-IP {remote_host}
 			flush_interval -1
 		}
 	}

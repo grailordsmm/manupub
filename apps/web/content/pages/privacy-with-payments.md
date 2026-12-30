@@ -1,6 +1,6 @@
 ---
 title: Privacy Policy
-description: Your manuscript is yours. BookHiiv uses it to make your eBook, then deletes our copy on the schedule below. You don’t need an account, and we don’t sell your information.
+description: Your manuscript is yours. Manupub uses it to make your eBook, then deletes our copy on the schedule below. You don’t need an account, and we don’t sell your information.
 draft: true
 ---
 
@@ -8,7 +8,7 @@ Last updated: December 28, 2026
 
 ## Who We Are
 
-BookHiiv is run by BookHiiv LLC. In this policy, “we” and “us” mean BookHiiv LLC. For any privacy question, email privacy@bookhiiv.com.
+Manupub is run by BookHiiv LLC. In this policy, “we” and “us” mean BookHiiv LLC. For any privacy question, email privacy@manupub.com.
 
 ## Information We Use
 
@@ -23,11 +23,11 @@ BookHiiv is run by BookHiiv LLC. In this policy, “we” and “us” mean Book
 | Purchase details from Creem: your name, email address, country and order | To unlock your download, answer questions and help with refunds | As long as tax and accounting rules require |
 | Files and messages you send for a custom service | To quote for the work, complete it and support you afterward | Files are deleted 30 days after the work is finished |
 
-BookHiiv doesn’t ask for your email address or payment details, and we don’t email you download links. Creem asks for these details at checkout. Our server logs leave out book text, filenames and cookies.
+Manupub doesn’t ask for your email address or payment details, and we don’t email you download links. Creem asks for these details at checkout. Our server logs leave out book text, filenames and cookies.
 
 ## Your Manuscript
 
-Software on our servers opens your file to convert it. We don’t read manuscripts unless you ask us to work on yours, and BookHiiv has no staff page for viewing them.
+Software on our servers opens your file to convert it. We don’t read manuscripts unless you ask us to work on yours, and Manupub has no staff page for viewing them.
 
 We don’t:
 
@@ -40,7 +40,7 @@ Your book may include personal information about you or other people. We use tha
 
 ## Payments
 
-Creem sells BookHiiv downloads as our merchant of record. This means you buy from Creem, a trading name of Armitage Labs OÜ in Estonia. Creem takes your payment, handles sales tax and sends your invoice.
+Creem sells Manupub downloads as our merchant of record. This means you buy from Creem, a trading name of Armitage Labs OÜ in Estonia. Creem takes your payment, handles sales tax and sends your invoice.
 
 You enter your name, email address, billing address and payment details on Creem’s checkout. Creem also collects your IP address and information about your device. It uses this information under its own [privacy notice](https://www.creem.io/privacy) and [buyer terms](https://www.creem.io/buyer-terms).
 
@@ -73,9 +73,9 @@ We use three essential cookies. They last while you work on a draft, and for 24 
 
 | Cookie | What it does |
 |---|---|
-| `bh_session` | Proves that this browser can open your book |
-| `bh_job` | Remembers which book is open |
-| `bh_csrf` | Stops other websites from acting as you |
+| `mp_session` | Proves that this browser can open your book |
+| `mp_job` | Remembers which book is open |
+| `mp_csrf` | Stops other websites from acting as you |
 
 Cloudflare may add its own security cookie, and Creem may use its own cookies at checkout. We don’t use advertising or analytics cookies.
 
@@ -86,7 +86,7 @@ If you clear your cookies, you lose access to your draft or finished book, even 
 | Company | What it does | What it handles |
 |---|---|---|
 | Hetzner | Provides our servers in Germany and the United States | Your book while we process it, plus connection details |
-| Cloudflare | Carries traffic to and from BookHiiv, and checks that a person is uploading | Your upload and finished EPUB in transit, your IP address and technical details about your browser |
+| Cloudflare | Carries traffic to and from Manupub, and checks that a person is uploading | Your upload and finished EPUB in transit, your IP address and technical details about your browser |
 | Creem (Armitage Labs OÜ) | Sells downloads, takes payments, handles sales tax and sends invoices | Your contact, billing, payment, order and device details |
 | Our email provider | Carries messages when you choose to email us | Your email address, messages and any files you attach |
 
@@ -98,7 +98,7 @@ We don’t sell or rent your information. Apart from the companies above, we sha
 
 - When the law requires it
 - To protect someone’s safety, or to stop fraud or abuse
-- If BookHiiv changes owner, under the same promises made in this policy
+- If Manupub changes owner, under the same promises made in this policy
 
 ## Where Your Information Is Processed
 
@@ -111,7 +111,7 @@ HTTPS encrypts your book on its way to us and back. Only the browser that upload
 ## Your Choices
 
 - **Delete your book now.** Choose Start Over for a draft or Delete File for a finished book.
-- **See, correct or delete information we hold.** Email privacy@bookhiiv.com.
+- **See, correct or delete information we hold.** Email privacy@manupub.com.
 - **Object to how we use your information, or ask for a copy.** Email the same address.
 - **Ask about payment information.** Contact Creem at support@creem.io.
 
@@ -121,16 +121,16 @@ Because there are no accounts, we usually can’t link an upload to you unless y
 
 ## Children
 
-BookHiiv is made for authors and publishers. It isn’t meant for children under 13, and we don’t knowingly collect their information. If you think a child has sent us personal information, email us and we’ll delete it.
+Manupub is made for authors and publishers. It isn’t meant for children under 13, and we don’t knowingly collect their information. If you think a child has sent us personal information, email us and we’ll delete it.
 
 ## Links to Other Websites
 
-BookHiiv may link to websites we don’t run. Their own privacy policies apply when you visit them.
+Manupub may link to websites we don’t run. Their own privacy policies apply when you visit them.
 
 ## Changes to This Policy
 
-We’ll update this page when our practices change and put the new date at the top. If a change is important, we’ll also post a notice on BookHiiv before it takes effect.
+We’ll update this page when our practices change and put the new date at the top. If a change is important, we’ll also post a notice on Manupub before it takes effect.
 
 ## Contact Us
 
-Email privacy@bookhiiv.com about your information, or security@bookhiiv.com about a security problem. Please don’t attach your manuscript unless we’ve agreed to work on it.
+Email privacy@manupub.com about your information, or security@manupub.com about a security problem. Please don’t attach your manuscript unless we’ve agreed to work on it.

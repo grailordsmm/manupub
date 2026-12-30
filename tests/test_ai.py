@@ -210,7 +210,7 @@ def test_provider_contract(monkeypatch):
     assert OpenAI("test-model", 2).estimate(REQ).micro_usd > 246
     with pytest.raises(ValueError, match="consent"):
         external_session(False)
-    monkeypatch.delenv("BOOKHIIV_MAX_CALLS", raising=False)
+    monkeypatch.delenv("MANUPUB_MAX_CALLS", raising=False)
     with pytest.raises(ValueError, match="budgets"):
         external_session(True)
 
@@ -223,7 +223,7 @@ def test_cli(manuscript, tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(
         "sys.argv",
         [
-            "bookhiiv",
+            "manupub",
             str(tmp_path / "sample.docx"),
             str(dest),
             "--language",

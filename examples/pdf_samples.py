@@ -11,7 +11,7 @@ from reportlab.pdfgen.canvas import Canvas
 def canvas(path):
     c = Canvas(str(path), pagesize=(420, 560))
     c.setTitle("The Sounding Line")
-    c.setAuthor("BookHiiv Samples")
+    c.setAuthor("Manupub Samples")
     return c
 
 

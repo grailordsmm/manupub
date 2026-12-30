@@ -41,7 +41,7 @@ from . import admission
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 store = Store()
-COOKIE = "bh_session"
+COOKIE = "mp_session"
 FORMATS = {
     "docx": b"PK\x03\x04",
     "doc": bytes.fromhex("d0cf11e0a1b11ae1"),
@@ -218,8 +218,8 @@ async def guard(request, call_next):
         except RedisError as exc:
             return await unavailable(request, exc)
     if request.method not in ("GET", "HEAD"):
-        origin = os.getenv("BOOKHIIV_ORIGIN", "https://localhost:8000")
-        csrf = request.cookies.get("bh_csrf", "")
+        origin = os.getenv("MANUPUB_ORIGIN", "https://localhost:8000")
+        csrf = request.cookies.get("mp_csrf", "")
         if (
             request.headers.get("origin") != origin
             or not csrf
@@ -273,7 +273,7 @@ def keep_cookies(response, **values):
 
 
 def slot(csrf):
-    return "bh:active:" + digest(csrf.encode())
+    return "mp:active:" + digest(csrf.encode())
 
 
 def authorized(req, key):
@@ -284,11 +284,11 @@ def browser_admission(request, csrf):
     # Only the explicitly enabled loopback UI can substitute for local form admission.
     if admission.staging():
         return None
-    secret = os.getenv("BOOKHIIV_LOCAL_TOKEN")
-    origin = urlsplit(os.getenv("BOOKHIIV_ORIGIN", "https://localhost:8000"))
+    secret = os.getenv("MANUPUB_LOCAL_TOKEN")
+    origin = urlsplit(os.getenv("MANUPUB_ORIGIN", "https://localhost:8000"))
     if (
         secret
-        and os.getenv("BOOKHIIV_LOCAL_WEB") == "1"
+        and os.getenv("MANUPUB_LOCAL_WEB") == "1"
         and request.client
         and request.client.host in ("127.0.0.1", "::1")
         and origin.hostname in ("localhost", "127.0.0.1")
@@ -320,14 +320,14 @@ def formats():
 
 @app.get("/api/capabilities")
 def capabilities(request: Request, response: Response):
-    csrf = request.cookies.get("bh_csrf") or token()
-    keep_cookies(response, bh_csrf=csrf)
+    csrf = request.cookies.get("mp_csrf") or token()
+    keep_cookies(response, mp_csrf=csrf)
     current = None
-    key = request.cookies.get("bh_job")
+    key = request.cookies.get("mp_job")
     if key and owner(request):
         try:
             current = snapshot(store.renew(key, owner(request)))
-            keep_cookies(response, **{COOKIE: owner(request), "bh_job": key})
+            keep_cookies(response, **{COOKIE: owner(request), "mp_job": key})
             store.db.set(slot(csrf), key, ex=TTL)
         except Problem:
             current = None
@@ -358,7 +358,7 @@ def upload(
         admission.verify(turnstileToken, request.state.ip)
     else:
         local_admission(request, turnstileToken)
-    session = slot(request.cookies["bh_csrf"])
+    session = slot(request.cookies["mp_csrf"])
     with store.lock(session):
         current = store.db.get(session)
         if current:
@@ -379,7 +379,7 @@ def upload(
 
 
 def local_admission(request, turnstileToken):
-    local = os.getenv("BOOKHIIV_LOCAL_TOKEN")
+    local = os.getenv("MANUPUB_LOCAL_TOKEN")
     check(
         local
         and request.client
@@ -388,7 +388,7 @@ def local_admission(request, turnstileToken):
             secrets.compare_digest(local.encode(), turnstileToken.encode())
             or secrets.compare_digest(
                 (
-                    browser_admission(request, request.cookies.get("bh_csrf")) or ""
+                    browser_admission(request, request.cookies.get("mp_csrf")) or ""
                 ).encode(),
                 turnstileToken.encode(),
             )
@@ -411,7 +411,7 @@ def save_upload(request, response, file, allowExternalAi):
         "Unsupported source format.",
     )
     check(file.size and file.size <= LIMIT, 413, "size", "Invalid upload size.")
-    previous = request.cookies.get("bh_job", "")
+    previous = request.cookies.get("mp_job", "")
     if previous and owner(request):
         j = store.load(previous)
         check(
@@ -428,7 +428,7 @@ def save_upload(request, response, file, allowExternalAi):
         folder = store.root / key
         folder.mkdir(mode=0o700)
         try:
-            (folder / ".bookhiiv").touch()
+            (folder / ".manupub").touch()
             from hashlib import sha256
 
             h = sha256()
@@ -450,7 +450,7 @@ def save_upload(request, response, file, allowExternalAi):
         except Exception:
             store.purge(folder)
             raise
-    keep_cookies(response, **{COOKIE: secret, "bh_job": key})
+    keep_cookies(response, **{COOKIE: secret, "mp_job": key})
     return snapshot(j)
 
 
@@ -962,8 +962,7 @@ def delete(request: Request, key: Id):
 
 
 # Static export only. No access to source files or private job storage.
-if not admission.staging() and os.getenv("BOOKHIIV_LOCAL_WEB") == "1":
-
+if not admission.staging() and os.getenv("MANUPUB_LOCAL_WEB") == "1":
     app.mount(
         "/",
         StaticFiles(

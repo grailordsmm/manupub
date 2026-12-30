@@ -67,7 +67,7 @@ The [FastAPI application](../backend/api/main.py) is loopback-only for trusted s
 
 ## Loopback browser profile
 
-The web launcher enables BOOKHIIV_LOCAL_WEB=1 and serves the static export at /. With a configured local secret, loopback peer, loopback origin and matching Host, capabilities also returns a browserToken derived from the CSRF cookie. The UI sends this in the development turnstileToken field. The server secret stays outside the bundle. Other clients receive a null browserToken. The interactive launcher uses Chromium's localhost exception for Secure cookies over HTTP. Automated qualification uses temporary HTTPS. Never expose this development admission mechanism through a proxy or public listener.
+The web launcher enables MANUPUB_LOCAL_WEB=1 and serves the static export at /. With a configured local secret, loopback peer, loopback origin and matching Host, capabilities also returns a browserToken derived from the CSRF cookie. The UI sends this in the development turnstileToken field. The server secret stays outside the bundle. Other clients receive a null browserToken. The interactive launcher uses Chromium's localhost exception for Secure cookies over HTTP. Automated qualification uses temporary HTTPS. Never expose this development admission mechanism through a proxy or public listener.
 
 ## Private staging API
 

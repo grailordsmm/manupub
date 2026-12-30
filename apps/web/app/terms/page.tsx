@@ -26,13 +26,13 @@ import {
 import { Button } from "@/components/ui/button";
 
 export const metadata = {
-  title: "Terms of Service | BookHiiv",
+  title: "Terms of Service | Manupub",
   description:
-    "The rules for using BookHiiv, in plain language. Your book stays yours, you check it before you publish, and you see any price before you pay.",
+    "The rules for using Manupub, in plain language. Your book stays yours, you check it before you publish, and you see any price before you pay.",
 };
 
 /* Change the date with the text. */
-const updated = ["2026-12-29", "December 29, 2026"];
+const updated = ["2026-12-30", "December 30, 2026"];
 
 const points = [
   [PenLine, "Your book stays yours", "You keep all your rights"],
@@ -61,11 +61,11 @@ const about: Topic = {
   rows: [
     [
       "Who we are",
-      "BookHiiv is run by BookHiiv LLC. In these terms, “we” and “us” mean BookHiiv LLC, and “you” means the person using BookHiiv.",
+      "Manupub is run by BookHiiv LLC. In these terms, “we” and “us” mean BookHiiv LLC, and “you” means the person using Manupub.",
     ],
     [
       "Your agreement",
-      "By using BookHiiv, you agree to these terms. If you don’t agree, please don’t use it.",
+      "By using Manupub, you agree to these terms. If you don’t agree, please don’t use it.",
     ],
     [
       "Using it for others",
@@ -83,23 +83,23 @@ const about: Topic = {
 const service: Cards = [
   [
     BookOpen,
-    "What BookHiiv Does",
-    "BookHiiv turns Word documents and PDFs into EPUB eBooks. It can also check, repair or restyle an EPUB you already have. You can preview your book before you download it, and you don’t need an account.",
+    "What Manupub Does",
+    "Manupub turns Word documents and PDFs into EPUB eBooks. It can also check, repair or restyle an EPUB you already have. You can preview your book before you download it, and you don’t need an account.",
   ],
   [
     CircleSlash,
     "What It Doesn’t Do",
-    "BookHiiv is a formatting tool. We don’t publish or distribute your book, supply an ISBN or register your copyright.",
+    "Manupub is a formatting tool. We don’t publish or distribute your book, supply an ISBN or register your copyright.",
   ],
   [
     UserCheck,
     "Who Can Use It",
-    "BookHiiv isn’t meant for children under 13. If you’re under the age of legal adulthood where you live, a parent or guardian must agree to these terms for you and make any purchase.",
+    "Manupub isn’t meant for children under 13. If you’re under the age of legal adulthood where you live, a parent or guardian must agree to these terms for you and make any purchase.",
   ],
   [
     RefreshCw,
     "Changes and Interruptions",
-    "We may add, change or remove features, and BookHiiv may sometimes be unavailable. If we close BookHiiv, or a problem on our side stops you from getting something you paid for, we’ll deliver it or refund you.",
+    "We may add, change or remove features, and Manupub may sometimes be unavailable. If we close Manupub, or a problem on our side stops you from getting something you paid for, we’ll deliver it or refund you.",
   ],
   [
     LayoutTemplate,
@@ -109,7 +109,7 @@ const service: Cards = [
   [
     Type,
     "Fonts and Our Brand",
-    "The fonts belong to their owners and come with their own licenses, which still apply if you take a font out of your eBook and use it elsewhere. BookHiiv’s name, logo, website and software belong to us or our licensors.",
+    "The fonts belong to their owners and come with their own licenses, which still apply if you take a font out of your eBook and use it elsewhere. Manupub’s name, logo, website and software belong to us or our licensors.",
   ],
 ];
 
@@ -141,7 +141,7 @@ const topics: Topic[] = [
         "Upload only work that you wrote or have permission to use. This includes the text, pictures, cover and any fonts inside the file.",
       ],
       [
-        "Don’t use BookHiiv to",
+        "Don’t use Manupub to",
         list([
           "Convert a book that infringes someone’s copyright or other rights",
           "Get around a password, copy protection or DRM",
@@ -150,12 +150,12 @@ const topics: Topic[] = [
           "Get around usage limits, the human check or payment",
           "Send automated or bulk requests without our written permission",
           "Break into, overload or test the security of the service without our written permission",
-          "Copy or resell BookHiiv as your own service",
+          "Copy or resell Manupub as your own service",
         ]),
       ],
       [
         "If someone breaks these rules",
-        "We may block requests, stop a conversion or refuse service if someone breaks these rules or puts BookHiiv or other people at risk.",
+        "We may block requests, stop a conversion or refuse service if someone breaks these rules or puts Manupub or other people at risk.",
       ],
       ["Security problems", <>To report one, email {securityEmail}.</>],
     ],
@@ -188,7 +188,7 @@ const topics: Topic[] = [
     rows: [
       [
         "Keep your copies",
-        "Keep your original manuscript, and save your eBook as soon as it’s ready. BookHiiv isn’t a storage or backup service.",
+        "Keep your original manuscript, and save your eBook as soon as it’s ready. Manupub isn’t a storage or backup service.",
       ],
       [
         "How long we keep files",
@@ -299,7 +299,7 @@ const topics: Topic[] = [
       [
         "How to complain",
         <>
-          If you believe someone used BookHiiv to infringe your copyright, email{" "}
+          If you believe someone used Manupub to infringe your copyright, email{" "}
           {contactEmail}.
         </>,
       ],
@@ -326,7 +326,7 @@ const topics: Topic[] = [
     rows: [
       [
         "No guarantees",
-        "We work to keep BookHiiv reliable, but we provide it “as is” and “as available.” As far as the law allows, we don’t promise that it will always work, be free of errors or suit a particular purpose.",
+        "We work to keep Manupub reliable, but we provide it “as is” and “as available.” As far as the law allows, we don’t promise that it will always work, be free of errors or suit a particular purpose.",
       ],
       [
         "Losses we don’t cover",
@@ -348,7 +348,7 @@ const topics: Topic[] = [
     rows: [
       [
         "Business use",
-        "If you use BookHiiv for business and someone makes a claim against us because of a file you uploaded or because you broke these terms, you agree to cover our reasonable costs from that claim, as far as the law allows.",
+        "If you use Manupub for business and someone makes a claim against us because of a file you uploaded or because you broke these terms, you agree to cover our reasonable costs from that claim, as far as the law allows.",
       ],
     ],
   },
@@ -380,7 +380,7 @@ const topics: Topic[] = [
     rows: [
       [
         "Updates",
-        "We may update these terms and will put the new date at the top. If a change is important, we’ll post a notice on BookHiiv before it takes effect.",
+        "We may update these terms and will put the new date at the top. If a change is important, we’ll post a notice on Manupub before it takes effect.",
       ],
       [
         "Past purchases",
@@ -413,7 +413,7 @@ export default function Terms() {
     <Site>
       <TrustHero
         title="Terms of Service"
-        lead="The rules for using BookHiiv, in plain language."
+        lead="The rules for using Manupub, in plain language."
         note={
           <>
             Last updated: <time dateTime={updated[0]}>{updated[1]}</time>
@@ -429,7 +429,7 @@ export default function Terms() {
         </Button>
       </TrustHero>
       <TrustTopic {...about} />
-      <TrustCards title="Using BookHiiv" cards={service} />
+      <TrustCards title="Using Manupub" cards={service} />
       {topics.map((topic) => (
         <TrustTopic key={topic.id} {...topic} />
       ))}

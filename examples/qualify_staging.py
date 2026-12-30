@@ -65,7 +65,7 @@ def isolation(root):
             else:
                 raise AssertionError("Sandbox reached the host listener")
         finally:
-            user.DeleteAppContainerProfile("BookHiiv." + work.name)
+            user.DeleteAppContainerProfile("Manupub." + work.name)
     return json.loads((work / "timings.json").read_text())
 
 
@@ -111,9 +111,9 @@ def main():
             verify=ssl.create_default_context(cafile=str(cert)),
             timeout=45,
             trust_env=False,
-            headers={"Origin": origin, "X-BookHiiv-IP": "192.0.2.1"},
+            headers={"Origin": origin, "X-Manupub-IP": "192.0.2.1"},
         ) as c:
-            assert "BookHiiv" in c.get("/").raise_for_status().text
+            assert "Manupub" in c.get("/").raise_for_status().text
             caps = c.get("/api/capabilities").raise_for_status().json()
             assert caps["inputs"] == ["docx", "epub"] and not caps["browserToken"]
             c.headers["X-CSRF-Token"] = caps["csrfToken"]
@@ -137,7 +137,7 @@ def main():
             assert not list((root / "jobs").iterdir())
             job = send(secret).raise_for_status().json()["id"]
             assert send(secret).status_code == 429
-            db.delete("bh:job:" + job)
+            db.delete("mp:job:" + job)
             for _ in range(60):
                 if not (root / "jobs" / job).exists():
                     break
@@ -150,7 +150,7 @@ def main():
                 headers={"Idempotency-Key": "expiry"},
             ).raise_for_status()
             for _ in range(250):
-                record = json.loads(db.get("bh:job:" + active))
+                record = json.loads(db.get("mp:job:" + active))
                 if (
                     record.get("process")
                     and (root / "jobs" / active / record["lease"] / "sandbox").exists()
@@ -159,11 +159,11 @@ def main():
                 time.sleep(0.04)
             else:
                 raise AssertionError("Sandbox never started")
-            with db.lock("bh:lock:" + active, timeout=10):
-                record = json.loads(db.get("bh:job:" + active))
+            with db.lock("mp:lock:" + active, timeout=10):
+                record = json.loads(db.get("mp:job:" + active))
                 assert record.get("process")
                 record["deadline"] = time.time() - 1
-                db.set("bh:job:" + active, json.dumps(record))
+                db.set("mp:job:" + active, json.dumps(record))
             assert c.get("/api/jobs/" + active).status_code == 410
             for _ in range(100):
                 if not (root / "jobs" / active).exists():

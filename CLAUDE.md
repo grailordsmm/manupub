@@ -1,4 +1,4 @@
-# BookHiiv
+# Manupub
 
 @AGENTS.md
 

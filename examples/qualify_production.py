@@ -258,7 +258,7 @@ def monitor(stop, owner, root, db, peak):
                 pass
         peak["rssBytes"] = max(peak["rssBytes"], rss)
         peak["scratchBytes"] = max(peak["scratchBytes"], size)
-        peak["waiting"] = max(peak["waiting"], db.llen("rq:queue:bookhiiv-standard"))
+        peak["waiting"] = max(peak["waiting"], db.llen("rq:queue:manupub-standard"))
         peak["samples"] += 1
         stop.wait(0.2)
 
@@ -300,8 +300,8 @@ def run():
     affinity = proc.cpu_affinity()
     require(len(affinity) >= 4, "Four logical processors required")
     proc.cpu_affinity(affinity[:4])
-    os.environ["BOOKHIIV_QUEUE_LIMIT"] = "4"
-    os.environ["BOOKHIIV_MIN_FREE"] = "8589934592"
+    os.environ["MANUPUB_QUEUE_LIMIT"] = "4"
+    os.environ["MANUPUB_MIN_FREE"] = "8589934592"
     folder = ROOT / datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     folder.mkdir(parents=True)
     batches = fixtures(folder / "inputs")

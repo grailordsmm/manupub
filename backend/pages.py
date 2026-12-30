@@ -107,7 +107,7 @@ def page_blocks(value, role, prefix, first_id=None, offset=0):
             else (f"{prefix}-{index}" if index else prefix)
         )
         if kind == "rule":
-            blocks.append(Block(id=ident, sourceRef="bookhiiv", type="sceneBreak"))
+            blocks.append(Block(id=ident, sourceRef="manupub", type="sceneBreak"))
             continue
         item = kind in ("bullet", "ordered")
         if item:
@@ -117,7 +117,7 @@ def page_blocks(value, role, prefix, first_id=None, offset=0):
             ident = f"{list_id}-item-{len(current.items) if current else 0}"
         block = Block(
             id=ident,
-            sourceRef="bookhiiv",
+            sourceRef="manupub",
             type="quote" if kind == "quote" else "paragraph",
             wordRole="quote" if kind == "quote" else role,
             pageAlign=line.get("align"),
@@ -130,7 +130,7 @@ def page_blocks(value, role, prefix, first_id=None, offset=0):
                 blocks.append(
                     Block(
                         id=list_id,
-                        sourceRef="bookhiiv",
+                        sourceRef="manupub",
                         type="list",
                         ordered=ordered,
                         items=[[block]],
@@ -267,11 +267,11 @@ def written(key, lines, body=None):
     return Section(
         id=ident + "-page",
         role="back" if key in BACK else "front",
-        sourceRef="bookhiiv",
+        sourceRef="manupub",
         blocks=[
             Block(
                 id=ident if not n else f"{ident}-{n}",
-                sourceRef="bookhiiv",
+                sourceRef="manupub",
                 type="heading" if heading and not n else "paragraph",
                 level=1 if heading and not n else None,
                 wordRole=role,

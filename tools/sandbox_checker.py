@@ -14,8 +14,8 @@ from tempfile import TemporaryDirectory
 from zipfile import ZIP_DEFLATED, ZipFile
 
 CHECKER = "com/adobe/epubcheck/bitmap/BitmapChecker.class"
-HELPER = "bookhiiv/TempFile"
-SOURCE = """package bookhiiv;
+HELPER = "manupub/TempFile"
+SOURCE = """package manupub;
 
 public final class TempFile {
     public static java.io.File createTempFile(String prefix, String suffix)

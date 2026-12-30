@@ -124,7 +124,7 @@ NUMBERS = {
 }
 LISTS = {"a": "lower-alpha", "A": "upper-alpha", "i": "lower-roman", "I": "upper-roman"}
 TYPES = {"verse": "verse", "caption": "caption", "scene-break": "sceneBreak"}
-# Class names BookHiiv writes. The rest describe a block type, not a role.
+# Class names Manupub writes. The rest describe a block type, not a role.
 ROLES = set(get_args(get_args(Block.model_fields["wordRole"].annotation)[0])) - {
     "list",
     "table",

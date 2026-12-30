@@ -1,5 +1,5 @@
 {
-  "name": "bookhiiv-web",
+  "name": "manupub-web",
   "private": true,
   "scripts": {
     "build": "node build-reader.mjs && next build --webpack",

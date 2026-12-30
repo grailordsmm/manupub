@@ -4,7 +4,7 @@ const links = [
   ["Privacy", "/privacy/"],
   ["Terms", "/terms/"],
   ["Blog", "/posts/"],
-  ["Contact", "mailto:contact@bookhiiv.com"],
+  ["Contact", "mailto:contact@manupub.com"],
 ];
 
 /* The same row of pages everywhere. A divider sits before every link but the

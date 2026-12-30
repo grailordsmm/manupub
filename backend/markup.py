@@ -295,7 +295,7 @@ class Markup:
                 if s.role == "front":
                     labels.setdefault(s.id, "Front matter")
         for s in book.chapters():
-            if s.sourceRef == "bookhiiv" and s.blocks:
+            if s.sourceRef == "manupub" and s.blocks:
                 key = s.blocks[0].id.removeprefix("added-")
                 if key in LABELS:
                     labels[s.id] = LABELS[key]

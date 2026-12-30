@@ -64,7 +64,7 @@ def scan_angle(image):
 def recognize(image, origin, scale, language):
     folder = Path(
         os.getenv(
-            "BOOKHIIV_TESSDATA",
+            "MANUPUB_TESSDATA",
             Path(__file__).resolve().parents[2] / ".tools" / "tessdata",
         )
     )
@@ -85,7 +85,7 @@ def recognize(image, origin, scale, language):
             "pdf_ocr_language",
             "Install OCR language data for this manuscript or use fixed layout.",
         )
-    extras = os.getenv("BOOKHIIV_OCR_EXTRA_LANGUAGES", "").split("+")
+    extras = os.getenv("MANUPUB_OCR_EXTRA_LANGUAGES", "").split("+")
     for extra in extras[:2]:
         if (
             re.fullmatch("[a-z]{3}", extra)

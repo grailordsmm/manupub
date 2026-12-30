@@ -54,8 +54,8 @@ def run(work, runtime, module="backend.workers.engine"):
     (work / "sandbox").touch()
     sid = ptr()
     if user.CreateAppContainerProfile(
-        "BookHiiv." + work.name,
-        "BookHiiv",
+        "Manupub." + work.name,
+        "Manupub",
         "Temporary converter",
         None,
         0,
@@ -97,7 +97,7 @@ def run(work, runtime, module="backend.workers.engine"):
     win32job.SetInformationJobObject(job, 9, limits)
     java = Path(shutil.which("java")).parent
     env = {
-        "BOOKHIIV_APPCONTAINER": "1",
+        "MANUPUB_APPCONTAINER": "1",
         "LOCALAPPDATA": os.environ["LOCALAPPDATA"],
         "USERPROFILE": os.environ["USERPROFILE"],
         "APPDATA": os.environ["APPDATA"],
@@ -157,4 +157,4 @@ if __name__ == "__main__":
     try:
         sys.exit(run(sys.argv[1], sys.argv[2]))
     finally:
-        user.DeleteAppContainerProfile("BookHiiv." + Path(sys.argv[1]).name)
+        user.DeleteAppContainerProfile("Manupub." + Path(sys.argv[1]).name)

@@ -151,7 +151,7 @@ def test_illustration(corpus, monkeypatch):
 
 
 def test_missing_model(corpus, monkeypatch, tmp_path):
-    monkeypatch.setenv("BOOKHIIV_TESSDATA", str(tmp_path))
+    monkeypatch.setenv("MANUPUB_TESSDATA", str(tmp_path))
     with pytest.raises(ValueError, match="language data"):
         read(corpus / "scanned.pdf")
 
@@ -204,7 +204,7 @@ def test_pdf_cli(layout, name, tmp_path, corpus, capsys, monkeypatch):
 
     dest = tmp_path / "converted.epub"
     args = [
-        "bookhiiv",
+        "manupub",
         str(corpus / (name + ".pdf")),
         str(dest),
         "--language",
@@ -241,7 +241,7 @@ def test_pdf_cli_recovers_complex_pages(tmp_path, capsys, monkeypatch):
     monkeypatch.setattr(
         "sys.argv",
         [
-            "bookhiiv",
+            "manupub",
             str(path),
             str(dest),
             "--language",
@@ -277,7 +277,7 @@ def test_partial_layer(corpus):
 
 
 def test_layout_review_preserves_inventory(corpus, monkeypatch):
-    monkeypatch.setenv("BOOKHIIV_DOCLING_ARTIFACTS", "local")
+    monkeypatch.setenv("MANUPUB_DOCLING_ARTIFACTS", "local")
     monkeypatch.setattr("backend.pdf.review.check_order", lambda *_: "disagreement")
     book, stats = read(corpus / "columns.pdf")
     assert stats["layoutReview"] == [{"page": 1, "status": "disagreement"}]

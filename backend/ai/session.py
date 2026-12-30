@@ -48,7 +48,7 @@ class OpenAI:
                     )
                     if k in os.environ
                 },
-                "BOOKHIIV_MODEL": self.model,
+                "MANUPUB_MODEL": self.model,
             },
             input=request.model_dump_json().encode(),
             capture_output=True,
@@ -116,13 +116,13 @@ def external_session(consent):
         )
     try:
         provider = OpenAI(
-            os.environ["BOOKHIIV_MODEL"],
-            int(os.environ["BOOKHIIV_MAX_MICRO_USD_PER_TOKEN"]),
+            os.environ["MANUPUB_MODEL"],
+            int(os.environ["MANUPUB_MAX_MICRO_USD_PER_TOKEN"]),
         )
         limits = Usage(
-            calls=int(os.environ["BOOKHIIV_MAX_CALLS"]),
-            tokens=int(os.environ["BOOKHIIV_MAX_TOKENS"]),
-            micro_usd=int(os.environ["BOOKHIIV_MAX_MICRO_USD"]),
+            calls=int(os.environ["MANUPUB_MAX_CALLS"]),
+            tokens=int(os.environ["MANUPUB_MAX_TOKENS"]),
+            micro_usd=int(os.environ["MANUPUB_MAX_MICRO_USD"]),
         )
     except (KeyError, ValueError) as exc:
         raise ValueError(

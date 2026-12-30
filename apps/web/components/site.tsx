@@ -11,14 +11,14 @@ function Logo() {
     <>
       <img
         src="/logo.svg"
-        alt="manupub"
+        alt="Manupub"
         width={155}
         height={32}
         className="dark:hidden"
       />
       <img
         src="/logo-dark.svg"
-        alt="manupub"
+        alt="Manupub"
         width={155}
         height={32}
         className="hidden dark:block"
@@ -35,7 +35,7 @@ export function SiteHeader({ home = false }: { home?: boolean }) {
         {home ? (
           <Logo />
         ) : (
-          <a href="/" aria-label="manupub Home">
+          <a href="/" aria-label="Manupub Home">
             <Logo />
           </a>
         )}

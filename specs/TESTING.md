@@ -121,7 +121,7 @@ Run `python -m pytest tests/test_markup.py`. It checks file names, joined runs, 
 
 ## Restyled EPUB
 
-Run `python -m pytest tests/test_epub_source.py tests/test_jobs.py` with Redis and EPUBCheck. Check that EPUBs from BookHiiv and other tools keep text, emphasis, links, notes, lists, tables and pictures in every template, that unsupported content withholds templates with a reason, and that repair without a template still works. The [web journey](../examples/qualify_web.py) re-uploads a downloaded book, repairs it, then applies a template.
+Run `python -m pytest tests/test_epub_source.py tests/test_jobs.py` with Redis and EPUBCheck. Check that EPUBs from Manupub and other tools keep text, emphasis, links, notes, lists, tables and pictures in every template, that unsupported content withholds templates with a reason, and that repair without a template still works. The [web journey](../examples/qualify_web.py) re-uploads a downloaded book, repairs it, then applies a template.
 
 ## Template samples
 
@@ -149,7 +149,7 @@ Run `python -m pytest tests/test_pages.py tests/test_jobs.py::test_configure_pre
 
 ## Layout and formatting detection
 
-For automatic fixed pages, set `EPUBCHECK_JAR`, `CHROMIUM_PATH` and `BOOKHIIV_TEST_REDIS` as described in [development](DEVELOPMENT.md). Build the web export and set `BOOKHIIV_TEST_ADVANCED_WEB=1` to include the browser journey. Run `python -m pytest tests/test_advanced_fixed.py tests/test_jobs.py::test_advanced_fixed_job tests/test_jobs.py::test_routes[pdf]`. Check that a picture book proceeds without engine controls. Require the downloaded file to match the job hash. Cover invisible OCR, flattened art, comic gutters, recipes, source spreads, partial page failure and whole-book retry.
+For automatic fixed pages, set `EPUBCHECK_JAR`, `CHROMIUM_PATH` and `MANUPUB_TEST_REDIS` as described in [development](DEVELOPMENT.md). Build the web export and set `MANUPUB_TEST_ADVANCED_WEB=1` to include the browser journey. Run `python -m pytest tests/test_advanced_fixed.py tests/test_jobs.py::test_advanced_fixed_job tests/test_jobs.py::test_routes[pdf]`. Check that a picture book proceeds without engine controls. Require the downloaded file to match the job hash. Cover invisible OCR, flattened art, comic gutters, recipes, source spreads, partial page failure and whole-book retry.
 
 Run `python -m pytest tests/test_layouts.py` with EPUBCheck. Check picture books, comics, cookbooks, designed pages, novels with a map or plates and scans, the four ways an EPUB declares fixed pages, raw and formatted Word files, numbered titles against lists, both contents lists, landmarks, and the words, bookmarks and cover of fixed pages. Run the PDF tests as well after changing text recognition.
 

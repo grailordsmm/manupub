@@ -376,7 +376,7 @@ export function Details({ caps }: { caps: Caps }) {
                   [
                     "faq-layout",
                     "Will My Pages Look the Same?",
-                    "Flowing text changes line and page breaks as readers adjust the font size. Fixed layout keeps your PDF pages in place. BookHiiv automatically keeps selectable text where possible and uses page images for complex designs.",
+                    "Flowing text changes line and page breaks as readers adjust the font size. Fixed layout keeps your PDF pages in place. Manupub automatically keeps selectable text where possible and uses page images for complex designs.",
                   ],
                 ]
               : []),

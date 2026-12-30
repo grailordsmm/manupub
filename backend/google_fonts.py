@@ -75,7 +75,7 @@ def declare(rules):
 
 
 def linked(rules):
-    """Rules for a preview, which loads its fonts from BookHiiv itself."""
+    """Rules for a preview, which loads its fonts from Manupub itself."""
     return rules.replace('url("fonts/', 'url("/api/fonts/')
 
 

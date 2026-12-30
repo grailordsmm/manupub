@@ -59,7 +59,7 @@ def send(request, model):
 if __name__ == "__main__":
     try:
         request = Request.model_validate_json(sys.stdin.buffer.read(32768))
-        print(json.dumps(send(request, os.environ["BOOKHIIV_MODEL"])))
+        print(json.dumps(send(request, os.environ["MANUPUB_MODEL"])))
     except (OSError, ValueError, KeyError, TypeError, RuntimeError):
         # Never expose provider payloads, excerpts or credentials in stderr.
         sys.exit(1)

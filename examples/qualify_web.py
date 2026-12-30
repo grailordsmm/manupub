@@ -85,7 +85,7 @@ def main():
             expect(marks).to_have_count(1)
             footer = page.get_by_role("contentinfo")
             expect(footer.locator("img")).to_have_count(0)
-            expect(footer).not_to_contain_text("BookHiiv")
+            expect(footer).not_to_contain_text("Manupub")
             expect(footer.get_by_role("link")).to_have_text(
                 ["Formatting", "Security", "Privacy", "Terms", "Blog", "Contact"]
             )
@@ -94,7 +94,7 @@ def main():
                 if target.startswith("/"):
                     assert page.request.get(origin + target).status == 200
                     continue
-                assert target == "mailto:contact@bookhiiv.com"
+                assert target == "mailto:contact@manupub.com"
             page.locator('a[href="#faq-retention"]').click()
             retention = button("How Long Do You Keep My Files?")
             expect(retention).to_have_attribute("aria-expanded", "true")
@@ -796,7 +796,7 @@ def main():
             job_id = page.request.get(origin + "/api/capabilities").json()[
                 "currentJob"
             ]["id"]
-            key = "bh:job:" + job_id
+            key = "mp:job:" + job_id
             job = json.loads(db.get(key))
             assert 590 < job["deadline"] - time.time() <= 600
             job["deadline"] = time.time() - 1

@@ -277,7 +277,7 @@ def elements_used(roots):
 
 
 def block_tag(b):
-    if b.type == "sceneBreak" and b.sourceRef == "bookhiiv":
+    if b.type == "sceneBreak" and b.sourceRef == "manupub":
         return "hr"
     return (
         f"h{b.level}"

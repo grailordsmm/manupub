@@ -41,7 +41,7 @@ def test_proxy_failure_omits_request(tmp_path):
     origin = f"https://localhost:{port()}"
     env = dict(
         os.environ,
-        BOOKHIIV_ORIGIN=origin,
+        MANUPUB_ORIGIN=origin,
         API_UPSTREAM=f"127.0.0.1:{port()}",
         TLS_CERT=cert.as_posix(),
         TLS_KEY=key.as_posix(),

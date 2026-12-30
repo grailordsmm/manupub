@@ -20,7 +20,7 @@ def smoke():
         doc.add_paragraph("Synthetic readiness check.")
         doc.save(source)
         epub.build(
-            word.extract(source, language="en", title="Probe", author="BookHiiv"),
+            word.extract(source, language="en", title="Probe", author="Manupub"),
             "fiction-hearth",
             book,
         )
@@ -33,7 +33,7 @@ def heartbeat(store):
 
     if (
         os.name != "nt"
-        or not (Path(os.environ["BOOKHIIV_RUNTIME"]) / "python.exe").is_file()
+        or not (Path(os.environ["MANUPUB_RUNTIME"]) / "python.exe").is_file()
     ):
         raise RuntimeError("Staging sandbox unavailable")
     smoke()
@@ -41,7 +41,7 @@ def heartbeat(store):
     def pulse():
         while True:
             try:
-                store.db.set("bh:standard", os.getpid(), ex=12)
+                store.db.set("mp:standard", os.getpid(), ex=12)
             except RedisError:
                 pass
             threading.Event().wait(3)

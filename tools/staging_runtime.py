@@ -115,8 +115,8 @@ def prepare(target):
         root / "backend",
         ignore=shutil.ignore_patterns("__pycache__", "api", "jobs"),
     )
-    # The OCR module looks here when BOOKHIIV_TESSDATA is unset, as in the sandbox.
-    data = Path(os.getenv("BOOKHIIV_TESSDATA", ".tools/tessdata"))
+    # The OCR module looks here when MANUPUB_TESSDATA is unset, as in the sandbox.
+    data = Path(os.getenv("MANUPUB_TESSDATA", ".tools/tessdata"))
     models = sorted(data.glob("*.traineddata"))
     if not models:
         raise FileNotFoundError("Run tools/install_ocr.py to add OCR language data")

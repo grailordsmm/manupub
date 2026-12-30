@@ -11,7 +11,7 @@ entered = time.perf_counter()
 work = Path(sys.argv[1])
 assert not any(
     k in os.environ
-    for k in ("TURNSTILE_SECRET", "BOOKHIIV_REDIS", "BOOKHIIV_LOCAL_TOKEN")
+    for k in ("TURNSTILE_SECRET", "MANUPUB_REDIS", "MANUPUB_LOCAL_TOKEN")
 )
 assert (work.parent / "source.docx").read_bytes() == b"probe"
 for path, mode in [
@@ -65,7 +65,7 @@ doc.add_heading("Chapter One", 1)
 doc.add_paragraph("Synthetic sandbox readiness check.")
 source = work / "startup.docx"
 doc.save(source)
-book = word.extract(source, language="en", title="Probe", author="BookHiiv")
+book = word.extract(source, language="en", title="Probe", author="Manupub")
 output = work / "startup.epub"
 engine.epub.build(book, "fiction-hearth", output)
 built = time.perf_counter()
@@ -85,7 +85,7 @@ ImageDraw.Draw(scan).text(
 )
 source = work / "scan.pdf"
 scan.save(source, resolution=150)
-details = {"language": "en", "title": "Probe", "author": "BookHiiv"}
+details = {"language": "en", "title": "Probe", "author": "Manupub"}
 report = conversion.convert_pdf(
     source, "fiction-hearth", work / "reflow.epub", auto=False, **details
 )

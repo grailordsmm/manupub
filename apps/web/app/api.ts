@@ -426,7 +426,7 @@ export function notices(items: WarningItem[]) {
         .map((v) => {
           const page = /^page(\d+)$/.exec(v.sourceRef || "")?.[1];
           const msg = v.message.replace(
-            /^(?:To keep all your content, )?BookHiiv /,
+            /^(?:To keep all your content, )?Manupub /,
             "We ",
           );
           if (v.code === "layout_review" || v.code === "columns")

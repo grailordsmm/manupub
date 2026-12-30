@@ -1,6 +1,6 @@
 # Development guide
 
-Setup, commands and checks for working on BookHiiv. See the [README](../README.md) for what the app does. It currently runs locally with trusted files and is not ready for public hosting.
+Setup, commands and checks for working on Manupub. See the [README](../README.md) for what the app does. It currently runs locally with trusted files and is not ready for public hosting.
 
 [Project guide](../AGENTS.md) · [Roadmap](ROADMAP.md) · [Qualification and limits](QUALIFICATION.md)
 
@@ -50,7 +50,7 @@ Docling Parse handles text extraction and page rendering. Install the updated re
 ```powershell
 python -m pip install docling==2.159.1
 hf download docling-project/docling-layout-heron config.json preprocessor_config.json model.safetensors --revision 8f39ad3c0b4c58e9c2d2c84a38465abf757272d8 --local-dir .tools/heron/docling-project--docling-layout-heron
-$env:BOOKHIIV_DOCLING_ARTIFACTS = (Resolve-Path .tools/heron).Path
+$env:MANUPUB_DOCLING_ARTIFACTS = (Resolve-Path .tools/heron).Path
 $env:HF_HUB_OFFLINE = "1"
 ```
 
@@ -71,13 +71,13 @@ python -m backend out/pdf/illustrated.pdf out/illustrated.epub --layout fixed --
 
 Review the reported reading order and OCR against the original. In the CLI, repeated headers and footers stay unless you request removal. The web app offers to leave them out when they clearly repeat. See [PDF limits and results](QUALIFICATION.md#phase-8--pdf).
 
-For both plain and typeset manuscripts, BookHiiv reconstructs flowing text directly from the PDF. It checks visible headings against usable tags, bookmarks and printed contents. Chapter suggestions are optional. Renaming changes the contents label and leaves the printed heading intact. The converter keeps distinct repeated passages, uncertain hyphens and unclear paragraph boundaries. See [PDF reconstruction](CONVERSION-PIPELINES.md#pdf-page-text).
+For both plain and typeset manuscripts, Manupub reconstructs flowing text directly from the PDF. It checks visible headings against usable tags, bookmarks and printed contents. Chapter suggestions are optional. Renaming changes the contents label and leaves the printed heading intact. The converter keeps distinct repeated passages, uncertain hyphens and unclear paragraph boundaries. See [PDF reconstruction](CONVERSION-PIPELINES.md#pdf-page-text).
 
-If reconstructed text, emphasis, web links or pictures fail comparison, BookHiiv rebuilds from the original extracted lines and checks again. With automatic repair enabled, an unverifiable reflow can still produce a checked fixed-layout EPUB from the original PDF. Look for `layout` and `recovery` in the report. This fallback retains book metadata but cannot include a replacement cover, chapter edits, added pages or a new design. Use `--no-repair` to prevent an automatic change of layout in the CLI.
+If reconstructed text, emphasis, web links or pictures fail comparison, Manupub rebuilds from the original extracted lines and checks again. With automatic repair enabled, an unverifiable reflow can still produce a checked fixed-layout EPUB from the original PDF. Look for `layout` and `recovery` in the report. This fallback retains book metadata but cannot include a replacement cover, chapter edits, added pages or a new design. Use `--no-repair` to prevent an automatic change of layout in the CLI.
 
 ## Local web app
 
-Complete the [backend setup](#local-backend), including BOOKHIIV_TEST_REDIS and EPUBCHECK_JAR. From the repository root with the Python environment active and Node 24 installed, run
+Complete the [backend setup](#local-backend), including MANUPUB_TEST_REDIS and EPUBCHECK_JAR. From the repository root with the Python environment active and Node 24 installed, run
 
 ```powershell
 npm.cmd --prefix apps/web ci
@@ -86,7 +86,7 @@ npm.cmd --prefix apps/web run check
 python -m examples.local_web
 ```
 
-Open [BookHiiv](http://localhost:8012) in Chromium. Use the exact localhost address so the browser accepts the session cookies. The launcher starts its own Redis instance, API, standard and heavy workers and cleanup process. Stop the stack with Ctrl+C or run `New-Item -ItemType File -Force out/stop-local-web` from the repository root. Uploads are temporary and follow the [deletion times](SECURITY.md#retention-and-observability). An idle draft is deleted after 10 minutes. The finished EPUB is removed from the server once the browser receives it and then exists only in that tab, so download it before closing. Rebuild after frontend edits.
+Open [Manupub](http://localhost:8012) in Chromium. Use the exact localhost address so the browser accepts the session cookies. The launcher starts its own Redis instance, API, standard and heavy workers and cleanup process. Stop the stack with Ctrl+C or run `New-Item -ItemType File -Force out/stop-local-web` from the repository root. Uploads are temporary and follow the [deletion times](SECURITY.md#retention-and-observability). An idle draft is deleted after 10 minutes. The finished EPUB is removed from the server once the browser receives it and then exists only in that tab, so download it before closing. Rebuild after frontend edits.
 
 Use trusted files only. Keep this development server on loopback. The 50 MB upload limit applies to DOC, DOCX, PDF and EPUB. Each conversion produces a checked EPUB. Its QA report is available through the API.
 
@@ -136,20 +136,20 @@ Link to a section by its heading in lowercase with hyphens, such as `#rules-for-
 Run the setup above, install requirements-qa.txt, and configure the POI, OCR and EPUBCheck dependencies. Use a dedicated Redis server executable. On this Windows workstation the [Redis 8.12.2 MSYS2 archive](https://github.com/redis-windows/redis-windows/releases/tag/8.12.2) without the service was unpacked under .tools/redis. The ZIP SHA-256 was `885bbe7c561448d65b7330a74b173a215a9003ef6299eaf765d6e0f9f775c16a`. No Windows service is needed.
 
 ```powershell
-$env:BOOKHIIV_TEST_REDIS = (Resolve-Path .tools/redis/Redis-8.12.2-Windows-x64-msys2/redis-server.exe).Path
+$env:MANUPUB_TEST_REDIS = (Resolve-Path .tools/redis/Redis-8.12.2-Windows-x64-msys2/redis-server.exe).Path
 python -m pytest tests/test_jobs.py -q
 python -m examples.qualify_jobs
 ```
 
 Both commands start disposable loopback Redis instances. Qualification starts the API over HTTPS with a temporary certificate, runs the standard worker and cleanup service, and writes out/jobs-qualification/report.json. It exits after verifying deletion. The tests also exercise the heavy queue. See [results and limits](QUALIFICATION.md#phase-11--backend-orchestration).
 
-For a persistent local development session use trusted files only. Set BOOKHIIV_REDIS to a dedicated private Redis URL with append-only persistence enabled and BOOKHIIV_STORAGE to an absolute private directory reserved for these jobs. Use identical values and the same checkout for every process. Set BOOKHIIV_ORIGIN to the exact HTTPS origin, default https://localhost:8000. Set BOOKHIIV_LOCAL_TOKEN to a fresh random secret in the API process and supply it in the development upload form. Keep it out of client bundles. Start the following in separate terminals using your local TLS key and certificate paths.
+For a persistent local development session use trusted files only. Set MANUPUB_REDIS to a dedicated private Redis URL with append-only persistence enabled and MANUPUB_STORAGE to an absolute private directory reserved for these jobs. Use identical values and the same checkout for every process. Set MANUPUB_ORIGIN to the exact HTTPS origin, default https://localhost:8000. Set MANUPUB_LOCAL_TOKEN to a fresh random secret in the API process and supply it in the development upload form. Keep it out of client bundles. Start the following in separate terminals using your local TLS key and certificate paths.
 
 ```powershell
 python -m backend.workers.runner standard
 python -m backend.workers.runner heavy
 python -m backend.workers.runner cleanup
-python -m uvicorn backend.api.main:app --host 127.0.0.1 --port 8000 --no-access-log --no-proxy-headers --ssl-keyfile $env:BOOKHIIV_TLS_KEY --ssl-certfile $env:BOOKHIIV_TLS_CERT
+python -m uvicorn backend.api.main:app --host 127.0.0.1 --port 8000 --no-access-log --no-proxy-headers --ssl-keyfile $env:MANUPUB_TLS_KEY --ssl-certfile $env:MANUPUB_TLS_CERT
 ```
 
 Follow the [HTTP contract](API-SPEC.md#local-development-profile) for CSRF, session cookies and request examples. This local profile does not implement public Turnstile admission. Keep it off public networks.
@@ -172,13 +172,13 @@ Install POI and set EPUBCHECK_JAR before running the full integration suite. The
 
 Supported DOC files are converted to temporary DOCX files automatically. This runs locally without Word or a printer. Tables, images, lists and links are kept. Footnotes and endnotes in DOC files are kept and linked.
 
-After the upload, BookHiiv analyzes the file and opens Format with a template selected when the book supports one. Picture books, comics and illustrated cookbooks in PDF start with Keep the Page Layout instead, as explained in [flowing text or fixed pages](CONVERSION-PIPELINES.md#flowing-text-or-fixed-pages). Keep My Formatting keeps source styles and explicit page boundaries while letting text flow across screens. Every genre design covers [43 categories of book elements](FORMATTING-ENGINE.md#genre-designs-version-3). Both paths keep a chapter number and its adjacent heading together with a single contents entry. A standalone empty Contents page can receive linked chapter entries.
+After the upload, Manupub analyzes the file and opens Format with a template selected when the book supports one. Picture books, comics and illustrated cookbooks in PDF start with Keep the Page Layout instead, as explained in [flowing text or fixed pages](CONVERSION-PIPELINES.md#flowing-text-or-fixed-pages). Keep My Formatting keeps source styles and explicit page boundaries while letting text flow across screens. Every genre design covers [43 categories of book elements](FORMATTING-ENGINE.md#genre-designs-version-3). Both paths keep a chapter number and its adjacent heading together with a single contents entry. A standalone empty Contents page can receive linked chapter entries.
 
-Check the suggested title, author and language. Optionally add a cover, a title page or a copyright page. A live preview shows each change. BookHiiv handles structure checks and safe repairs automatically. Use Preview to check the reading order before downloading. Printed page numbers may change, and Word headers and footers are excluded.
+Check the suggested title, author and language. Optionally add a cover, a title page or a copyright page. A live preview shows each change. Manupub handles structure checks and safe repairs automatically. Use Preview to check the reading order before downloading. Printed page numbers may change, and Word headers and footers are excluded.
 
 ## Word chapter review
 
-BookHiiv compares repeated heading styles with nearby prose and checks the manuscript against its original contents. For Word templates, review flagged chapter starts under Chapters and Sections in Details. Tick an unchecked suggestion to include it, or clear a detected chapter to remove that boundary. Renaming changes the navigation label and keeps the text as written. These checks run locally. See the [Word benchmark](WORD-BENCHMARK.md) for measured results, limitations and commands.
+Manupub compares repeated heading styles with nearby prose and checks the manuscript against its original contents. For Word templates, review flagged chapter starts under Chapters and Sections in Details. Tick an unchecked suggestion to include it, or clear a detected chapter to remove that boundary. Renaming changes the navigation label and keeps the text as written. These checks run locally. See the [Word benchmark](WORD-BENCHMARK.md) for measured results, limitations and commands.
 
 ## Optional Word analysis
 

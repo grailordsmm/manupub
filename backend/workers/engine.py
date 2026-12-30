@@ -767,7 +767,7 @@ def main():
 
 
 if __name__ == "__main__":
-    if os.getenv("BOOKHIIV_APPCONTAINER") == "1":
+    if os.getenv("MANUPUB_APPCONTAINER") == "1":
         sys.stdout = (Path(sys.argv[1]) / "progress").open("a", encoding="utf8")
     try:
         main()

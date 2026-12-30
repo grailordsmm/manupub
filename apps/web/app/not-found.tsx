@@ -2,7 +2,7 @@ import { Site } from "@/components/site";
 import { Button } from "@/components/ui/button";
 
 export const metadata = {
-  title: "Page Not Found | BookHiiv",
+  title: "Page Not Found | Manupub",
   description: "This page doesn’t exist or has moved.",
 };
 

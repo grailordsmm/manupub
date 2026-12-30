@@ -12,20 +12,20 @@ from ..jobs.store import QUEUE_LIMIT, Problem, check, digest
 
 
 def staging():
-    return os.getenv("BOOKHIIV_PROFILE") == "staging"
+    return os.getenv("MANUPUB_PROFILE") == "staging"
 
 
 def configured():
-    origin = urlsplit(os.getenv("BOOKHIIV_ORIGIN", ""))
+    origin = urlsplit(os.getenv("MANUPUB_ORIGIN", ""))
     return (
         origin.scheme == "https"
         and origin.hostname
         and not origin.path
-        and not os.getenv("BOOKHIIV_LOCAL_TOKEN")
-        and os.getenv("BOOKHIIV_LOCAL_WEB") != "1"
+        and not os.getenv("MANUPUB_LOCAL_TOKEN")
+        and os.getenv("MANUPUB_LOCAL_WEB") != "1"
         and os.getenv("TURNSTILE_SECRET")
         and os.getenv("TURNSTILE_SITE_KEY")
-        and os.getenv("BOOKHIIV_PROXY")
+        and os.getenv("MANUPUB_PROXY")
     )
 
 
@@ -36,10 +36,10 @@ def ready(store):
         return bool(
             configured()
             and shutil.disk_usage(store.root).free
-            >= int(os.getenv("BOOKHIIV_MIN_FREE", "536870912"))
-            and store.db.get("bh:standard")
-            and store.db.get("bh:cleanup")
-            and not store.db.exists("bh:overdue")
+            >= int(os.getenv("MANUPUB_MIN_FREE", "536870912"))
+            and store.db.get("mp:standard")
+            and store.db.get("mp:cleanup")
+            and not store.db.exists("mp:overdue")
             and store.depth() < QUEUE_LIMIT
         )
     except OSError:
@@ -64,7 +64,7 @@ def verify(value, ip):
     check(
         isinstance(result, dict)
         and result.get("success") is True
-        and result.get("hostname") == urlsplit(os.environ["BOOKHIIV_ORIGIN"]).hostname
+        and result.get("hostname") == urlsplit(os.environ["MANUPUB_ORIGIN"]).hostname
         and result.get("action") == "upload",
         403,
         "challenge",
@@ -76,15 +76,15 @@ def admit(store, request):
     check(
         configured()
         and request.client
-        and request.client.host == os.getenv("BOOKHIIV_PROXY")
+        and request.client.host == os.getenv("MANUPUB_PROXY")
         and request.headers.get("host")
-        == urlsplit(os.environ["BOOKHIIV_ORIGIN"]).netloc,
+        == urlsplit(os.environ["MANUPUB_ORIGIN"]).netloc,
         403,
         "proxy",
         "Invalid gateway.",
     )
     try:
-        ip = str(ipaddress.ip_address(request.headers.get("x-bookhiiv-ip", "")))
+        ip = str(ipaddress.ip_address(request.headers.get("x-manupub-ip", "")))
     except ValueError as exc:
         raise Problem(403, "proxy", "Invalid gateway.") from exc
     route = request.url.path.split("/")[2]
@@ -102,11 +102,11 @@ def admit(store, request):
     }
     bucket = route if route in budgets else "general"
     limit = budgets.get(bucket, 240)
-    session = request.cookies.get("bh_csrf", "")
+    session = request.cookies.get("mp_csrf", "")
     for kind, identity, ceiling in [("ip", ip, 2 * limit), ("session", session, limit)]:
         if not identity:
             continue
-        key = f"bh:rate:{kind}:{bucket}:" + digest(identity.encode())
+        key = f"mp:rate:{kind}:{bucket}:" + digest(identity.encode())
         with store.db.pipeline() as p:
             count, _ = p.incr(key).expire(key, 60, nx=True).execute()
         check(

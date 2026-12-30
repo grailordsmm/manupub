@@ -311,7 +311,7 @@ def test_viewer(illustrated, tmp_path):
 
 
 @pytest.mark.skipif(
-    os.getenv("BOOKHIIV_TEST_ADVANCED_WEB") != "1",
+    os.getenv("MANUPUB_TEST_ADVANCED_WEB") != "1",
     reason="Requires a freshly built web export and the local service stack",
 )
 def test_advanced_web(illustrated):
@@ -352,7 +352,7 @@ def test_advanced_web(illustrated):
             assert tab.evaluate("document.documentElement.scrollWidth <= innerWidth")
         click("Review Details")
         tab.locator("input[name=title]").fill("The Café")
-        tab.locator("input[name=author]").fill("BookHiiv Samples")
+        tab.locator("input[name=author]").fill("Manupub Samples")
         click("Convert to EPUB")
         expect(tab.locator("main")).to_contain_text(
             "4 comic panel links", timeout=60000

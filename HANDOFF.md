@@ -1,6 +1,19 @@
-# BookHiiv handoff
+# Manupub handoff
 
 Claude and Codex take turns in this checkout. Follow the [shared workflow](AGENTS.md#shared-workflow-for-claude-and-codex). Before each local commit, add one entry covering its changes directly below this paragraph. Uncommitted changes need no entry.
+
+## 2026-12-30 — Claude — renamed: BookHiiv to Manupub
+
+At the owner's request, the product is now Manupub, with lowercase `manupub` only in code, addresses and the logo. The new domain is manupub.com.
+
+- **Text.** Pages, page titles, specs, README, AGENTS, CLAUDE and the title of this file. Email addresses in the site and specs moved to manupub.com. Earlier entries here keep the old name.
+- **Code.** Every `BOOKHIIV_*` setting is now `MANUPUB_*`, with no fallback to the old names. `X-BookHiiv-IP` is `X-Manupub-IP`. The queues, the `.manupub` job marker, the sandbox profile names, the source reference for added pages and the web package name changed too. Cookies and Redis keys use `mp` instead of `bh`. The privacy page lists the new cookie names. Both legal pages are dated December 30, 2026.
+- **Removed.** `apps/web/public/bookhiiv.svg`, the old mark, which nothing used.
+- **Kept.** “BookHiiv LLC” in the terms and privacy policy, including both drafts, because it names the legal operator. Change it once the company itself is renamed.
+- **Local setup.** Restart any running local server. Books and cookies from before the rename are not recognized. Rename the settings in any private environment file. `.tools/env.ps1` is already updated. Rebuild a prepared staging runtime.
+- **Checks.** The web build with its type check, Ruff and its format check passed. The job, AI, PDF, EPUB source, page, markup, engine, draft, layout, Google Fonts, production report and qualification stack tests gave 468 passed, 1 skipped and 2 failed. Both failures also occur on the commit before the rename: `test_configure_previews_and_covers` (a stub without `blocks` reaches `backend/epub.py`) and `test_proxy_failure_omits_request` (Caddy writes no `http.log.error` line). The previous entry reports the second as skipped, because Caddy was not on PATH.
+- **Skipped.** The Word, chapter, phase and conversion fidelity tests, the browser and staging qualification scripts and the AppContainer sandbox.
+- **Remaining.** Fix the two failing tests. Confirm that contact@, privacy@ and security@manupub.com receive mail. Decide on the company name.
 
 ## 2026-12-30 — Claude — added: manupub logo, favicon, not-found page and one-row footer
 

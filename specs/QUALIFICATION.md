@@ -78,7 +78,7 @@ The production web build, TypeScript check and [Chromium journey](../examples/qu
 
 - Only trusted, unlocked PDFs up to 50 MB and 1,000 pages are accepted. Rendering has additional size limits. The tested profile is English, left to right, with simple prose or clearly separated columns. These examples cannot establish accuracy for arbitrary scans or reading orders.
 - [Reflow](../backend/pdf/reflow.py) keeps suspected running matter by default in the CLI. The web app removes it by default when it repeats and readable text remains. An ambiguous page becomes a picture. The share of complex pages can change the recommended layout. Reflow remains available when readable text survives within the resource limits.
-- Pages without native words and image regions covering at least 12% of a page are OCR candidates. Existing words are masked on overlapping full-page scans. Small scans amid text can remain images, and OCR can omit artwork or misread words. Check every OCR region against the source, especially reported locations scoring below 80. Supply alternate local language data through BOOKHIIV_TESSDATA. Only English data was tested.
+- Pages without native words and image regions covering at least 12% of a page are OCR candidates. Existing words are masked on overlapping full-page scans. Small scans amid text can remain images, and OCR can omit artwork or misread words. Check every OCR region against the source, especially reported locations scoring below 80. Supply alternate local language data through MANUPUB_TESSDATA. Only English data was tested.
 - [Fixed layout](../backend/pdf/fixed.py) embeds one image per page, a PNG at two pixels per PDF point unless the size limit requires compression. Native page text can support search. Interactive links and semantic reading order can be lost. Verify accessibility and reader compatibility before distribution.
 
 ## Phase 9 (retired)
@@ -256,7 +256,7 @@ Checked locally on 2026-12-23 with synthetic books, after the file names, IDs, c
 
 ## Restyled EPUB input
 
-Checked locally on 2026-12-23. The full suite passed 263 tests with 1 skipped. Of 144 distinct local EPUBs, mostly BookHiiv output from synthetic and private books, 137 were read, rebuilt in all three templates and read back with identical text. The other 7 hold only pictures and were refused. A synthetic EPUB 2 in the style of other tools passed EPUBCheck 5.4.0 without messages in all three templates. The [web journey](../examples/qualify_web.py) passed in Chromium, including repair, a template change, an edited title and an unticked chapter on a re-uploaded book.
+Checked locally on 2026-12-23. The full suite passed 263 tests with 1 skipped. Of 144 distinct local EPUBs, mostly Manupub output from synthetic and private books, 137 were read, rebuilt in all three templates and read back with identical text. The other 7 hold only pictures and were refused. A synthetic EPUB 2 in the style of other tools passed EPUBCheck 5.4.0 without messages in all three templates. The [web journey](../examples/qualify_web.py) passed in Chromium, including repair, a template change, an edited title and an unticked chapter on a re-uploaded book.
 
 Limits: commercially produced EPUBs and physical readers were not tested. CSS selectors with attributes, siblings or pseudo classes are ignored when looking for emphasis, so such italics can be lost.
 

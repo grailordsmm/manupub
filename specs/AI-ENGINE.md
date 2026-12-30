@@ -44,10 +44,10 @@ OpenAI is disabled by default. The explicit pair --ai openai --allow-external-ai
 | Environment variable | Required meaning |
 |---|---|
 | OPENAI_API_KEY | Provider secret, never placed in command arguments or reports |
-| BOOKHIIV_MODEL | Operator-selected structured-output model ID, preferably a pinned snapshot |
-| BOOKHIIV_MAX_CALLS | Maximum external batches per job |
-| BOOKHIIV_MAX_TOKENS | Total token allowance across requests and responses |
-| BOOKHIIV_MAX_MICRO_USD | Job spending ceiling in millionths of a US dollar |
-| BOOKHIIV_MAX_MICRO_USD_PER_TOKEN | Positive integer upper bound for the most expensive applicable token rate, rounded up |
+| MANUPUB_MODEL | Operator-selected structured-output model ID, preferably a pinned snapshot |
+| MANUPUB_MAX_CALLS | Maximum external batches per job |
+| MANUPUB_MAX_TOKENS | Total token allowance across requests and responses |
+| MANUPUB_MAX_MICRO_USD | Job spending ceiling in millionths of a US dollar |
+| MANUPUB_MAX_MICRO_USD_PER_TOKEN | Positive integer upper bound for the most expensive applicable token rate, rounded up |
 
 The adapter estimates a conservative token reservation using serialized request bytes plus framing and a 1,024-token output limit. Charge reported token counts at the configured ceiling. This is a local estimate, not an invoice or provider billing guarantee. Missing limits block opt-in. Unknown usage retains the reservation. Timeout, invalid output, budget exhaustion or overrun stops further dispatch. No automatic retries. The OpenAI path has offline contract tests only and cannot apply structural changes.

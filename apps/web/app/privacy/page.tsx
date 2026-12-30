@@ -26,14 +26,14 @@ import {
 import { Button } from "@/components/ui/button";
 
 export const metadata = {
-  title: "Privacy Policy | BookHiiv",
+  title: "Privacy Policy | Manupub",
   description:
-    "See what information BookHiiv uses, why we use it, when we delete it and what choices you have.",
+    "See what information Manupub uses, why we use it, when we delete it and what choices you have.",
 };
 
 /* Describes the service without payments. content/pages/privacy-with-payments.md
    holds the draft for the day payments launch. Change the date with the text. */
-const updated = ["2026-12-28", "December 28, 2026"];
+const updated = ["2026-12-30", "December 30, 2026"];
 
 const promises = [
   [UserX, "No account", "Convert your book without signing up"],
@@ -107,7 +107,7 @@ const topics: Topic[] = [
     rows: [
       [
         "Who opens it",
-        "Software on our servers opens your file to convert it. We don’t read manuscripts, and BookHiiv has no staff page for viewing them.",
+        "Software on our servers opens your file to convert it. We don’t read manuscripts, and Manupub has no staff page for viewing them.",
       ],
       [
         "Who owns it",
@@ -145,9 +145,9 @@ const topics: Topic[] = [
     id: "cookies",
     title: "Cookies",
     rows: [
-      ["bh_session", "Proves that this browser can open your book."],
-      ["bh_job", "Remembers which book is open."],
-      ["bh_csrf", "Stops other websites from acting as you."],
+      ["mp_session", "Proves that this browser can open your book."],
+      ["mp_job", "Remembers which book is open."],
+      ["mp_csrf", "Stops other websites from acting as you."],
       [
         "How long they last",
         "20 minutes, unless you keep working. If you clear them, you lose access to your draft, and our copy is still deleted on schedule.",
@@ -188,7 +188,7 @@ const topics: Topic[] = [
       ],
       [
         "Anyone else",
-        "We share information only when the law requires it, or to protect someone’s safety or stop fraud or abuse. If BookHiiv changes owner, the promises in this policy still apply.",
+        "We share information only when the law requires it, or to protect someone’s safety or stop fraud or abuse. If Manupub changes owner, the promises in this policy still apply.",
       ],
     ],
   },
@@ -220,7 +220,7 @@ const topics: Topic[] = [
     rows: [
       [
         "Who we are",
-        "BookHiiv is run by BookHiiv LLC. In this policy, “we” and “us” mean BookHiiv LLC.",
+        "Manupub is run by BookHiiv LLC. In this policy, “we” and “us” mean BookHiiv LLC.",
       ],
       [
         "Security",
@@ -235,15 +235,15 @@ const topics: Topic[] = [
       ],
       [
         "Children",
-        "BookHiiv isn’t meant for children under 13, and we don’t knowingly collect their information. If you think a child has sent us some, email us and we’ll delete it.",
+        "Manupub isn’t meant for children under 13, and we don’t knowingly collect their information. If you think a child has sent us some, email us and we’ll delete it.",
       ],
       [
         "Other websites",
-        "BookHiiv may link to websites we don’t run. Their own privacy policies apply when you visit them.",
+        "Manupub may link to websites we don’t run. Their own privacy policies apply when you visit them.",
       ],
       [
         "Changes",
-        "We’ll update this page and its date when our practices change. If a change is important, we’ll post a notice on BookHiiv before it takes effect.",
+        "We’ll update this page and its date when our practices change. If a change is important, we’ll post a notice on Manupub before it takes effect.",
       ],
       [
         "Contact",

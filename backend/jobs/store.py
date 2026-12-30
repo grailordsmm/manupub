@@ -27,8 +27,8 @@ NEXT = {
     "repairing": {"validating_epub"},
     "quality_checking": {"ready"},
 }
-LIMIT = int(os.getenv("BOOKHIIV_MAX_BYTES", "50000000"))
-QUEUE_LIMIT = int(os.getenv("BOOKHIIV_QUEUE_LIMIT", "50"))
+LIMIT = int(os.getenv("MANUPUB_MAX_BYTES", "50000000"))
+QUEUE_LIMIT = int(os.getenv("MANUPUB_QUEUE_LIMIT", "50"))
 LEASE = 20
 # An open draft can renew while the author edits. A finished result never can.
 TTL = 600
@@ -111,27 +111,27 @@ def stop_process(j):
 class Store:
     def __init__(self):
         self.db = Redis.from_url(
-            os.getenv("BOOKHIIV_REDIS", "redis://127.0.0.1:6379/0"),
+            os.getenv("MANUPUB_REDIS", "redis://127.0.0.1:6379/0"),
             socket_connect_timeout=2,
             socket_timeout=4,
         )
-        self.root = Path(os.getenv("BOOKHIIV_STORAGE", "out/jobs")).resolve()
+        self.root = Path(os.getenv("MANUPUB_STORAGE", "out/jobs")).resolve()
         self.root.mkdir(parents=True, exist_ok=True, mode=0o700)
 
     def queue(self, heavy):
         return Queue(
-            "bookhiiv-heavy" if heavy else "bookhiiv-standard",
+            "manupub-heavy" if heavy else "manupub-standard",
             connection=self.db,
             serializer=JSONSerializer,
         )
 
     @contextmanager
     def lock(self, key):
-        with self.db.lock("bh:lock:" + key, timeout=30, blocking_timeout=6):
+        with self.db.lock("mp:lock:" + key, timeout=30, blocking_timeout=6):
             yield
 
     def load(self, key):
-        raw = self.db.get("bh:job:" + key)
+        raw = self.db.get("mp:job:" + key)
         return json.loads(raw) if raw else None
 
     def depth(self):
@@ -167,7 +167,7 @@ class Store:
                     failure_ttl=60,
                     pipeline=pipe,
                 )
-            pipe.set("bh:job:" + j["id"], json.dumps(j), exat=int(j["deadline"]) + 600)
+            pipe.set("mp:job:" + j["id"], json.dumps(j), exat=int(j["deadline"]) + 600)
             pipe.execute()
 
     def create(self, key, owner, fmt, checksum):
@@ -273,7 +273,7 @@ class Store:
 
     def purge(self, directory):
         try:
-            if os.name == "nt" and os.getenv("BOOKHIIV_PROFILE") == "staging":
+            if os.name == "nt" and os.getenv("MANUPUB_PROFILE") == "staging":
                 import ctypes
 
                 for marker in (
@@ -285,7 +285,7 @@ class Store:
                         "[a-f0-9]{48}", marker.parent.name
                     ):
                         ctypes.windll.userenv.DeleteAppContainerProfile(
-                            "BookHiiv." + marker.parent.name
+                            "Manupub." + marker.parent.name
                         )
             # A locked item must not keep unrelated files from being removed.
             errors = []
@@ -298,8 +298,8 @@ class Store:
             if directory.parent != self.root and directory.parent.exists():
                 (directory.parent / (".purge-" + directory.name)).touch()
             if directory.parent == self.root and directory.is_dir():
-                (directory / ".bookhiiv").touch(exist_ok=True)
-            self.db.set("bh:overdue", "1", ex=30)
+                (directory / ".manupub").touch(exist_ok=True)
+            self.db.set("mp:overdue", "1", ex=30)
             print("ALERT cleanup_overdue", flush=True)
 
     def sweep(self):
@@ -309,7 +309,7 @@ class Store:
                 not re.fullmatch("[0-9a-f]{48}", key)
                 or not directory.is_dir()
                 or directory.is_symlink()
-                or not (directory / ".bookhiiv").is_file()
+                or not (directory / ".manupub").is_file()
                 and any(directory.iterdir())
             ):
                 continue

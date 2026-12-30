@@ -29,9 +29,9 @@ META = {"title": "Tide", "author": "Lee", "language": "en"}
 
 @pytest.fixture(scope="module")
 def server(tmp_path_factory):
-    exe = os.getenv("BOOKHIIV_TEST_REDIS") or shutil.which("redis-server")
+    exe = os.getenv("MANUPUB_TEST_REDIS") or shutil.which("redis-server")
     if not exe:
-        pytest.skip("Set BOOKHIIV_TEST_REDIS to the Redis server executable")
+        pytest.skip("Set MANUPUB_TEST_REDIS to the Redis server executable")
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
@@ -69,10 +69,10 @@ def server(tmp_path_factory):
 
 @pytest.fixture
 def client(tmp_path, server, monkeypatch):
-    monkeypatch.setenv("BOOKHIIV_REDIS", server)
-    monkeypatch.setenv("BOOKHIIV_STORAGE", str(tmp_path / "jobs"))
-    monkeypatch.setenv("BOOKHIIV_LOCAL_TOKEN", "local-test")
-    monkeypatch.setenv("BOOKHIIV_ORIGIN", ORIGIN)
+    monkeypatch.setenv("MANUPUB_REDIS", server)
+    monkeypatch.setenv("MANUPUB_STORAGE", str(tmp_path / "jobs"))
+    monkeypatch.setenv("MANUPUB_LOCAL_TOKEN", "local-test")
+    monkeypatch.setenv("MANUPUB_ORIGIN", ORIGIN)
     monkeypatch.setattr(main, "store", Store())
 
     with TestClient(main.app, base_url=ORIGIN) as c:
@@ -336,7 +336,7 @@ def test_uncollected_result_expires_even_if_reopened(client):
     assert client.get("/api/capabilities").json()["currentJob"]["state"] == "ready"
     assert store.load(key)["deadline"] == record["deadline"]
     record["deadline"] = time.time() - 1
-    store.db.set("bh:job:" + key, json.dumps(record))
+    store.db.set("mp:job:" + key, json.dumps(record))
     store.sweep()
     assert not (store.root / key).exists()
     assert client.get("/api/capabilities").json()["currentJob"] is None
@@ -355,7 +355,7 @@ def test_recovery_and_orphan_cleanup(client):
     assert s.queue(False).count == 1 and s.load(key)["task"] != j["task"]
     run()
     assert state(c, key)["state"] == "awaiting_configuration"
-    s.db.delete("bh:job:" + key)
+    s.db.delete("mp:job:" + key)
     Store().sweep()
     assert not (s.root / key).exists()
 
@@ -395,7 +395,7 @@ def test_active_interruption(client, reason):
                 job["heartbeat"] = time.time() - 60
             else:
                 job["deadline"] = time.time() - 1
-            s.db.set("bh:job:" + key, json.dumps(job))
+            s.db.set("mp:job:" + key, json.dumps(job))
             Store().sweep()
             if reason == "expiry":
                 assert c.get("/api/jobs/" + key).status_code == 410
@@ -544,7 +544,7 @@ def test_invalid_archive_and_expired_access(client):
     s = main.store
     record = s.load(key)
     record["deadline"] = time.time() - 1
-    s.db.set("bh:job:" + key, json.dumps(record))
+    s.db.set("mp:job:" + key, json.dumps(record))
     assert client.get("/api/jobs/" + key).status_code == 410
     s.sweep()
     assert not (s.root / key).exists()
@@ -685,11 +685,11 @@ def test_session_slot_survives_missing_job_cookie(client):
         )
 
     key = upload(client)
-    client.cookies.delete("bh_job")
+    client.cookies.delete("mp_job")
     assert send().status_code == 429
     assert (main.store.root / key).exists()
     # Nobody can reach a book without its secret, so a new upload replaces it.
-    client.cookies.delete("bh_session")
+    client.cookies.delete("mp_session")
     assert send().status_code == 201
     assert not (main.store.root / key).exists()
     assert len(list(main.store.root.iterdir())) == 1
@@ -714,19 +714,19 @@ def test_only_open_drafts_renew(client):
     record = s.load(key)
     assert 590 < record["deadline"] - time.time() <= 600
     record["deadline"] = time.time() + 60
-    s.db.set("bh:job:" + key, json.dumps(record))
+    s.db.set("mp:job:" + key, json.dumps(record))
     response = client.get("/api/capabilities")
     assert response.json()["currentJob"]["id"] == key
     assert response.json()["draftIdleSeconds"] == 600
     assert 590 < s.load(key)["deadline"] - time.time() <= 600
     cookies = response.headers.get_list("set-cookie")
-    for name in ("bh_session", "bh_job", "bh_csrf"):
+    for name in ("mp_session", "mp_job", "mp_csrf"):
         assert any(c.startswith(name + "=") and "Max-Age=1200" in c for c in cookies)
     s.sweep()
     assert (s.root / key).exists()
     assert client.delete("/api/session/" + key).status_code == 204
     assert not (s.root / key).exists()
-    assert 0 < s.db.ttl("bh:job:" + key) <= 600
+    assert 0 < s.db.ttl("mp:job:" + key) <= 600
 
 
 def test_queue_limit_includes_both_queues(client, monkeypatch):
@@ -752,38 +752,38 @@ def test_purge_retries_when_windows_file_busy(client, monkeypatch):
     with monkeypatch.context() as patch:
 
         def locked(path, **kwargs):
-            (path / ".bookhiiv").unlink()
+            (path / ".manupub").unlink()
             raise PermissionError()
 
         patch.setattr(shutil, "rmtree", locked)
         assert client.delete("/api/session/" + key).status_code == 204
         assert client.get("/api/jobs/" + key).status_code == 410
-        assert main.store.db.get("bh:overdue")
+        assert main.store.db.get("mp:overdue")
     main.store.sweep()
     assert not folder.exists()
 
 
 def test_staging_fail_closed(client, monkeypatch):
-    monkeypatch.setenv("BOOKHIIV_PROFILE", "staging")
+    monkeypatch.setenv("MANUPUB_PROFILE", "staging")
     assert client.get("/health/live").status_code == 200
     assert client.get("/health/ready").status_code == 503
     assert client.get("/api/capabilities").status_code == 403
-    monkeypatch.delenv("BOOKHIIV_LOCAL_TOKEN")
+    monkeypatch.delenv("MANUPUB_LOCAL_TOKEN")
     for name, value in [
         ("TURNSTILE_SECRET", "test"),
         ("TURNSTILE_SITE_KEY", "public"),
-        ("BOOKHIIV_PROXY", "testclient"),
+        ("MANUPUB_PROXY", "testclient"),
     ]:
         monkeypatch.setenv(name, value)
     assert client.get("/api/capabilities").status_code == 403
-    client.headers["X-BookHiiv-IP"] = "192.0.2.1"
+    client.headers["X-Manupub-IP"] = "192.0.2.1"
     assert client.get("/api/capabilities").json()["browserToken"] is None
     assert client.post("/api/analyze", json={}).status_code == 503
-    for key in ["bh:standard", "bh:cleanup"]:
+    for key in ["mp:standard", "mp:cleanup"]:
         main.store.db.set(key, "ok", ex=10)
-    main.store.db.delete("bh:overdue")
+    main.store.db.delete("mp:overdue")
     assert client.get("/health/ready").status_code == 200
-    monkeypatch.setenv("BOOKHIIV_MIN_FREE", str(10**18))
+    monkeypatch.setenv("MANUPUB_MIN_FREE", str(10**18))
     assert client.get("/health/ready").status_code == 503
 
 
@@ -801,7 +801,7 @@ def test_siteverify_fails_closed(result, status, monkeypatch):
     from backend.jobs.store import Problem
 
     monkeypatch.setenv("TURNSTILE_SECRET", "fixture")
-    monkeypatch.setenv("BOOKHIIV_ORIGIN", ORIGIN)
+    monkeypatch.setenv("MANUPUB_ORIGIN", ORIGIN)
 
     def reply(request, timeout):
         assert (

@@ -10,7 +10,7 @@ from uuid import uuid4
 
 @contextmanager
 def scratch(parent):
-    if os.getenv("BOOKHIIV_APPCONTAINER") != "1":
+    if os.getenv("MANUPUB_APPCONTAINER") != "1":
         with TemporaryDirectory(dir=parent) as folder:
             yield Path(folder)
         return

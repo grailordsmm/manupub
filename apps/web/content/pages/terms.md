@@ -1,6 +1,6 @@
 ---
 title: Terms of Service
-description: The rules for using BookHiiv, in plain language. Your book stays yours, you check it before you publish, and you see any price before you pay.
+description: The rules for using Manupub, in plain language. Your book stays yours, you check it before you publish, and you see any price before you pay.
 draft: true
 ---
 
@@ -8,19 +8,19 @@ Last updated: December 29, 2026
 
 ## About These Terms
 
-BookHiiv is run by BookHiiv LLC. In these terms, “we” and “us” mean BookHiiv LLC, and “you” means the person using BookHiiv. If you use it for a company or another author, you confirm that you’re allowed to accept these terms for them.
+Manupub is run by BookHiiv LLC. In these terms, “we” and “us” mean BookHiiv LLC, and “you” means the person using Manupub. If you use it for a company or another author, you confirm that you’re allowed to accept these terms for them.
 
-By using BookHiiv, you agree to these terms. If you don’t agree, please don’t use it. Our [Privacy Policy](/privacy/) explains how we handle your files and information.
+By using Manupub, you agree to these terms. If you don’t agree, please don’t use it. Our [Privacy Policy](/privacy/) explains how we handle your files and information.
 
-## What BookHiiv Does
+## What Manupub Does
 
-BookHiiv turns Word documents and PDFs into EPUB eBooks. It can also check, repair or restyle an EPUB you already have. You can preview your book before you download it, and you don’t need an account.
+Manupub turns Word documents and PDFs into EPUB eBooks. It can also check, repair or restyle an EPUB you already have. You can preview your book before you download it, and you don’t need an account.
 
-BookHiiv is a formatting tool. We don’t publish or distribute your book, supply an ISBN or register your copyright.
+Manupub is a formatting tool. We don’t publish or distribute your book, supply an ISBN or register your copyright.
 
 ## Who Can Use It
 
-BookHiiv isn’t meant for children under 13. If you’re under the age of legal adulthood where you live, a parent or guardian must agree to these terms for you and make any purchase.
+Manupub isn’t meant for children under 13. If you’re under the age of legal adulthood where you live, a parent or guardian must agree to these terms for you and make any purchase.
 
 ## Your Book Stays Yours
 
@@ -32,7 +32,7 @@ You give us permission to copy, process, convert and display your files only to 
 
 Upload only work that you wrote or have permission to use. This includes the text, pictures, cover and any fonts inside the file.
 
-Don’t use BookHiiv to:
+Don’t use Manupub to:
 
 - Convert a book that infringes someone’s copyright or other rights
 - Get around a password, copy protection or DRM
@@ -41,15 +41,15 @@ Don’t use BookHiiv to:
 - Get around usage limits, the human check or payment
 - Send automated or bulk requests without our written permission
 - Break into, overload or test the security of the service without our written permission
-- Copy or resell BookHiiv as your own service
+- Copy or resell Manupub as your own service
 
-We may block requests, stop a conversion or refuse service if someone breaks these rules or puts BookHiiv or other people at risk. To report a security problem, email security@bookhiiv.com.
+We may block requests, stop a conversion or refuse service if someone breaks these rules or puts Manupub or other people at risk. To report a security problem, email security@manupub.com.
 
 ## Templates and Fonts
 
 You may use our templates in the eBooks you make here, including books you sell. You don’t need to credit us. Please don’t extract the templates to sell or share them as templates.
 
-The fonts belong to their owners and come with their own licenses, which still apply if you take a font out of your eBook and use it elsewhere. BookHiiv’s name, logo, website and software belong to us or our licensors.
+The fonts belong to their owners and come with their own licenses, which still apply if you take a font out of your eBook and use it elsewhere. Manupub’s name, logo, website and software belong to us or our licensors.
 
 ## Check Your Book Before You Publish
 
@@ -61,7 +61,7 @@ Conversion is automatic and can make mistakes. Read the whole eBook before you p
 
 ## Save Your Files
 
-Keep your original manuscript, and save your eBook as soon as it’s ready. BookHiiv isn’t a storage or backup service.
+Keep your original manuscript, and save your eBook as soon as it’s ready. Manupub isn’t a storage or backup service.
 
 We keep files only for a short time, as our [Privacy Policy](/privacy/) explains. While we still have your book, only the browser you used can open it, and clearing your cookies ends your access. We can’t recover a deleted book, even if you paid for it.
 
@@ -98,7 +98,7 @@ A person will open your file only if you agree to this. We can’t promise sales
 
 ## Copyright Complaints
 
-If you believe someone used BookHiiv to infringe your copyright, email privacy@bookhiiv.com with:
+If you believe someone used Manupub to infringe your copyright, email privacy@manupub.com with:
 
 - Your name and contact details
 - The work you believe was copied
@@ -111,11 +111,11 @@ We don’t host public copies of books and delete files quickly, so we may no lo
 
 ## Changes and Interruptions
 
-We may add, change or remove features, and BookHiiv may sometimes be unavailable. If we close BookHiiv, or a problem on our side stops you from getting something you paid for, we’ll deliver it or refund you.
+We may add, change or remove features, and Manupub may sometimes be unavailable. If we close Manupub, or a problem on our side stops you from getting something you paid for, we’ll deliver it or refund you.
 
 ## Our Responsibility to You
 
-We work to keep BookHiiv reliable, but we provide it “as is” and “as available.” As far as the law allows, we don’t promise that it will always work, be free of errors or suit a particular purpose.
+We work to keep Manupub reliable, but we provide it “as is” and “as available.” As far as the law allows, we don’t promise that it will always work, be free of errors or suit a particular purpose.
 
 As far as the law allows:
 
@@ -126,7 +126,7 @@ These limits don’t apply to fraud, to death or injury caused by our negligence
 
 ## Your Responsibility to Us
 
-If you use BookHiiv for business and someone makes a claim against us because of a file you uploaded or because you broke these terms, you agree to cover our reasonable costs from that claim, as far as the law allows.
+If you use Manupub for business and someone makes a claim against us because of a file you uploaded or because you broke these terms, you agree to cover our reasonable costs from that claim, as far as the law allows.
 
 ## Law and Disputes
 
@@ -136,10 +136,10 @@ If you’re a consumer, you keep the protections of the law where you live and m
 
 ## Changes to These Terms
 
-We may update these terms and will put the new date at the top. If a change is important, we’ll post a notice on BookHiiv before it takes effect. The terms in place when you paid still apply to that purchase.
+We may update these terms and will put the new date at the top. If a change is important, we’ll post a notice on Manupub before it takes effect. The terms in place when you paid still apply to that purchase.
 
 If a court finds that part of these terms can’t be enforced, the rest still applies.
 
 ## Contact Us
 
-Email privacy@bookhiiv.com with questions about these terms, a refund or a copyright complaint. Please don’t attach your manuscript unless we’ve agreed to work on it.
+Email privacy@manupub.com with questions about these terms, a refund or a copyright complaint. Please don’t attach your manuscript unless we’ve agreed to work on it.

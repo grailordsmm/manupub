@@ -130,7 +130,7 @@ def exercise(client, secret):
     assert replay.text.count("event: job") == 1 and f"id: {sequence}" in replay.text
     assert (
         client.get(
-            "/api/preview/" + key, headers={"Cookie": "bh_session=unauthorized"}
+            "/api/preview/" + key, headers={"Cookie": "mp_session=unauthorized"}
         ).status_code
         == 404
     )
@@ -187,9 +187,9 @@ def stop(proc):
 
 @contextmanager
 def service(web=False, http_port=None, staging=False, keep=None):
-    exe = os.getenv("BOOKHIIV_TEST_REDIS") or shutil.which("redis-server")
+    exe = os.getenv("MANUPUB_TEST_REDIS") or shutil.which("redis-server")
     if not exe or not Path(os.environ.get("EPUBCHECK_JAR", "")).is_file():
-        sys.exit("Configure BOOKHIIV_TEST_REDIS and EPUBCHECK_JAR")
+        sys.exit("Configure MANUPUB_TEST_REDIS and EPUBCHECK_JAR")
     with TemporaryDirectory() as folder, ExitStack() as stack:
         root = Path(folder)
         # Reuse only the scratch path. Never journal book data to Redis files.
@@ -226,21 +226,21 @@ def service(web=False, http_port=None, staging=False, keep=None):
         origin = ("http" if http_port else "https") + f"://localhost:{api_port}"
         env = dict(
             os.environ,
-            BOOKHIIV_LOCAL_TOKEN=secret,
-            BOOKHIIV_LOCAL_WEB="1" if web else "0",
-            BOOKHIIV_STORAGE=str(data / "jobs"),
-            BOOKHIIV_ORIGIN=origin,
-            BOOKHIIV_REDIS=url,
+            MANUPUB_LOCAL_TOKEN=secret,
+            MANUPUB_LOCAL_WEB="1" if web else "0",
+            MANUPUB_STORAGE=str(data / "jobs"),
+            MANUPUB_ORIGIN=origin,
+            MANUPUB_REDIS=url,
         )
         cert, key = tls(root)
         if staging:
             from tools.staging_runtime import prepare
 
-            env["BOOKHIIV_RUNTIME"] = str(prepare(root / "runtime"))
-            env.pop("BOOKHIIV_LOCAL_TOKEN")
+            env["MANUPUB_RUNTIME"] = str(prepare(root / "runtime"))
+            env.pop("MANUPUB_LOCAL_TOKEN")
             env.update(
-                BOOKHIIV_PROFILE="staging",
-                BOOKHIIV_PROXY="127.0.0.1",
+                MANUPUB_PROFILE="staging",
+                MANUPUB_PROXY="127.0.0.1",
                 TURNSTILE_SECRET=secret,
                 TURNSTILE_SITE_KEY="isolated-fixture",
                 API_UPSTREAM=f"127.0.0.1:{port()}",

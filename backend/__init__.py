@@ -1,1 +1,1 @@
-"""BookHiiv local conversion prototype."""
+"""Manupub local conversion prototype."""

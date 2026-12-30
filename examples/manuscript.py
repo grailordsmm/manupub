@@ -7,7 +7,7 @@ from docx.shared import Pt
 
 doc = Document()
 doc.core_properties.title = "The Tide Clock"
-doc.core_properties.author = "BookHiiv Samples"
+doc.core_properties.author = "Manupub Samples"
 doc.add_heading("Chapter One — The Window", 1)
 doc.add_paragraph(
     "Each morning at six, Mara opened the little round window in the clock tower and waited for the sea to tell her the time."

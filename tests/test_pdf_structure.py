@@ -25,7 +25,7 @@ def story(path, styled):
     c.setFont("Helvetica-Bold" if styled else "Helvetica", 21 if styled else 12)
     c.drawCentredString(210, 410, "The Sounding Line")
     c.setFont("Helvetica", 12)
-    c.drawCentredString(210, 391, "By BookHiiv Samples")
+    c.drawCentredString(210, 391, "By Manupub Samples")
     c.showPage()
     c.drawCentredString(210, 360, "For my sister")
     c.showPage()
