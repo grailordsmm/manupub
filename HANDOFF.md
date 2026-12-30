@@ -2,6 +2,18 @@
 
 Claude and Codex take turns in this checkout. Follow the [shared workflow](AGENTS.md#shared-workflow-for-claude-and-codex). Before each local commit, add one entry covering its changes directly below this paragraph. Uncommitted changes need no entry.
 
+## 2026-12-30 — Claude — updated: logo shape, page curl animation and favicon
+
+At the owner's request, the logo and every icon have a new shape.
+
+- **Shape.** `apps/web/public/{logo,logo-dark}.svg` and `apps/web/app/{icon.svg,favicon.ico,apple-icon.png}` use a superellipse, matched to the outline of the 2021 Xiaomi logo that the owner chose as the reference. The top right corner is a page curl with a round tip in flat gray, without gradients or shadows.
+- **Animation.** In both header logos the corner curls in while the “m” draws, stays curled and flattens as the “m” leaves. A mask cuts the page along the curl. The icons are still.
+- **Favicon.** The white outline is gone. The owner accepts that the black mark is harder to see on dark tabs in browsers that report a light scheme.
+- **Docs.** Updated the logo row in `specs/DESIGN-SYSTEM.md`.
+- **Checks.** The web build with its type check passed. The local app served all five files unchanged. Frames of both logos and the animation in the page header were inspected in Chrome.
+- **Skipped.** All test suites and the browser qualification script, because this is a styling change. Safari and Firefox were not tried.
+- **Remaining.** Check that the header logo stays still with animation effects turned off in the operating system. The SVG file alone does, but the header logo kept moving under Chrome's emulated setting.
+
 ## 2026-12-30 — Claude — fixed: live preview design, proxy error log and company name
 
 - **Company name.** The owner confirmed the operator is Manupub LLC. Updated `apps/web/app/{privacy,terms}/page.tsx` and both drafts in `apps/web/content/pages`. This replaces the “Kept” note in the entry below.
