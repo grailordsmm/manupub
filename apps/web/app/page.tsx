@@ -130,7 +130,7 @@ export default function Home() {
   }, []);
   useEffect(() => {
     if (started || w.gone) {
-      // Starting over should return to the picker, not a previous footer link.
+      // Starting over should return to the picker, not a previous section link.
       if (location.hash) {
         history.replaceState(
           history.state,
@@ -154,7 +154,7 @@ export default function Home() {
     w.job?.state === "failed",
   ]);
   return (
-    <div id="top">
+    <div>
       {!started && <SiteHeader home />}
       <main
         ref={main}
@@ -278,7 +278,7 @@ export default function Home() {
           )}
         </Confirm>
       </main>
-      {!started && w.caps && <SiteFooter caps={w.caps} />}
+      {!started && w.caps && <SiteFooter />}
     </div>
   );
 }

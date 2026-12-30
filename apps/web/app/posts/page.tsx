@@ -2,30 +2,33 @@ import { Site } from "@/components/site";
 import { Tag } from "@/components/tag";
 import { entries, formatDate } from "@/content";
 
-export const metadata = {
-  title: "Blog | BookHiiv",
-  description: "Guides to formatting manuscripts and publishing eBooks.",
-};
+const description = "Guides to formatting manuscripts and publishing eBooks.";
+export const metadata = { title: "Blog | BookHiiv", description };
 export default function Posts() {
   const posts = entries("posts");
   return (
     <Site>
-      <h1 tabIndex={-1} className="px-4 py-8 type-page-title sm:px-8 sm:py-10">
-        Blog
-      </h1>
+      <header className="px-4 py-8 sm:px-8 sm:py-10 lg:py-14">
+        <h1 tabIndex={-1} className="type-display">
+          Blog
+        </h1>
+        <p className="mt-4 max-w-[34rem] type-lead text-muted-foreground lg:mt-5">
+          {description}
+        </p>
+      </header>
       {!posts.length && (
         <p className="px-4 py-8 text-muted-foreground sm:px-8">No posts yet.</p>
       )}
       {posts.map((post) => (
         <article
           key={post.slug}
-          className="relative grid gap-4 px-4 py-8 transition-colors hover:bg-accent sm:px-8 md:grid-cols-3 md:gap-8"
+          className="relative grid gap-4 px-4 py-8 transition-colors hover:bg-accent sm:px-8 md:grid-cols-3 md:gap-0 md:px-0"
         >
-          <p className="flex flex-wrap items-center gap-3 self-start text-sm text-muted-foreground">
+          <p className="flex min-h-7 flex-wrap items-center gap-3 self-start text-sm text-muted-foreground md:px-8">
             <time dateTime={post.date}>{formatDate(post.date)}</time>
             {post.category && <Tag>{post.category}</Tag>}
           </p>
-          <div className="min-w-0 md:col-span-2">
+          <div className="min-w-0 md:col-span-2 md:px-8">
             <h2 className="type-heading wrap-anywhere">
               {/* The link covers the whole row. */}
               <a

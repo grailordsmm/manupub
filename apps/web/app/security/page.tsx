@@ -239,10 +239,10 @@ export default function Security() {
           <TrustPanel label="What happens to your file" items={stages} steps />
         }
       >
-        <Button asChild variant="outline">
+        <Button asChild size="lg" variant="outline">
           <a href="#deletion">See Deletion Times</a>
         </Button>
-        <Button asChild variant="outline">
+        <Button asChild size="lg" variant="outline">
           <a href="#report">Report a Problem</a>
         </Button>
       </TrustHero>

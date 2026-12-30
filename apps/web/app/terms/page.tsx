@@ -421,10 +421,10 @@ export default function Terms() {
         }
         panel={<TrustPanel label="The main points" items={points} />}
       >
-        <Button asChild variant="outline">
+        <Button asChild size="lg" variant="outline">
           <a href="#refunds">See Refund Terms</a>
         </Button>
-        <Button asChild variant="outline">
+        <Button asChild size="lg" variant="outline">
           <a href="#contact">Contact Us</a>
         </Button>
       </TrustHero>

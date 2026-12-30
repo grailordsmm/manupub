@@ -80,29 +80,30 @@ def main():
             expect(button("Select File").first).to_be_enabled()
             expect(page.locator("main [role=alert]")).to_be_empty()
             expect(page.locator("header")).to_have_css("border-bottom-width", "1px")
-            expect(page.locator("header nav, link[rel~=icon]")).to_have_count(0)
-            marks = page.locator('img[src="/bookhiiv.svg"]')
+            expect(page.locator("header nav")).to_have_count(0)
+            marks = page.locator('img[src="/logo.svg"]')
             expect(marks).to_have_count(1)
             footer = page.get_by_role("contentinfo")
             expect(footer.locator("img")).to_have_count(0)
             expect(footer).not_to_contain_text("BookHiiv")
-            expect(footer.get_by_role("heading")).to_have_count(4)
+            expect(footer.get_by_role("link")).to_have_text(
+                ["Formatting", "Security", "Privacy", "Terms", "Blog", "Contact"]
+            )
             for link in footer.get_by_role("link").all():
                 target = link.get_attribute("href")
                 if target.startswith("/"):
                     assert page.request.get(origin + target).status == 200
                     continue
-                assert target.startswith("#")
-                expect(page.locator(target)).to_have_count(1)
-            footer.get_by_role("link", name="File retention").click()
+                assert target == "mailto:contact@bookhiiv.com"
+            page.locator('a[href="#faq-retention"]').click()
             retention = button("How Long Do You Keep My Files?")
             expect(retention).to_have_attribute("aria-expanded", "true")
             expect(retention).to_be_focused()
             retention.click()
-            footer.get_by_role("link", name="Back to top").click()
+            page.evaluate("window.scrollTo({ top: 0, behavior: 'instant' })")
             page.wait_for_function("window.scrollY === 0")
             expect(page.locator("h1")).to_be_in_viewport()
-            assert page.request.get(origin + "/favicon.ico").status == 204
+            assert page.request.get(origin + "/favicon.ico").status == 200
             shot("landing")
             expect(page.locator(".showcase")).to_have_css(
                 "background-color", "rgb(246, 247, 248)"

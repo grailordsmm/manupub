@@ -2,6 +2,19 @@
 
 Claude and Codex take turns in this checkout. Follow the [shared workflow](AGENTS.md#shared-workflow-for-claude-and-codex). Before each local commit, add one entry covering its changes directly below this paragraph. Uncommitted changes need no entry.
 
+## 2026-12-30 — Claude — added: manupub logo, favicon, not-found page and one-row footer
+
+Interface work that was already uncommitted when this session began, described here from its diff.
+
+- **Logo and icons.** `apps/web/public/{logo,logo-dark}.svg` and `apps/web/app/{icon.svg,favicon.ico,apple-icon.png}` add the manupub logo with its self-drawing “m” and the favicon. `components/site.tsx` uses them, and `style.css` drops the old swinging mark and adds a `dark` variant. No dark theme ships.
+- **Footer.** `components/site-footer.tsx` is one row of six page links, the same everywhere. The section links and Back to top are gone, along with the `#top` anchors in `app/page.tsx` and `site.tsx`.
+- **Not-found page.** `app/not-found.tsx` exports to `404.html`. `deploy/Caddyfile` serves it with status 404 and the usual headers, and no longer answers `/favicon.ico` with an empty response. `backend/api/main.py` drops the same empty response.
+- **Pages.** The blog opens with its title and a sentence. The buttons and side cards on the privacy, security, terms and guideline pages match the landing page. `formatting-guidelines.md` uses curly apostrophes.
+- **Docs and scripts.** Updated `specs/{DESIGN-SYSTEM,TESTING,UI-UX-SPEC}.md`, `examples/qualify_web.py` and `tests/test_qualification_stack.py`.
+- **Checks.** The web build with its type check and Ruff passed. `test_qualification_stack` gave 1 passed and 1 skipped. The pages were not opened in a browser in this session.
+- **Skipped.** The other test suites and `examples/qualify_web.py`.
+- **Next.** Rename the rest of BookHiiv to Manupub in a separate commit.
+
 ## 2026-12-29 — Claude — updated: Python requirements and PDF support in Windows staging
 
 Two sessions worked on this commit: one on the requirements, one on the staging runtime.

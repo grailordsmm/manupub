@@ -3,12 +3,12 @@ title: Word Formatting Guidelines
 description: How to set up a DOC or DOCX manuscript so it converts cleanly to an eBook, whether it is plain text or already formatted.
 draft: false
 guide: true
-tip: Use Word's Heading 1 style for every chapter title.
-tipNote: In Word, select the title, then choose Home > Styles > Heading 1. This is how we find your chapters.
+tip: Use Word’s Heading 1 style for every chapter title.
+tipNote: In Word, select the title, then choose Home > Styles > Heading 1. This is how we find your chapters.
 columns: Which Guide to Follow
 ---
 
-Your manuscript doesn't need to look finished. It needs to be clear about what each line is: a chapter title, a scene break or ordinary text. These guidelines show how to do that in Word.
+Your manuscript doesn’t need to look finished. It needs to be clear about what each line is: a chapter title, a scene break or ordinary text. These guidelines show how to do that in Word.
 
 Work on a copy, so your original stays as it is.
 
@@ -42,7 +42,7 @@ We keep your text styles where possible. If you want a new look instead, choose 
 
 ## Rules for Every File
 
-1. **Save as DOCX.** We also accept DOC, the older Word format, but some features don't carry over.
+1. **Save as DOCX.** We also accept DOC, the older Word format, but some features don’t carry over.
 2. **Keep the file under 50 MB** and remove any password.
 3. **Settle tracked changes.** Accept or reject each one. Otherwise we include the insertions and leave out the deletions.
 4. **Start each chapter on a new page** with Insert > Page Break, not a row of empty lines.
@@ -84,13 +84,13 @@ Give each page its own page break and set it out like this. These patterns are f
 
 Type `***`, `* * *` or a single `#` on a line of its own. We keep the marker you type.
 
-Don't rely on an empty line, because it is easy to lose.
+Don’t rely on an empty line, because it is easy to lose.
 
 ### Text and Paragraphs
 
 - Use one font and one size for the main text.
 - Use bold and italic for emphasis only. We keep both.
-- Don't worry about indents or line spacing. A template sets its own and removes extra blank lines and leading tabs.
+- Don’t worry about indents or line spacing. A template sets its own and removes extra blank lines and leading tabs.
 
 ### Example
 
@@ -126,7 +126,7 @@ Avery Stone lives by the sea.
 
 ## Formatted Manuscripts
 
-Use Word's Styles menu instead of changing the font, size or alignment by hand. A style tells us what a line is. Large bold text only shows how it looks.
+Use Word’s Styles menu instead of changing the font, size or alignment by hand. A style tells us what a line is. Large bold text only shows how it looks.
 
 ### Built-In Styles
 
@@ -142,15 +142,15 @@ Use Word's Styles menu instead of changing the font, size or alignment by hand. 
 | Caption | The line below a picture |
 | List Bullet and List Number | Lists |
 
-- Don't skip levels, such as going from Heading 1 straight to Heading 3.
-- Don't use a heading style only to make text larger. It adds an entry to the table of contents.
-- Don't use Heading 1 for a dedication, epigraph or copyright page. It would be treated as a chapter.
+- Don’t skip levels, such as going from Heading 1 straight to Heading 3.
+- Don’t use a heading style only to make text larger. It adds an entry to the table of contents.
+- Don’t use Heading 1 for a dedication, epigraph or copyright page. It would be treated as a chapter.
 
 You can change how any style looks. Keep its name the same.
 
 ### Optional Styles
 
-Word doesn't include these styles, but we recognize them by name. To add one, open the Styles pane, select New Style and type the name exactly as shown.
+Word doesn’t include these styles, but we recognize them by name. To add one, open the Styles pane, select New Style and type the name exactly as shown.
 
 | Style name | For |
 |---|---|
@@ -182,7 +182,7 @@ With this choice, apply Heading 1 to every page you want in the table of content
 | Picture descriptions | Right-click the picture and add Alt Text | Leaving it empty |
 | Charts, shapes and SmartArt | Save as a picture, then insert it as a JPG or PNG | Leaving the original drawing, which may be left out |
 | Tables | Use Insert > Table. Select the header row and choose Repeat Header Rows. | Tables inside other tables, and columns made with spaces |
-| Lists | Use Word's bullet and numbering buttons | Typing hyphens or numbers by hand |
+| Lists | Use Word’s bullet and numbering buttons | Typing hyphens or numbers by hand |
 | Footnotes and endnotes | Use References > Insert Footnote or Insert Endnote | Typing note numbers by hand |
 | Poems | Press Shift+Enter after each line and Enter after each stanza | Lining up text with spaces |
 | Equations | Insert complex ones as pictures with Alt Text | Word equations, which become plain text |
@@ -199,7 +199,7 @@ With this choice, apply Heading 1 to every page you want in the table of content
 
 If you can, open the file in Word, choose Save As and select **Word Document (.docx)**. If you upload a DOC, check these points in the preview.
 
-- Footnotes and endnotes become plain text, without bold or italic. If we can't match them safely, we ask for a DOCX.
+- Footnotes and endnotes become plain text, without bold or italic. If we can’t match them safely, we ask for a DOCX.
 - Text boxes move to the end of the book.
 - Some lists and embedded objects may be simplified or left out.
 
@@ -209,7 +209,7 @@ If you can, open the file in Word, choose Save As and select **Word Document (.d
 - [ ] Every chapter starts after a page break.
 - [ ] Scene breaks are marked with `***` or `#`.
 - [ ] Tracked changes are settled and comments removed.
-- [ ] Lists, tables and notes were made with Word's own tools.
+- [ ] Lists, tables and notes were made with Word’s own tools.
 - [ ] Pictures are in line with the text and have Alt Text.
 - [ ] The typed table of contents is gone.
 - [ ] The file is a DOCX under 50 MB without a password.

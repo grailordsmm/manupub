@@ -40,8 +40,8 @@ export function TrustHero({
   children: ReactNode;
 }) {
   return (
-    <header className="grid divide-y divide-border md:grid-cols-[1fr_21rem] md:divide-x md:divide-y-0 lg:grid-cols-[1fr_24rem]">
-      <div className="flex min-w-0 flex-col justify-center px-4 py-8 sm:px-8 sm:py-10 lg:py-14">
+    <header className="grid divide-y divide-border md:grid-cols-[1fr_21rem] md:divide-x md:divide-y-0 lg:grid-cols-3">
+      <div className="flex min-w-0 flex-col justify-center px-4 py-8 sm:px-8 sm:py-10 lg:col-span-2 lg:py-14">
         <h1 tabIndex={-1} className="type-display">
           {title}
         </h1>
@@ -51,7 +51,7 @@ export function TrustHero({
         {note && <p className="mt-4 text-sm text-muted-foreground">{note}</p>}
         <div className="mt-7 flex flex-wrap gap-3">{children}</div>
       </div>
-      <div className="flex items-center bg-stage px-4 py-8 sm:px-8">
+      <div className="flex items-center bg-stage px-4 py-8 sm:px-8 lg:px-5">
         {panel}
       </div>
     </header>
@@ -73,7 +73,7 @@ export function TrustPanel({
   return (
     <List
       aria-label={label}
-      className="mx-auto w-full max-w-80 rounded-xl bg-card px-5 py-6 shadow-paper"
+      className="mx-auto w-full max-w-80 rounded-lg bg-card px-5 py-6 shadow-small"
     >
       {items.map(([Icon, name, text], i) => {
         const last = i === items.length - 1;
@@ -120,7 +120,7 @@ export function TrustCards({ title, cards }: { title: string; cards: Cards }) {
             <h3 className="flex gap-2 type-label">
               <Icon
                 size={18}
-                className="mt-[3px] shrink-0"
+                className="mt-[3px] shrink-0 text-muted-foreground"
                 aria-hidden="true"
               />
               {name}

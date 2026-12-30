@@ -4,21 +4,26 @@ import { Frame } from "@/components/frame";
 import { SiteFooter } from "@/components/site-footer";
 import { Button } from "@/components/ui/button";
 
-function BookHiivLogo() {
+/* The dark logo shows when the page has the class "dark". The files animate
+   their own stroke. */
+function Logo() {
   return (
-    <span
-      translate="no"
-      className="inline-flex items-center gap-1 text-[20px] leading-none font-medium uppercase"
-    >
+    <>
       <img
-        src="/bookhiiv.svg"
-        alt=""
-        width={32}
-        height={34}
-        className="animate-brand-swing"
+        src="/logo.svg"
+        alt="manupub"
+        width={155}
+        height={32}
+        className="dark:hidden"
       />
-      BookHiiv
-    </span>
+      <img
+        src="/logo-dark.svg"
+        alt="manupub"
+        width={155}
+        height={32}
+        className="hidden dark:block"
+      />
+    </>
   );
 }
 
@@ -28,10 +33,10 @@ export function SiteHeader({ home = false }: { home?: boolean }) {
     <header className="border-b">
       <div className="mx-auto flex h-[61px] max-w-[1448px] items-center px-4 sm:px-6">
         {home ? (
-          <BookHiivLogo />
+          <Logo />
         ) : (
-          <a href="/" aria-label="BookHiiv Home">
-            <BookHiivLogo />
+          <a href="/" aria-label="manupub Home">
+            <Logo />
           </a>
         )}
       </div>
@@ -42,7 +47,7 @@ export function SiteHeader({ home = false }: { home?: boolean }) {
 /* The surroundings of the blog and the written pages. */
 export function Site({ children }: { children: ReactNode }) {
   return (
-    <div id="top">
+    <div>
       <SiteHeader />
       <main className="mx-auto w-full max-w-[1128px] px-4 pb-12 sm:px-6">
         <Frame className="sm:mt-[45px]">

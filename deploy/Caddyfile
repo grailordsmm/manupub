@@ -11,20 +11,20 @@
 		}
 	}
 }
-{$BOOKHIIV_ORIGIN} {
-	bind {$BIND_IP:127.0.0.1}
-	tls "{$TLS_CERT}" "{$TLS_KEY}"
+(headers) {
 	header {
 		-Server
 		X-Content-Type-Options nosniff
 		Referrer-Policy no-referrer
 		X-Frame-Options SAMEORIGIN
 	}
+}
+{$BOOKHIIV_ORIGIN} {
+	bind {$BIND_IP:127.0.0.1}
+	tls "{$TLS_CERT}" "{$TLS_KEY}"
+	import headers
 	request_body {
 		max_size 50065536
-	}
-	handle /favicon.ico {
-		respond 204
 	}
 	handle /api/* {
 		reverse_proxy {$API_UPSTREAM} {
@@ -34,6 +34,14 @@
 	}
 	handle {
 		root * "{$WEB_ROOT}"
+		file_server
+	}
+	# An unknown address gets the exported not-found page, still as a 404.
+	# Error responses start without headers, so they are added again.
+	handle_errors 404 {
+		import headers
+		root * "{$WEB_ROOT}"
+		rewrite * /404.html
 		file_server
 	}
 }

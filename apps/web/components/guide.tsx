@@ -37,7 +37,7 @@ export function Guide({ entry }: { entry: Entry }) {
         lead={entry.description}
         panel={
           entry.tip && (
-            <div className="w-full rounded-lg bg-background p-6 shadow-small">
+            <div className="w-full rounded-lg bg-card p-6 shadow-small">
               <Tag className="font-medium uppercase">
                 <CircleAlert size={14} aria-hidden="true" />
                 Important

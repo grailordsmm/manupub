@@ -93,8 +93,8 @@ Each class is a role. It sets size, line height, tracking and weight together, a
 
 | Role | Phone | Larger screens | Tracking | Weight | Use |
 |---|---|---|---|---|---|
-| type-display | 40 / 44 | 56 / 60 from 1,024 | -0.035, -0.04 | 600 | Title of the landing, security and legal pages and of a guide |
-| type-page-title | 40 / 44 | Same | -0.035 | 600 | Title of the blog, a post or a written page |
+| type-display | 40 / 44 | 56 / 60 from 1,024 | -0.035, -0.04 | 600 | Title of the landing, blog, security, legal and not-found pages and of a guide |
+| type-page-title | 40 / 44 | Same | -0.035 | 600 | Title of a post or a written page |
 | type-title | 28 / 34 | 32 / 38 from 640 | -0.028, -0.03 | 600 | Landing section and step titles |
 | type-quote | 24 / 32 | 32 / 40 from 640 | -0.022, -0.03 | 400 | Author reviews |
 | type-heading-lg | 28 / 34 | Same | -0.028 | 600 | Main headings inside an article or guide, numbers of the step stack |
@@ -135,7 +135,7 @@ Geist calls these materials. Each includes its own hairline, so never add a bord
 | Class | Shadow | Radius | Use |
 |---|---|---|---|
 | shadow-base | 1px ring at 8% | 6 | Spare. The frame replaced it. |
-| shadow-small | Ring, 0 2 2 at 4% | 6 | The chosen sample design |
+| shadow-small | Ring, 0 2 2 at 4% | 6, 8 on cards | The chosen sample design, the card beside a page title |
 | shadow-paper | Black ring at 8%, 0 3 5 at 4%, 0 12 26 -8 at 12% | 2 | Sample, process and live reader paper |
 | shadow-menu | Ring, 0 1 1 at 2%, 0 4 8 -4 at 4%, 0 16 24 -8 at 6% | 12 | Messages |
 | shadow-modal | Ring, 0 32 72 -12 at 6%, 0 8 32 -12 at 8%, 0 8 24 -12 at 12% | 12 | Dialogs |
@@ -152,7 +152,7 @@ Colors change over 150 ms with cubic-bezier(0.4, 0, 0.2, 1). Dialogs open over 2
 | Component | Look |
 |---|---|
 | Button | Primary is black, secondary is white with a hairline, plain has no edge until hover. Medium weight, title case, icon 16 pixels. Disabled turns gray and never fades. |
-| Landing action | The pill, 48 high. Download EPUB uses it too. Every other button inside the steps keeps a radius of 8 or 6. |
+| Landing action | The pill, 48 high. Download EPUB and the buttons under a page title use it too, in white unless they start a conversion. Every other button inside the steps keeps a radius of 8 or 6. |
 | Text box, list | White, hairline, 14 pixels (16 on phones). The border darkens on hover. In use it has a thin Gray 1000 border, a Gray 100 fill and no halo. The page editor fills only its text area. When wrong the border turns red with a soft 3 pixel halo and the reason appears below. |
 | Dropdown options | Use a white menu, a light gray selected row with a black check and a darker gray highlight for navigation. Keep the system picker where the browser cannot style it. |
 | Page editor | Use small icon buttons. Active tools and Apply Link use primary black. Other tools use the plain button style. Link Address uses the standard text field. |
@@ -177,9 +177,9 @@ Colors change over 150 ms with cubic-bezier(0.4, 0, 0.2, 1). Dialogs open over 2
 | Message | White floating card with a red or green icon. The card itself stays white. |
 | Dialog | A square white sheet up to 30 rem wide, with 32 pixel padding (24 on phones) and 16 pixel text. Two joined 64 pixel cells end it, with the white safe choice on the left and the black confirmation on the right, including for deletion. |
 | Note | Hairline box in 14 pixel text. Red text on Red 100 for errors. |
-| Frame | One square hairline box as wide as the content, around the landing page and every step. Sections are cells that share their lines, with no gaps, shadows or rounded corners. On the landing page, from 768 pixels, the thirds line up between sections, and a section title takes the first third. The hero joins them from 1,024 pixels, with the sample page in the last third. On phones the cells stack. A 21 pixel cross in the hover border color marks the top left and bottom right corners. In the hero the backdrop fills its cell to the edges. |
-| BookHiiv logo | Use the local [GrailHiiv mark](../apps/web/public/bookhiiv.svg) at 32 × 34 pixels, swinging from −75 degrees to upright (−30 degrees) and back with a three-second ease-in-out in each direction. Set BookHiiv in uppercase Geist Sans Medium at 20 pixels, 4 pixels from the mark. The 62 pixel header has a full-width bottom hairline and up to 1,400 pixels of inner width. Leave 45 pixels above the desktop landing frame and 24 on phones. |
-| Site footer | The same on the landing page, blog and written pages. Use a full-width top hairline. Align the links and bottom row to the 1,400 pixel header content. Set 14 pixel medium headings over regular muted links in four columns, two below 768 pixels. |
+| Frame | One square hairline box as wide as the content, around the landing page and every step. Sections are cells that share their lines, with no gaps, shadows or rounded corners. On the landing page, from 768 pixels, the thirds line up between sections, and a section title takes the first third. The hero joins them from 1,024 pixels, with the sample page in the last third. The openings of the security and legal pages and of a guide do the same with their card. On phones the cells stack. A 21 pixel cross in the hover border color marks the top left and bottom right corners. In the hero the backdrop fills its cell to the edges. |
+| manupub logo | Use the local [logo](../apps/web/public/logo.svg) at 155 × 32 pixels. The stroke of its “m” draws itself from left to right, holds and leaves to the right in a five-second loop. The animation is inside the SVG file and stops under reduced motion. The [dark logo](../apps/web/public/logo-dark.svg) replaces it when the page has the class `dark`. No dark theme ships yet. The favicon lives in `apps/web/app`. `icon.svg` switches between the light and dark marks with the browser color scheme. The light mark has a thin white outline, because a browser with a dark theme color can still report a light scheme. `favicon.ico` holds the light mark at 16, 32 and 48 pixels for browsers without SVG favicons, and `apple-icon.png` places it on opaque white for iOS. The 62 pixel header has a full-width bottom hairline and up to 1,400 pixels of inner width. Leave 45 pixels above the desktop landing frame and 24 on phones. |
+| Site footer | The same on every page outside the steps. A full-width top hairline over one centered row of regular, muted 14 pixel links with a short hairline between neighbors. It wraps on a narrow screen, and no line starts with a divider. |
 | Article | One column up to 46 rem wide, centered in its frame cell. Title in type-page-title, text in type-lead and headings in type-heading-lg, type-heading and type-label. Links are underlined. Tables have lines between rows only, with a quiet 14 pixel header and a medium first column. Below 640 pixels, tables of three or more columns become one labelled block per row. Section headings link to themselves and show a link icon on hover or focus. Wide code scrolls by itself. |
 | Guide | A long page to look things up in. It opens like the security page, with a white tip card on the backdrop. The card starts with an uppercase Important tag with a 14 pixel alert icon. Every section is a frame cell in 16 pixel text, at most 42 rem wide, beside the page menu. Numbered rules use 24 pixel hairline circles. Three subsections can stand side by side as joined cells. |
 | Page menu | “On This Page” in 14 pixel text along a hairline, with a black line and medium text on the current section. It takes 17 rem on the right and stays in view from 1,024 pixels. Below that it is a 48 pixel bar that stays at the top, names the current section and unfolds. |

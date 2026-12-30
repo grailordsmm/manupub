@@ -48,6 +48,7 @@ def test_proxy_failure_omits_request(tmp_path):
         WEB_ROOT=tmp_path.as_posix(),
         BIND_IP="127.0.0.1",
     )
+    (tmp_path / "favicon.ico").write_bytes(b"icon")
     log = tmp_path / "errors.log"
     with log.open("wb") as stream:
         proxy = subprocess.Popen(
@@ -72,7 +73,7 @@ def test_proxy_failure_omits_request(tmp_path):
                 else:
                     pytest.fail("Caddy did not start")
                 assert response.status_code == 502
-                assert client.get(origin + "/favicon.ico").status_code == 204
+                assert client.get(origin + "/favicon.ico").status_code == 200
         finally:
             stop(proxy)
     text = log.read_text(encoding="utf8")

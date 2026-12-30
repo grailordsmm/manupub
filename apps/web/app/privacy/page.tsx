@@ -269,10 +269,10 @@ export default function Privacy() {
         }
         panel={<TrustPanel label="Our privacy promises" items={promises} />}
       >
-        <Button asChild variant="outline">
+        <Button asChild size="lg" variant="outline">
           <a href="#deletion">See Deletion Times</a>
         </Button>
-        <Button asChild variant="outline">
+        <Button asChild size="lg" variant="outline">
           <a href="#choices">Your Choices</a>
         </Button>
       </TrustHero>
