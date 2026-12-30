@@ -220,7 +220,7 @@ const topics: Topic[] = [
     rows: [
       [
         "Who we are",
-        "Manupub is run by BookHiiv LLC. In this policy, “we” and “us” mean BookHiiv LLC.",
+        "Manupub is run by Manupub LLC. In this policy, “we” and “us” mean Manupub LLC.",
       ],
       [
         "Security",

@@ -49,6 +49,11 @@ def test_proxy_failure_omits_request(tmp_path):
         BIND_IP="127.0.0.1",
     )
     (tmp_path / "favicon.ico").write_bytes(b"icon")
+    (tmp_path / "404.html").write_text("Page Not Found")
+    (tmp_path / "index.html").write_text("Home")
+    (tmp_path / "terms").mkdir()
+    (tmp_path / "terms/index.html").write_text("Terms")
+    (tmp_path / "empty").mkdir()
     log = tmp_path / "errors.log"
     with log.open("wb") as stream:
         proxy = subprocess.Popen(
@@ -74,6 +79,15 @@ def test_proxy_failure_omits_request(tmp_path):
                     pytest.fail("Caddy did not start")
                 assert response.status_code == 502
                 assert client.get(origin + "/favicon.ico").status_code == 200
+                assert client.get(origin + "/").text == "Home"
+                assert client.get(origin + "/terms/").text == "Terms"
+                short = client.get(origin + "/terms")
+                assert short.status_code == 308
+                for path in ("/unknown", "/unknown/", "/empty/", "/terms/unknown"):
+                    missing = client.get(origin + path)
+                    assert missing.status_code == 404
+                    assert missing.text == "Page Not Found"
+                    assert missing.headers["X-Content-Type-Options"] == "nosniff"
         finally:
             stop(proxy)
     text = log.read_text(encoding="utf8")

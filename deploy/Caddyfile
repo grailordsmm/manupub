@@ -11,18 +11,15 @@
 		}
 	}
 }
-(headers) {
+{$MANUPUB_ORIGIN} {
+	bind {$BIND_IP:127.0.0.1}
+	tls "{$TLS_CERT}" "{$TLS_KEY}"
 	header {
 		-Server
 		X-Content-Type-Options nosniff
 		Referrer-Policy no-referrer
 		X-Frame-Options SAMEORIGIN
 	}
-}
-{$MANUPUB_ORIGIN} {
-	bind {$BIND_IP:127.0.0.1}
-	tls "{$TLS_CERT}" "{$TLS_KEY}"
-	import headers
 	request_body {
 		max_size 50065536
 	}
@@ -32,16 +29,25 @@
 			flush_interval -1
 		}
 	}
-	handle {
-		root * "{$WEB_ROOT}"
-		file_server
+	root * "{$WEB_ROOT}"
+	# An unknown address gets the exported not-found page, still as a 404. Do not
+	# use handle_errors for this. It hides failed API requests from the error log.
+	@missing {
+		not file {path}/index.html
+		not {
+			file {path}
+			not path */
+		}
 	}
-	# An unknown address gets the exported not-found page, still as a 404.
-	# Error responses start without headers, so they are added again.
-	handle_errors 404 {
-		import headers
-		root * "{$WEB_ROOT}"
-		rewrite * /404.html
-		file_server
+	handle {
+		handle @missing {
+			rewrite * /404.html
+			file_server {
+				status 404
+			}
+		}
+		handle {
+			file_server
+		}
 	}
 }

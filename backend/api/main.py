@@ -858,8 +858,12 @@ def style(
     """One design with the visitor's fonts, for the preview in Configure."""
     j = authorized(request, key)
     check(configurable(j))
-    # A design depends on the source format only.
-    book = SimpleNamespace(source=SimpleNamespace(format=j["format"]))
+    # A design depends on the source format only. Assume masked list numbers,
+    # because their rule matches nothing in a book without them.
+    book = SimpleNamespace(
+        source=SimpleNamespace(format=j["format"]),
+        blocks=lambda: [SimpleNamespace(listMask=True)],
+    )
     fonts = {
         "title": title,
         "subtitle": subtitle,

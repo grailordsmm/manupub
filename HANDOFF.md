@@ -2,6 +2,15 @@
 
 Claude and Codex take turns in this checkout. Follow the [shared workflow](AGENTS.md#shared-workflow-for-claude-and-codex). Before each local commit, add one entry covering its changes directly below this paragraph. Uncommitted changes need no entry.
 
+## 2026-12-30 — Claude — fixed: live preview design, proxy error log and company name
+
+- **Company name.** The owner confirmed the operator is Manupub LLC. Updated `apps/web/app/{privacy,terms}/page.tsx` and both drafts in `apps/web/content/pages`. This replaces the “Kept” note in the entry below.
+- **Live preview.** `/api/style` in `backend/api/main.py` failed for every Word book, because the list number rule added to `backend/epub.py` asks the book for its blocks. The route now supplies them. The extra rule matches nothing in a book without masked list numbers.
+- **Error log.** `handle_errors` in `deploy/Caddyfile` made Caddy stop logging failed API requests as errors. The not-found page now comes from a file check instead, still with status 404 and the usual headers.
+- **Checks.** `test_jobs` gave 50 passed and `test_qualification_stack` 2 passed, with Caddy on PATH. The second now also covers the not-found page, folders and the redirect to a trailing slash. The web build with its type check, Ruff and its format check passed.
+- **Skipped.** The other suites, because the change does not reach them, and the browser and staging qualification scripts.
+- **Remaining.** Confirm that contact@, privacy@ and security@manupub.com receive mail. Rename the local folder and point `.venv/pyvenv.cfg` to it.
+
 ## 2026-12-30 — Claude — renamed: BookHiiv to Manupub
 
 At the owner's request, the product is now Manupub, with lowercase `manupub` only in code, addresses and the logo. The new domain is manupub.com.

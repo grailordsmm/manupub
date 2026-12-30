@@ -8,7 +8,7 @@ Last updated: December 29, 2026
 
 ## About These Terms
 
-Manupub is run by BookHiiv LLC. In these terms, “we” and “us” mean BookHiiv LLC, and “you” means the person using Manupub. If you use it for a company or another author, you confirm that you’re allowed to accept these terms for them.
+Manupub is run by Manupub LLC. In these terms, “we” and “us” mean Manupub LLC, and “you” means the person using Manupub. If you use it for a company or another author, you confirm that you’re allowed to accept these terms for them.
 
 By using Manupub, you agree to these terms. If you don’t agree, please don’t use it. Our [Privacy Policy](/privacy/) explains how we handle your files and information.
 
@@ -130,7 +130,7 @@ If you use Manupub for business and someone makes a claim against us because of 
 
 ## Law and Disputes
 
-Please email us first, so we can try to solve the problem together. If we can’t, the laws of the place where BookHiiv LLC is registered apply, and its courts will decide the dispute.
+Please email us first, so we can try to solve the problem together. If we can’t, the laws of the place where Manupub LLC is registered apply, and its courts will decide the dispute.
 
 If you’re a consumer, you keep the protections of the law where you live and may be able to use your local courts. Creem’s buyer terms cover disputes with Creem about a payment.
 

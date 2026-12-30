@@ -61,7 +61,7 @@ const about: Topic = {
   rows: [
     [
       "Who we are",
-      "Manupub is run by BookHiiv LLC. In these terms, “we” and “us” mean BookHiiv LLC, and “you” means the person using Manupub.",
+      "Manupub is run by Manupub LLC. In these terms, “we” and “us” mean Manupub LLC, and “you” means the person using Manupub.",
     ],
     [
       "Your agreement",
@@ -362,7 +362,7 @@ const topics: Topic[] = [
       ],
       [
         "Law and courts",
-        "If we can’t, the laws of the place where BookHiiv LLC is registered apply, and its courts will decide the dispute.",
+        "If we can’t, the laws of the place where Manupub LLC is registered apply, and its courts will decide the dispute.",
       ],
       [
         "If you’re a consumer",

@@ -8,7 +8,7 @@ Last updated: December 28, 2026
 
 ## Who We Are
 
-Manupub is run by BookHiiv LLC. In this policy, “we” and “us” mean BookHiiv LLC. For any privacy question, email privacy@manupub.com.
+Manupub is run by Manupub LLC. In this policy, “we” and “us” mean Manupub LLC. For any privacy question, email privacy@manupub.com.
 
 ## Information We Use
 
