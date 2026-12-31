@@ -225,6 +225,9 @@ class Block(Record):
     runs: list[Run] = []
     assetId: Id | None = None
     captionId: Id | None = None
+    # The size a picture was given on the page. None shows it at its own size.
+    widthPt: float | None = Field(None, gt=0, exclude_if=lambda value: value is None)
+    borderless: bool = Field(False, exclude_if=lambda value: not value)
     rows: list[list[Cell]] = []
     items: list[list["Block"]] = []
     ordered: bool | None = None
@@ -249,6 +252,8 @@ class Block(Record):
             or any(not row for row in self.rows + self.items)
             or (self.type in ("image", "table", "list") and self.runs)
             or (self.type == "image" and not self.assetId)
+            or (self.widthPt and self.type != "image")
+            or (self.borderless and self.type != "table")
             or (self.assetId and self.type not in ("image", "sceneBreak"))
         ):
             raise ValueError("Invalid block structure")

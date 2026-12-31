@@ -7,6 +7,7 @@ from collections import Counter, defaultdict
 from .model import Block, Cell, Node, Run, Section, WarningItem
 from .notes import link_typed_notes
 from .numbers import ENGLISH
+from .verse import LONGEST, stanzas
 from .word_chapters import (
     BACK,
     FRONT,
@@ -203,6 +204,7 @@ def clean_typing(book):
         found = gaps[section.id]
         usual = usual_gap(found) if len(found) >= 4 else whole
         kept, waiting = [], []
+        apart = set()
         for b in section.blocks:
             if blank(b):
                 waiting.append(b)
@@ -214,6 +216,8 @@ def clean_typing(book):
                 and b.wordRole in PROSE
             ):
                 kept.append(waiting.pop(0))
+            if waiting:
+                apart.add(b.id)
             # A page break typed on a dropped line belongs to the text after it.
             here = b.wordPosition
             if here and not here.boundary:
@@ -233,12 +237,31 @@ def clean_typing(book):
                     if b.runs[0].text:
                         break
                     del b.runs[0]
-        section.blocks = kept or section.blocks
+        section.blocks = join_stanzas(kept, apart, linked) or section.blocks
     unwrap_lines(book, linked)
     typed_tables(book, linked)
     link_typed_notes(book)
     book.sections = [part for s in book.sections for part in after_title_page(s)]
     return book
+
+
+def join_stanzas(blocks, apart, linked):
+    """Set the lines of a stanza in one paragraph, with a break after each line."""
+    kept = []
+    for b in blocks:
+        last = kept[-1] if kept else None
+        if (
+            last is not None
+            and last.type == b.type == "paragraph"
+            and last.wordRole == b.wordRole == "verse"
+            and b.id not in apart
+            and b.id not in linked
+            and not (b.wordPosition and b.wordPosition.boundary)
+        ):
+            last.runs += [Run(**{"break": True}), *b.runs]
+        else:
+            kept.append(b)
+    return kept
 
 
 def typed_tables(book, linked):
@@ -420,6 +443,79 @@ def after_title_page(section):
                 *after_title_page(rest),
             ]
     return [section]
+
+
+def poems(blocks, text, visible, roles, styles, profile, separated, taken):
+    """Lines typed as separate paragraphs that together form a stanza."""
+    groups, members = [], []
+
+    def bold(i):
+        return all("bold" in r.marks for r in blocks[i].runs if r.text)
+
+    def heads(i, following=None):
+        """A title typed directly above the first line of its poem."""
+        return title_like(text[i]) and (
+            following is None
+            or separated(i)
+            or bold(i) != bold(following)
+            or not title_like(text[following])
+        )
+
+    for i in visible:
+        b = blocks[i]
+        lines = text[i].split("\n")
+        if (
+            b.type != "paragraph"
+            or b.level
+            or i in roles
+            or i in taken
+            or any(r.href or r.target for r in b.runs)
+            or len(text[i]) > 100 * len(lines)
+        ):
+            groups.append(None)
+            members.append([])
+            continue
+        gap = separated(i) or bool(b.wordPosition and b.wordPosition.blanksBefore)
+        broken = (
+            len(lines) > 1
+            or bool(members and len(members[-1]) == 1)
+            and ("\n" in text[members[-1][0]])
+        )
+        # A long line is prose. It also ends the poem above it.
+        if any(len(line) > LONGEST for line in lines):
+            groups.append(None)
+            members.append([])
+        elif gap or broken or not groups or not groups[-1]:
+            if groups and len(members[-1]) == 1 and heads(members[-1][0]):
+                groups[-1] = None
+            groups.append(lines)
+            members.append([i])
+        elif len(members[-1]) == 1 and heads(members[-1][0], i):
+            groups[-1] = None
+            groups.append(lines)
+            members.append([i])
+        else:
+            groups[-1] += lines
+            members[-1].append(i)
+
+    def set_apart(group):
+        """The author gave these lines another shape than the prose."""
+
+        def differs(i):
+            s = styles[i]
+            words = [r for r in blocks[i].runs if r.text and r.text.strip()]
+            return bool(
+                s
+                and s.alignment == "center" != profile.get("alignment")
+                or s
+                and (s.leftIndentPt or 0) >= 14
+                or words
+                and all("italic" in r.marks for r in words)
+            )
+
+        return all(map(differs, members[group]))
+
+    return {i for g in stanzas(groups, set_apart=set_apart) for i in members[g]}
 
 
 def repeated_openings(blocks, text, visible, roles, freq, plain, separated, display):
@@ -840,6 +936,19 @@ def prepare(book, *, overrides=None, rows=None, findings=None):
         _title_page,
         display,
     )
+    verse = poems(
+        blocks,
+        text,
+        visible,
+        roles,
+        styles,
+        profile,
+        separated,
+        starts.keys() | citations,
+    )
+    roles.update(dict.fromkeys(verse, "verse"))
+    # Only a book made of poems takes the line above one as a chapter title.
+    poetry = len(verse) >= 0.4 * len(visible) and "chapter" not in starts.values()
     # In a numbered manuscript, a displayed time shift inside a passage does
     # not compete with the chapter sequence. Reserve it before guessing titles.
     if english and "chapter" in starts.values():
@@ -1003,6 +1112,9 @@ def prepare(book, *, overrides=None, rows=None, findings=None):
                 or english
                 and (separated(i) or display(i) or i == first)
                 and DATELINE.fullmatch(text[nxt])
+                or poetry
+                and nxt in verse
+                and (separated(i) or display(i))
             )
             and (
                 display(i)

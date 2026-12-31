@@ -132,7 +132,9 @@ def preview(path, generated_css="", parts=None, draft_book=None, *, page_images=
             )
             if not mime:
                 raise ValueError("Unsupported preview image")
-            return f'<img alt="{escape(node.get("alt", ""))}" src="data:image/{mime};base64,{b64encode(raw).decode()}">'
+            width = node.get("width", "")
+            size = f' width="{width}"' if re.fullmatch(r"\d{1,5}", width) else ""
+            return f'<img alt="{escape(node.get("alt", ""))}"{size} src="data:image/{mime};base64,{b64encode(raw).decode()}">'
         inner = escape(node.text or "") + "".join(
             render(c, base) + escape(c.tail or "") for c in node
         )

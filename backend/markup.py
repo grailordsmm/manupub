@@ -7,9 +7,80 @@ from itertools import groupby
 from .numbers import ENGLISH, TEENS, TENS, UNITS
 from .pages import LABELS
 from .word_chapters import PREFIX
-from .word_styles import WORD_ROLES
+from .word_styles import HEADING, WORD_ROLES
 
-SANS = {"Montserrat", "HelveticaLT", "Oswald", "Helvetica", "Arial"}
+# Names that do not say sans or mono themselves, for the generic fallback.
+SANS = {
+    "Aptos",
+    "Aptos Display",
+    "Arial",
+    "Arial Black",
+    "Arial Narrow",
+    "Arial Nova",
+    "Avenir",
+    "Avenir Next",
+    "Bahnschrift",
+    "Calibri",
+    "Calibri Light",
+    "Candara",
+    "Carlito",
+    "Comic Sans MS",
+    "Corbel",
+    "Franklin Gothic",
+    "Futura",
+    "Geneva",
+    "Gill Sans",
+    "Gill Sans MT",
+    "Helvetica",
+    "Helvetica Neue",
+    "HelveticaLT",
+    "Impact",
+    "Inter",
+    "Karla",
+    "Lato",
+    "Lucida Grande",
+    "Montserrat",
+    "Muli",
+    "Mulish",
+    "Myriad Pro",
+    "Nunito",
+    "Open Sans",
+    "Optima",
+    "Oswald",
+    "Poppins",
+    "Quicksand",
+    "Raleway",
+    "Roboto",
+    "Roboto Condensed",
+    "Rubik",
+    "Segoe UI",
+    "Segoe UI Light",
+    "Segoe UI Semibold",
+    "Tahoma",
+    "Trebuchet MS",
+    "Ubuntu",
+    "Univers",
+    "Verdana",
+    "Work Sans",
+}
+SANS_NAME = re.compile(r"\b(?:sans|gothic|grotesk|grotesque)\b", re.IGNORECASE)
+MONO_NAME = re.compile(
+    r"\b(?:mono|courier|consolas|menlo|monaco|typewriter|code|console)\b", re.IGNORECASE
+)
+SCRIPT_NAME = re.compile(
+    r"\b(?:script|handwriting|calligraphy|chancery|cursive)\b", re.IGNORECASE
+)
+
+
+def generic(name):
+    """The kind of letter a reader without this font should show."""
+    if MONO_NAME.search(name):
+        return "monospace"
+    if name in SANS or SANS_NAME.search(name):
+        return "sans-serif"
+    return "cursive" if SCRIPT_NAME.search(name) else "serif"
+
+
 PDF_FAMILIES = {
     "HelveticaLT": '"Helvetica LT Std Cond Blk", "HelveticaLT", sans-serif',
     "Oswald": '"Oswald Light", "Oswald", sans-serif',
@@ -213,7 +284,7 @@ def font_family(book, name, embedded):
         return None
     if book.source.format == "pdf" and name in PDF_FAMILIES and name not in embedded:
         return PDF_FAMILIES[name]
-    return f'"{name}", ' + ("sans-serif" if name in SANS else "serif")
+    return f'"{name}", {generic(name)}'
 
 
 def character_styles(book, style, embedded):
@@ -269,6 +340,11 @@ def reflow_value(prop, value):
         if abs(amount) > 2:
             return f"min({value}, 12%)" if amount > 0 else f"max({value}, -12%)"
     return value
+
+
+def pixels(points):
+    """A width attribute works in every reader and needs no style of its own."""
+    return str(max(1, round(points * 96 / 72)))
 
 
 class Markup:
@@ -419,7 +495,18 @@ class Markup:
                 merged, scale = self.shared(b, own, embedded)
                 if b.style:
                     s = styles[b.style]
+                    # Lengths in em grow with the text, so undo its size first.
+                    if merged["font-size"]:
+                        scale = 12 / merged["font-size"]
                     values = declarations(s, merged, b.style in titles, scale)
+                    if (
+                        b.level
+                        and HEADING.fullmatch(s.word_name)
+                        and any(r.text and r.text.strip() for r in b.runs)
+                        and not any("bold" in r.marks for r in b.runs)
+                    ):
+                        # Browsers set every heading in bold. This one is not.
+                        values += (("font-weight", "normal"),)
                     kind = slug(s.sourceName)
                     kind = kind if kind[:1].isalpha() else "text"
                     self.classes[b.id] = name(kind, values)
@@ -485,6 +572,8 @@ class Markup:
             else:
                 names.append(self.classes.get(block.id))
         names.append(role)
+        if block.borderless:
+            names.append("borderless")
         if (
             block.level == 1
             and "word-spaced-title" in self.known

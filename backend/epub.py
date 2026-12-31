@@ -13,7 +13,7 @@ from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile
 from lxml import etree as ET
 
 from . import google_fonts
-from .markup import Markup, links_of
+from .markup import Markup, links_of, pixels
 from .pages import add_pages
 from .pages import replace_pages as edit_pages
 from .reasons import Refusal
@@ -125,7 +125,7 @@ def css(book, mode, plan=None, fonts=None):
             slant = "italic" if face.italic else "normal"
             rules += f'\n@font-face {{font-family:"{face.family}";font-style:{slant};font-weight:{face.weight};src:url("{plan.fonts[face.key]}")}}'
         rules += plan.rules
-    rules += "\nbody{line-height:1.45; margin:5%} h1,h2,h3{line-height:1.2;overflow-wrap:break-word} img{max-width:100%;height:auto} table{border-collapse:collapse} td,th{border:1px solid;padding:.3em} .verse,.caption,.note,li p,td p{ text-indent:0 } .caption{text-align:center;font-style:italic} .cover-page{margin:0;text-align:center} .note{font-size:.9em} li p[class],td p[class],th p[class]{margin-left:0;margin-right:0;text-indent:0} .reference{vertical-align:super;font-size:.75em}"
+    rules += "\nbody{line-height:1.45; margin:5%} h1,h2,h3{line-height:1.2;overflow-wrap:break-word} img{max-width:100%;height:auto} table{border-collapse:collapse} td,th{border:1px solid;padding:.3em} .borderless td,.borderless th{border:0} .verse,.caption,.note,li p,td p{ text-indent:0 } .caption{text-align:center;font-style:italic} .cover-page{margin:0;text-align:center} .note{font-size:.9em} li p[class],td p[class],th p[class]{margin-left:0;margin-right:0;text-indent:0} .reference{vertical-align:super;font-size:.75em}"
     if book.source.format == "pdf":
         rules += """
 .section-label {display:block;font-size:.72em;font-weight:normal;margin-bottom:1.5em}
@@ -357,7 +357,9 @@ def chapter(section, plan, contents):
             )
         if b.assetId:
             a = assets[b.assetId]
-            ET.SubElement(el, NS + "img", src=plan.images[a.key], alt=a.alt or "")
+            img = ET.SubElement(el, NS + "img", src=plan.images[a.key], alt=a.alt or "")
+            if b.widthPt:
+                img.set("width", pixels(b.widthPt))
         for row in b.rows:
             tr = ET.SubElement(el, NS + "tr")
             for cell in row:
@@ -798,12 +800,12 @@ def compare(book, path, mode=None, fonts=None):
                     if len(el) != len(b.items):
                         raise ValueError("List mismatch")
                     continue
-                if (
-                    b.assetId
-                    and el.find(NS + "img").get("src")
-                    != plan.images[assets[b.assetId].key]
-                ):
-                    raise ValueError("Image mismatch")
+                if b.assetId:
+                    img = el.find(NS + "img")
+                    if img.get("src") != plan.images[assets[b.assetId].key] or img.get(
+                        "width"
+                    ) != (pixels(b.widthPt) if b.widthPt else None):
+                        raise ValueError("Image mismatch")
                 actual = [
                     a.get("href")
                     for a in el.iter(NS + "a")

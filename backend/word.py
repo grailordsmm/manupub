@@ -3,6 +3,7 @@
 import os
 import re
 import subprocess
+from copy import deepcopy
 from hashlib import sha256
 from io import BytesIO
 from pathlib import Path, PurePosixPath
@@ -19,6 +20,7 @@ from docx.oxml.ns import qn
 from docx.shared import Length, Pt, RGBColor
 from docx.table import Table
 from docx.text.paragraph import Paragraph
+from docx.text.parfmt import ParagraphFormat
 from docx.text.run import Run as WordRun
 from lxml import etree as ET
 from PIL import Image, UnidentifiedImageError
@@ -173,15 +175,40 @@ def first(objects, key):
     return next((v for obj in objects if (v := getattr(obj, key)) is not None), None)
 
 
-def paragraph_style(p):
+def default_format(doc):
+    """The spacing Word gives every paragraph that sets none of its own."""
+    found = xpath(doc.styles.element, "./w:docDefaults/w:pPrDefault/w:pPr")
+    if not found:
+        return None
+    holder = OxmlElement("w:style")
+    holder.append(deepcopy(found[0]))
+    return ParagraphFormat(holder)
+
+
+# Word measures this spacing itself for text pasted from the web.
+AUTOMATIC = 14
+
+
+def paragraph_style(p, defaults=None):
     chain = list(ancestry(p.style))
     formats = [p.paragraph_format, *(s.paragraph_format for s in chain)]
+    if defaults is not None:
+        formats.append(defaults)
     name = (chain[0].name or "") if chain else ""
     resolved = resolved_name(p, chain)
 
     def pt(key):
         v = first(formats, key)
         return v.pt if v is not None else None
+
+    def spacing(key, side):
+        for node in [p._p, *(s.element for s in chain)]:
+            for found in xpath(node, "./w:pPr/w:spacing"):
+                if found.get(w(side + "Autospacing")) in ("1", "true", "on"):
+                    return AUTOMATIC
+                if found.get(w(side)) or found.get(w(side + "Autospacing")):
+                    return pt(key)
+        return pt(key)
 
     for node in [p._p, *(s.element for s in chain)]:
         for jc in xpath(node, "./w:pPr/w:jc"):
@@ -194,7 +221,8 @@ def paragraph_style(p):
     fonts = [s.font for s in chain]
     size = first(fonts, "size")
     rule = first(formats, "line_spacing_rule")
-    ratio = line if isinstance(line, float) else None
+    # Word counts in lines of the font, which stand about a fifth above its size.
+    ratio = round(line * 1.2, 2) if isinstance(line, float) else None
     if isinstance(line, Length):
         ratio = round(line.pt / (size.pt if size else 12), 2)
         if rule == WD_LINE_SPACING.AT_LEAST:
@@ -209,13 +237,96 @@ def paragraph_style(p):
         alignment=align.name.lower() if align is not None else None,
         indentPt=pt("first_line_indent"),
         leftIndentPt=pt("left_indent"),
-        beforePt=pt("space_before"),
-        afterPt=pt("space_after"),
+        beforePt=spacing("space_before", "before"),
+        afterPt=spacing("space_after", "after"),
         lineHeight=ratio or None,
         rightIndentPt=pt("right_indent"),
         color=text_color(fonts),
         allCaps=True if first(fonts, "all_caps") else None,
     )
+
+
+def contextual(p):
+    """Whether Word drops the space next to a paragraph of the same style."""
+    for node in [p._p, *(s.element for s in ancestry(p.style))]:
+        for found in xpath(node, "./w:pPr/w:contextualSpacing"):
+            return found.get(w("val"), "1") not in ("0", "false", "off")
+    return False
+
+
+def has_borders(table):
+    """Whether Word draws any line around or inside this table."""
+    props = table._tbl.tblPr
+    if props is None or not len(props):
+        # Rebuilt from a binary DOC, which does not report its borders.
+        return True
+    nodes = [table._tbl]
+    try:
+        nodes += [s.element for s in ancestry(table.style)]
+    except (KeyError, AttributeError):
+        return True
+    return any(
+        edge.get(w("val")) not in (None, "nil", "none")
+        for node in nodes
+        for edge in xpath(node, ".//w:tblBorders/*|.//w:tcBorders/*")
+    )
+
+
+def join_drop_caps(body):
+    """Return a dropped initial to its word. Word keeps it in a paragraph of its own."""
+    for frame in xpath(
+        body, './/w:p[w:pPr/w:framePr[@w:dropCap="drop" or @w:dropCap="margin"]]'
+    ):
+        text = "".join(t.text or "" for t in frame.iter(w("t"))).strip()
+        after = frame.getnext()
+        start = None if after is None else after.find(w("r"))
+        if (
+            not 1 <= len(text) <= 3
+            or not any(c.isalpha() for c in text)
+            or after.tag != w("p")
+            or start is None
+            or after.find(w("pPr") + "/" + w("framePr")) is not None
+            or any(child.tag not in (w("pPr"), w("r")) for child in frame)
+        ):
+            continue
+        look = start.find(w("rPr"))
+        for run in list(frame.iterchildren(w("r"))):
+            # The large size and the lowered baseline belonged to the frame.
+            if (own := run.find(w("rPr"))) is not None:
+                run.remove(own)
+            if look is not None:
+                run.insert(0, deepcopy(look))
+            start.addprevious(run)
+        frame.getparent().remove(frame)
+
+
+def cropped(data, sides):
+    """The part of a picture that Word shows, without the hidden edges."""
+    with Image.open(BytesIO(data)) as img:
+        if img.format not in ("PNG", "JPEG", "GIF", "TIFF", "BMP", "WEBP"):
+            return data
+        width, height = img.size
+        left, top, right, bottom = sides
+        box = (
+            round(width * left),
+            round(height * top),
+            round(width * (1 - right)),
+            round(height * (1 - bottom)),
+        )
+        if box[2] - box[0] < 1 or box[3] - box[1] < 1:
+            return data
+        result = BytesIO()
+        part = img.crop(box)
+        if img.format == "JPEG":
+            extra = {"exif": img.info["exif"]} if img.info.get("exif") else {}
+            if part.mode not in ("L", "RGB", "CMYK"):
+                part = part.convert("RGB")
+            part.save(result, "JPEG", quality=92, **extra)
+        else:
+            if part.mode not in ("1", "L", "LA", "P", "RGB", "RGBA"):
+                part = part.convert("RGBA" if "A" in part.getbands() else "RGB")
+            part.save(result, "PNG")
+        return result.getvalue()
 
 
 def text_color(fonts):
@@ -317,6 +428,9 @@ def normalize(path, directory):
     """Rebuild binary DOC records as DOCX, then let the shared adapter apply its rules."""
     source = read_doc(path, directory)
     doc = Document()
+    # The blank template brings spacing that the binary file never had.
+    for node in xpath(doc.styles.element, "./w:docDefaults/w:pPrDefault"):
+        node.getparent().remove(node)
     doc.core_properties.author = source.get("author", "")[:255]
     doc.core_properties.title = source.get("title", "")[:255]
     styles = {s.name.lower(): s.name for s in doc.styles if s.type == 1}
@@ -623,18 +737,27 @@ def extract(
     }
     inventory["textCharacters"] = sum(len(n.text or "") for n in body_xml.iter(w("t")))
     Simplifier(doc.part, "word/document.xml", changed).run(doc.element.body)
+    join_drop_caps(body_xml)
     saved_toc = cached_contents(doc)
     # Independent XML traversal after revision/field selection, before grouping.
     expected_pictures = sum(1 for _ in body_xml.iter(w("drawing")))
     expected_text = "".join(t.text or "" for t in body_xml.iter(w("t")))
     generated_numbers = set()
     style_cache = {}
+    defaults = default_format(doc)
+    page = doc.sections[0]
+    column = (
+        (page.page_width - page.left_margin - page.right_margin) / 12700
+        if None not in (page.page_width, page.left_margin, page.right_margin)
+        else None
+    )
 
-    def style_for(p):
+    def style_for(p, cell=False):
         ppr = p._p.pPr
-        signature = ET.tostring(ppr) if ppr is not None else None
+        signature = cell, ET.tostring(ppr) if ppr is not None else None
         if signature not in style_cache:
-            style_cache[signature] = paragraph_style(p)
+            # Table styles set the spacing of cells themselves, usually to none.
+            style_cache[signature] = paragraph_style(p, None if cell else defaults)
         return style_cache[signature]
 
     counted = numbered_titles(
@@ -758,13 +881,29 @@ def extract(
     pending = []
     mark_cache = {}
 
+    # The paragraph above: its style key, its Word style and whether it gives way.
+    above = None
+
+    def close_up(p, key):
+        """Leave out the space Word leaves out between paragraphs of one style."""
+        nonlocal above
+        here = key, p._p.style, contextual(p)
+        if above and above[1] == here[1]:
+            if above[2]:
+                styles[above[0]] = styles[above[0]].model_copy(update={"afterPt": 0.0})
+            if here[2]:
+                styles[key] = styles[key].model_copy(update={"beforePt": 0.0})
+        above = here
+
     def paragraph(p, role=None, refbase="word/document.xml", *, listed=False):
         nonlocal index
         index += 1
         ident = f"b{index}"
         ref = f"{refbase}#p{index}"
         style = f"s{index}"
-        styles[style] = style_for(p)
+        styles[style] = style_for(p, cell=role == "paragraph")
+        if not role:
+            close_up(p, style)
         style_name = styles[style].word_name
         text = p.text.strip()
         check_children(p._p, "pPr r bookmarkStart bookmarkEnd proofErr hyperlink")
@@ -774,10 +913,16 @@ def extract(
         if drawings:
             rel = xpath(p._p, ".//a:blip")[0].get(qn("r:embed"))
             alt = xpath(p._p, ".//wp:docPr/@descr")
+            hidden_edges = [
+                max(0, int(sides[0].get(side, "0"))) / 100000 if sides else 0
+                for sides in [xpath(p._p, ".//a:srcRect")]
+                for side in ("l", "t", "r", "b")
+            ]
             try:
-                picture = asset(
-                    doc.part.related_parts[rel].blob, ref, alt[0] if alt else None
-                )
+                data = doc.part.related_parts[rel].blob
+                if any(hidden_edges):
+                    data = cropped(data, hidden_edges)
+                picture = asset(data, ref, alt[0] if alt else None)
             except (UnidentifiedImageError, OSError, KeyError):
                 changed("changed_picture_format", ref)
                 return Block(id=ident, style=style, type="paragraph", sourceRef=ref)
@@ -789,7 +934,17 @@ def extract(
                         "message": "Some pictures have no description for readers who can’t see them. You can add one in Word under Alt Text.",
                     }
                 )
-            return Block(id=ident, sourceRef=ref, type="image", assetId=picture)
+            shown = [int(v) / 12700 for v in xpath(p._p, ".//wp:extent/@cx")]
+            # A picture as wide as the text keeps filling the screen.
+            fits = shown and shown[0] > 0 and column and shown[0] < 0.9 * column
+            return Block(
+                id=ident,
+                sourceRef=ref,
+                type="image",
+                assetId=picture,
+                style=style,
+                widthPt=round(shown[0], 1) if fits else None,
+            )
         match = HEADING.fullmatch(style_name)
         contents = p._p in saved_toc or re.fullmatch(r"toc\s*\d+", style_name)
         level = int(match[1]) if match and text and not role and not contents else None
@@ -1129,8 +1284,10 @@ def extract(
                 id=f"table{i}",
                 type="table",
                 rows=rows,
+                borderless=not has_borders(obj),
                 sourceRef=f"word/document.xml#tbl{i}",
             )
+            above = None
         else:
             marker = numbering(obj, style_for(obj).word_name)
             block = paragraph(obj, listed=marker is not None)

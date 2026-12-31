@@ -299,3 +299,14 @@ Checked locally on 2026-12-25 in Chromium, after moving Format, Configure and Do
 ## Geist styling
 
 Checked locally on 2026-12-25 in Chromium, after replacing the red brand with the [design system](DESIGN-SYSTEM.md). One synthetic DOCX was walked from upload to download and deletion at 390 and 1440 pixels without console errors or sideways overflow. The wrong ISBN, field focus, drag and dialog states were viewed, and buttons and lists outside labels were at least 44 pixels high at 390 pixels with touch. Color contrast was calculated from the theme values. The build and type check passed. The [web journey](../examples/qualify_web.py) was updated for the new action color but not rerun, and neither was the Python suite, because only styling changed. No real phone, other browser or forced-colors mode was used.
+
+## Formatting audit
+
+Checked locally on 2026-12-31 with synthetic files only. Eleven Word manuscripts and six PDFs were made to stress formatting, and their output was compared before and after. Fixed for Word: poems typed line by line, titles in poetry books, dropped initials, default, contextual and automatic spacing, lengths on large text, light headings, fallback font families, picture size, side and crop, and tables without borders. Fixed for PDF: poems on the prose margin or centred on the page, and dropped initials that became pictures.
+
+- The 22 EPUB files from the Word manuscripts passed EPUBCheck. They were built before the last rule, which rejects lines ending in a divided word.
+- Five further PDFs without poems (ragged, narrow, block, two-column and short lists) read the same as before. The two-column file still becomes page pictures.
+- The Word benchmark did not change: 549 of 549 chapters, no extra starts and macro F1 of 99.74%.
+- In 28 test files, 660 tests passed, one browser journey was skipped and one failed. The failure, `test_template_samples_are_current`, predated the audit: the 78 saved samples lacked one `overflow-wrap` rule. They were regenerated afterwards and the test passed on its own. The other files were not rerun.
+
+Haiku and very short unpunctuated poems remain ordinary paragraphs unless they are inset, centred or italic. Highlighting is not kept. No real manuscript, physical reader or web journey was checked, so this is regression evidence only.

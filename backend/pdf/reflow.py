@@ -23,7 +23,7 @@ from ..word_structure import element_counts
 from .evidence import annotate
 from .fonts import collect_fonts, family_name
 from .graphics import TooComplex, find_art, find_grids, mark_words, sort_shapes
-from .hyphens import HYPHENS, Joiner
+from .hyphens import HYPHENS, Joiner, opens_word
 from .imprint import structure_imprint
 from .layout import (
     ENDING,
@@ -31,6 +31,7 @@ from .layout import (
     Line,
     Word,
     continuation,
+    drop_caps,
     flows,
     heading,
     lines,
@@ -1010,6 +1011,7 @@ def read_page(pdf, reading, geometry):
                 and box.t - 1 <= (w.top + w.bottom) / 2 <= box.b + 1
             ):
                 w.href = address
+    drop_caps(words, lambda a, b: opens_word(meta.language, a, b))
     content = lines(words, n)
     if illustrated_opener(content, geometry, page):
         reading.illustrated.add(n)
@@ -1788,6 +1790,13 @@ def _assemble(reading, remove_running, *, recovery):
                 and first.hint
                 and abs(first.left + first.right - geometry.widthPt)
                 <= 0.04 * geometry.widthPt
+            ) or (
+                first.hint == "verse"
+                and max(l.left for l in group) - left > first.size
+                and all(
+                    abs(l.left + l.right - geometry.widthPt) <= 0.04 * geometry.widthPt
+                    for l in group
+                )
             )
             spec = Style(
                 sourceName=role,

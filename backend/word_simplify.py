@@ -561,13 +561,19 @@ class Simplifier:
 
     # Pictures, text boxes and drawings
 
-    def picture(self, rel, alt):
+    def picture(self, rel, alt, width=None, crop=None):
         node = parse_xml(
             '<w:drawing xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><wp:inline><wp:docPr id="1" name="Picture"/><a:graphic><a:graphicData uri="picture"><a:blip/></a:graphicData></a:graphic></wp:inline></w:drawing>'
         )
         next(node.iter(BLIP)).set(EMBED, rel)
         if alt:
             next(node.iter(qn("wp:docPr"))).set("descr", alt)
+        if width:
+            extent = OxmlElement("wp:extent")
+            extent.set("cx", str(width))
+            next(node.iter(qn("wp:docPr"))).addprevious(extent)
+        if crop is not None:
+            next(node.iter(BLIP)).addnext(deepcopy(crop))
         run = OxmlElement("w:r")
         run.append(node)
         return run
@@ -597,6 +603,7 @@ class Simplifier:
                 and not any(a.tag in kinds for a in t.iterancestors())
             ]
             style = p.find(f"{w('pPr')}/{w('pStyle')}")
+            align = p.find(f"{w('pPr')}/{w('jc')}")
             fixed = (
                 p.find(f"{w('pPr')}/{w('pageBreakBefore')}") is not None
                 or p.find(f"{w('pPr')}/{w('numPr')}") is not None
@@ -630,17 +637,22 @@ class Simplifier:
                 # A paragraph holding only pictures keeps its own place and breaks.
                 p.append(after.pop(0))
             for block in before:
-                p.addprevious(self.block(block))
+                p.addprevious(self.block(block, align))
             anchor = p
             for block in after:
-                block = self.block(block)
+                block = self.block(block, align)
                 anchor.addnext(block)
                 anchor = block
 
-    def block(self, item):
+    def block(self, item, align=None):
         if item.tag != w("r"):
             return item
         p = OxmlElement("w:p")
+        if align is not None:
+            # A picture moved out of its paragraph stays on the same side.
+            props = OxmlElement("w:pPr")
+            props.append(deepcopy(align))
+            p.append(props)
         p.append(item)
         return p
 
@@ -667,15 +679,29 @@ class Simplifier:
         props = next(el.iter(qn("wp:docPr")), None)
         alt = props.get("descr") if props is not None else None
         linked = False
-        for node in el.iter(BLIP, VML + "imagedata"):
+        found = list(el.iter(BLIP, VML + "imagedata"))
+        for node in found:
+            width, crop = None, None
             if node.tag == BLIP:
+                holder = node.getparent()
+                crop = holder.find(qn("a:srcRect"))
+                # A group states its own size. Its pictures use another scale.
+                extent = next(el.iter(qn("wp:extent")), None)
+                if len(found) == 1 and extent is not None:
+                    width = extent.get("cx")
                 rel = node.get(EMBED)
                 linked |= not rel and bool(node.get(qn("r:link")))
             else:
                 rel = node.get(qn("r:id"))
                 alt = alt or node.getparent().get("alt")
+                size = re.search(
+                    r"(?:^|;)\s*width:\s*([\d.]+)(pt|in)",
+                    node.getparent().get("style", ""),
+                )
+                if len(found) == 1 and size:
+                    width = round(float(size[1]) * {"pt": 12700, "in": 914400}[size[2]])
             if rel and rel in self.part.rels and not self.part.rels[rel].is_external:
-                pictures.append(self.picture(rel, alt))
+                pictures.append(self.picture(rel, alt, width, crop))
             elif rel:
                 linked = True
         if linked:

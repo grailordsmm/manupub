@@ -157,3 +157,7 @@ Run `python -m pytest tests/test_layouts.py` with EPUBCheck. Check picture books
 ## Conversion fidelity follow-up
 
 Run python -m pytest tests/test_conversion_fidelity.py and the affected Word, PDF, draft and job tests. Check that a unique chapter in a header band survives, a labelled chart remains an image, and aligned numeric rows retain their cells. Verify native heading prefixes and continued ordered lists. Compare both modes on bold, unstyled and level-two headings. Evaluate new rules on a held-out authorized corpus before making field accuracy claims.
+
+## Formatting audit
+
+Run `python -m pytest tests/test_formatting_audit.py` with the affected Word, PDF, markup and job tests after changing verse, dropped initials, Preserve spacing, picture sizes or table borders. Add every new list, address or speech pattern that is mistaken for a poem to the cases that must stay prose. Poems that are missed keep their words, so prefer a miss to a false match.

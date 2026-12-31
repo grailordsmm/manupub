@@ -116,6 +116,52 @@ def native(page, fonts, height, number):
     return words
 
 
+def drop_caps(words, whole):
+    """Return a dropped initial to the word it opens.
+
+    The letter stands beside two or more lines of text. It joins the first, and
+    the lines that make room for it count from the margin again. Whole decides
+    if a letter and the letters after it are one word, as in T + he.
+    """
+    printed = [w for w in words if w.confidence is None]
+    if not printed:
+        return
+    usual = median(w.size for w in printed)
+    for cap in printed:
+        if cap.size < 1.8 * usual or not re.fullmatch(r"[“\"‘']?[^\W\d_]", cap.text):
+            continue
+        if not cap.text[-1].isupper():
+            continue
+        beside = [
+            w
+            for w in printed
+            if w is not cap
+            and cap.top < (w.top + w.bottom) / 2 < cap.bottom
+            and w.right > cap.left - 2 * usual
+        ]
+        rows = []
+        for word in sorted(beside, key=lambda w: w.bottom):
+            if not rows or word.bottom - rows[-1][-1].bottom > 0.5 * usual:
+                rows.append([])
+            rows[-1].append(word)
+        starts = [min(row, key=lambda w: w.left) for row in rows]
+        # Lines below the letter begin at the margin again, left of its edge.
+        starts = [
+            w
+            for w in starts
+            if -1 <= w.left - cap.right < 1.5 * usual and w.size < 1.5 * usual
+        ]
+        if len(starts) < 2 or any(w.left < cap.left - 1 for w in beside):
+            continue
+        opening, *others = starts
+        opening.glued = whole(cap.text, opening.text)
+        cap.size, cap.font, cap.raised = opening.size, opening.font, False
+        cap.top, cap.bottom = opening.top, opening.bottom
+        cap.right = max(cap.left, min(cap.right, opening.left))
+        for word in others:
+            word.left = cap.left
+
+
 ENDING = re.compile(r"[.!?…:][\"'”’»)\]*]*$")
 NOTE = re.compile(r"\[\d{1,3}\]")
 MARKER = re.compile(r"(?:\d{1,3}[.)]|[a-zA-Z][.)]|[•●▪■◦○–—*-])")

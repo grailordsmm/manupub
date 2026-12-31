@@ -2,6 +2,20 @@
 
 Claude and Codex take turns in this checkout. Follow the [shared workflow](AGENTS.md#shared-workflow-for-claude-and-codex). Before each local commit, add one entry covering its changes directly below this paragraph. Uncommitted changes need no entry.
 
+## 2026-12-31 — Claude — fixed: poems, drop caps, Word spacing and pictures
+
+At the owner's request, the conversion and formatting engines were audited with synthetic files, and the problems found were fixed.
+
+- **Poems.** The new `backend/verse.py` recognizes poems for Word (`word_structure.py`) and PDF (`pdf/structure.py`, `pdf/reflow.py`). Templates set each stanza in one paragraph. In a book made mostly of poems, their titles become chapters. A missed poem is preferred to a list or address read as one.
+- **Dropped initials.** They return to their word in Word (`word.py`) and PDF (`pdf/layout.py`, `pdf/hyphens.py`). In PDFs they used to turn into pictures.
+- **Preserve.** `word.py` and `markup.py` now follow the document's default, contextual and automatic spacing, scale lengths on large text, keep light headings light and choose a fallback family by the kind of font.
+- **Pictures and tables.** `word_simplify.py`, `word.py`, `epub.py` and the preview in `workers/engine.py` keep the displayed width, side and crop of pictures and add no borders to tables without them. `model.py` has two optional block fields for this, `widthPt` and `borderless`.
+- **Samples.** All 78 files in `apps/web/public/samples` were regenerated. Each gained the one `overflow-wrap` line that the engine already produced.
+- **Docs and tests.** Updated the formatting, pipeline, Book JSON, testing and qualification specs. Added `tests/test_formatting_audit.py`.
+- **Checks.** In 28 test files, 660 tests passed, 1 was skipped and 1 failed. The failure was the outdated samples, which also failed before the audit. Its test passed after they were regenerated, and the other files were not rerun. The Word benchmark is unchanged at 549 of 549 chapters. EPUBCheck passed 22 books made from the Word stress files, built just before the last verse rule. Ruff and its format check passed.
+- **Skipped.** `test_qualification_stack`, `test_production_report`, the web build and the browser and staging qualification scripts. No real manuscript or physical reader was tried.
+- **Remaining.** Try authorized real manuscripts. Short unpunctuated poems can stay ordinary paragraphs, the synthetic two-column PDF still becomes page pictures, and highlighting is not kept. The unfinished web changes in this checkout belong to other work and are not in this commit.
+
 ## 2026-12-30 — Claude — updated: logo shape, page curl animation and favicon
 
 At the owner's request, the logo and every icon have a new shape.

@@ -29,6 +29,21 @@ def dictionary(language):
     return words.dictionary, max(1, words.total_words)
 
 
+def opens_word(language, initial, rest):
+    """Whether a dropped initial belongs to the letters printed after it."""
+    letter = initial[-1].casefold()
+    tail = re.match(r"[^\W\d_]*", rest)[0].casefold()
+    if not tail:
+        return rest[:1] in "'’"
+    if letter not in "aio":
+        return True
+    common, _ = dictionary(language.split("-")[0].lower())
+    if letter == "i":
+        # "I ran" and "I am" are far likelier than "Iran" in an opening.
+        return not (common.get(tail) and len(tail) > 1) or tail in {"n", "t", "f", "s"}
+    return bool(common.get(letter + tail)) or not common.get(tail)
+
+
 class Joiner:
     """Combine a word list with the manuscript's own vocabulary."""
 

@@ -8,6 +8,7 @@ from statistics import median
 from ..chapters import text_of
 from ..markup import printed_number
 from ..model import WarningItem
+from ..verse import stanzas
 from ..word_chapters import BACK, FRONT, NUMBER, chapter_line, split_title
 from ..word_elements import CONTENTS, ENTRY, NAMED, body_roles
 from ..word_patterns import audit, contents, fingerprint, normalize, ordered_core
@@ -116,6 +117,74 @@ def verse_lines(body, width):
     finish()
 
 
+def poem_lines(pages):
+    """Mark poems that share the margin of the prose, or have pages of their own.
+
+    A poet ends a line early. Prose only does that when the next word would not
+    fit, so every line but the last must leave clear room for the next word.
+    """
+    bodies = [
+        (
+            [l for l in page if not (l.running or l.figure or l.ocr or l.column)],
+            geometry.widthPt,
+        )
+        for page, geometry in pages
+    ]
+    reach = max((l.right - l.left for body, _ in bodies for l in body), default=0)
+    groups, members, inset = [], [], []
+
+    def close(group, width, left):
+        if not group:
+            return
+        shifts = [l.left for l in group]
+        centered = (
+            all(abs(l.left + l.right - width) < 0.04 * width for l in group)
+            and max(shifts) - min(shifts) > group[0].size
+        )
+        # Centered lines do not show where the margin is.
+        margin = 0.15 * width if centered else left
+        measure = max(reach, min(width - 2 * margin, 0.85 * width))
+        roomy = sum(
+            measure - (a.right - a.left)
+            > b.words[0].right - b.words[0].left + 1.5 * a.size
+            for a, b in itertools.pairwise(group)
+        )
+        fits = (
+            all(l.right - l.left < 0.9 * measure for l in group)
+            and roomy >= 0.8 * (len(group) - 1)
+            and (centered or max(shifts) - min(shifts) <= 5 * group[0].size)
+        )
+        groups.append([l.text for l in group] if fits else None)
+        members.append(group)
+        inset.append(centered or min(shifts) - left >= 1.5 * group[0].size)
+
+    for body, width in bodies:
+        left = min((l.left for l in body), default=0)
+        group = []
+        for line in body:
+            if line.hint not in (None, "candidate", "verse") or line.evidence:
+                close(group, width, left)
+                group = []
+                groups.append(None)
+                members.append([])
+                inset.append(False)
+                continue
+            if group and (
+                line.top - group[-1].bottom >= line.size * 0.8
+                or line.top < group[-1].top
+                or abs(line.size - group[-1].size) > 0.1 * line.size
+                or line.words[0].font != group[-1].words[0].font
+                and len(group) == 1
+            ):
+                close(group, width, left)
+                group = []
+            group.append(line)
+        close(group, width, left)
+    for i in stanzas(groups, set_apart=lambda i: inset[i]):
+        for line in members[i]:
+            line.hint = "verse"
+
+
 def identify(reading):
     """Protect page boundaries and short display lines before reconstructing prose."""
     english = (reading.meta.language or "en").split("-")[0].lower() == "en"
@@ -222,6 +291,14 @@ def identify(reading):
         if not (body[0].figure or body[0].ocr or body[0].column):
             openings.append(body[0])
         verse_lines(body, geometry.widthPt)
+    poem_lines(
+        [
+            (page, geometry)
+            for page, geometry in zip(reading.pages, reading.source.pages, strict=True)
+            if geometry.number not in reading.front
+            and geometry.number not in reading.illustrated
+        ]
+    )
     # Scans have no fonts. Large first lines on three pages support each other.
     scanned = [
         page[0]
@@ -245,7 +322,8 @@ def identify(reading):
     for group in plain_titles.values():
         if len({l.text for l in group}) >= 2:
             for line in group:
-                line.hint = "candidate"
+                if line.hint != "verse":
+                    line.hint = "candidate"
     if (
         len(numbered) >= 2
         and [printed_number(l.text) for l in numbered]
