@@ -2,14 +2,12 @@
 
 Manupub is a public, anonymous, single-page eBook formatter and converter. This file indexes the development source of truth. These are design contracts, not evidence of working software.
 
-## Shared workflow for Claude and Codex
+## Workflow
 
-Both agents use this guide. Take turns editing the same checkout. If another agent is actively editing, stay read-only until it hands over.
-
-1. Read [HANDOFF.md](HANDOFF.md) before editing. Check `git status -sb`, relevant staged and unstaged diffs, and any untracked files you may touch. Verify the latest entry against the checkout.
-2. Preserve existing work. Do not discard another agent's edits or include unrelated changes in a commit. If an unexpected edit overlaps yours, reconcile it before continuing.
-3. **Update HANDOFF.md only before a local commit.** Write one entry covering everything in that commit, including minor edits, and include it in the same commit. Do not add entries for uncommitted changes. Commit only when the user asks.
-4. Put the newest entry first. Include the date, agent, affected paths, what changed and why, checks performed or skipped and why, and any unfinished work or next step. Preserve earlier entries. A handoff edit records itself and needs no recursive entry. Read-only sessions need no entry.
+1. Check `git status -sb` and any uncommitted changes in files you may touch before editing. Read `git log` for recent work and its reasons.
+2. Preserve existing work. Do not discard edits you did not make or include unrelated changes in a commit.
+3. Commit only when the user asks. Name a commit with one lowercase verb, a colon and 3 to 5 words on what it is about, such as `updated: landing page ui layout`. Use added, updated, fixed, optimized, renamed or deleted. Below the name, say briefly what changed and why, which checks passed and which were skipped.
+4. Record open work and known problems under [open items](specs/ROADMAP.md#open-items). Remove each one once it is resolved.
 
 ## Reading order
 

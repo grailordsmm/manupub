@@ -48,6 +48,33 @@ The [local Word benchmark](WORD-BENCHMARK.md) reached 99.74% macro F1 on the 100
 When resolving a row record the date, decision, tested versions, evidence location, remaining limitations and affected specs. Revisit when tools or hosting conditions change.
 
 
+## Open items
+
+Work and known problems without a decision to make. Remove an item once it is resolved.
+
+Before a public launch:
+
+- Replace or remove the made-up author reviews.
+- Check each store's rules for the use of its logo.
+- Confirm that contact@, privacy@ and security@manupub.com receive mail.
+- Mention on the privacy page that the theme choice stays in the browser's local storage.
+- Run `examples/qualify_web.py`, which was updated for the new header, footer and default format but not run since.
+- Decide on the limit of 120 CPU seconds per job before staging accepts PDF. A 12-page scan used 37.
+
+Conversion:
+
+- Try 10 to 20 authorized real manuscripts, kept outside the checkout, and check the results on physical readers.
+- Short poems without punctuation can stay ordinary paragraphs, a synthetic two-column PDF becomes page pictures, and highlighting is not kept.
+
+Interface:
+
+- One reload at 390 pixels lost the dark theme with React error 418. It did not recur in 116 further loads, so the cause is unknown.
+- The header logo kept moving under Chrome's emulated reduced motion. Check it with animation effects turned off in the operating system.
+
+Local setup:
+
+- The activation scripts in `.venv` still point to the old `bookhiiv` folder. Run `.venv/Scripts/python.exe` directly or recreate the environment.
+
 ## Local conversion follow-up
 
 2026-12-29. The [automatic fixed-layout exporter](CONVERSION-PIPELINES.md#advanced-fixed-pages) uses [pypdfium2](https://github.com/pypdfium2-team/pypdfium2) 5.15.2 for PDF inspection and layered output in the worker. Use the platform wheel with bundled native PDFium in a single isolated worker process. The installed package lists BSD-3-Clause, Apache-2.0 and bundled third-party licenses. Keep its notices with redistributed builds. Public hosting review and physical-reader tests remain open. [Local fixtures](QUALIFICATION.md#advanced-fixed-pages) cover automatic selection, layers and image fallback. The image route still uses Docling.
