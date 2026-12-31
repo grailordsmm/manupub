@@ -15,7 +15,7 @@ export function ManuscriptPages({ source }: { source: string }) {
     <div className="grid grid-cols-2 gap-x-4 gap-y-6 bg-stage p-4 sm:gap-x-6 sm:gap-y-8 sm:p-6 md:grid-cols-3">
       {pages.map(({ lead, rest, lines }, i) => (
         <figure key={i} className="flex min-w-0 flex-col gap-3 text-sm">
-          <div className="flex aspect-3/4 flex-col gap-2 rounded-[2px] bg-background p-3 shadow-paper sm:p-5">
+          <div className="paper flex aspect-3/4 flex-col gap-2 rounded-[2px] bg-background p-3 shadow-paper sm:p-5">
             {lines.map((line, j) => (
               <p key={j}>{line}</p>
             ))}

@@ -20,8 +20,9 @@ import { useEffect, useState } from "react";
 import { AuthorReviews } from "./author-reviews";
 import { HowItWorks } from "./how-it-works";
 import genres from "./templates.json";
-/* Files that go in are white outlines. The EPUB that comes out is black. */
-function FileIcon({ name, width = 39 }: { name: string; width?: number }) {
+/* Files that go in are white outlines. The EPUB that comes out is solid.
+   Without a name the page is blank. */
+function FileIcon({ name, width = 39 }: { name?: string; width?: number }) {
   const filled = name === "EPUB";
   return (
     <svg
@@ -37,7 +38,8 @@ function FileIcon({ name, width = 39 }: { name: string; width?: number }) {
         d="M8 1H36L52 17V50Q52 57 45 57H8Q2 57 2 50V8Q2 1 8 1"
       />
       <path
-        fill={filled ? "#ffffff40" : "var(--accent)"}
+        fill={filled ? "var(--background)" : "var(--accent)"}
+        fillOpacity={filled ? 0.25 : undefined}
         stroke={filled ? "none" : "var(--border-hover)"}
         d="M36 1V14Q36 17 39 17H52Z"
       />
@@ -45,31 +47,34 @@ function FileIcon({ name, width = 39 }: { name: string; width?: number }) {
         <path
           d="M39 30L27 42 14 29 27 16 34 23 27 30"
           fill="none"
-          stroke="white"
+          stroke="var(--background)"
           strokeWidth="4"
+          pathLength={1}
+          className="epub-mark"
         />
-      ) : (
+      ) : name ? (
         <text
           x="27"
           y="41"
           fill="var(--foreground)"
-          fontSize={name === "PDF" ? 15 : 22}
+          fontSize="14"
           fontWeight="600"
           textAnchor="middle"
         >
-          {name === "PDF" ? "PDF" : "W"}
+          {name === "PDF" ? "PDF" : "DOCX"}
         </text>
-      )}
+      ) : null}
     </svg>
   );
 }
+/* The files lean toward the arrow, then a blank page fills up into the EPUB. */
 export function Formats({ staging = false }: { staging?: boolean }) {
   return (
     <div
       className="formats flex items-center justify-center gap-3"
       aria-hidden="true"
     >
-      {[staging ? "DOCX" : "DOC", "PDF", "EPUB"]
+      {["DOCX", "PDF", "EPUB"]
         .filter((name) => !staging || name !== "PDF")
         .map((name) => (
           <div className="flex items-center gap-3" key={name}>
@@ -77,12 +82,21 @@ export function Formats({ staging = false }: { staging?: boolean }) {
               <ArrowRight
                 size={16}
                 strokeWidth={1.5}
-                className="text-muted-foreground"
+                className="text-muted-foreground motion-safe:animate-convert-arrow"
               />
             )}
-            <div>
-              <FileIcon name={name} />
-            </div>
+            {name === "EPUB" ? (
+              <div className="relative">
+                <FileIcon />
+                <div className="absolute inset-0 motion-safe:animate-convert-fill motion-safe:[&_.epub-mark]:animate-convert-mark motion-safe:[&_.epub-mark]:[stroke-dasharray:1]">
+                  <FileIcon name={name} />
+                </div>
+              </div>
+            ) : (
+              <div className="motion-safe:animate-convert-file">
+                <FileIcon name={name} />
+              </div>
+            )}
           </div>
         ))}
     </div>

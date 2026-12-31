@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { cn } from "cn";
 
 const sheet =
-  "relative aspect-3/4 w-full overflow-hidden rounded-[2px] bg-background shadow-paper";
+  "paper relative aspect-3/4 w-full overflow-hidden rounded-[2px] bg-background shadow-paper";
 const escape = (text: string) =>
   text.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 /* The page fills the frame and its text grows with it. The column ends the

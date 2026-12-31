@@ -139,7 +139,7 @@ export default function Home() {
         );
       }
       main.current?.querySelector("h1")?.focus({ preventScroll: true });
-      window.scrollTo(0, 0);
+      window.scrollTo({ top: 0, behavior: "instant" });
     } else if (available && !location.hash) {
       main.current
         ?.querySelector<HTMLButtonElement>(".pick")
@@ -155,7 +155,7 @@ export default function Home() {
   ]);
   return (
     <div>
-      {!started && <SiteHeader home />}
+      <SiteHeader home />
       <main
         ref={main}
         className={
@@ -278,7 +278,7 @@ export default function Home() {
           )}
         </Confirm>
       </main>
-      {!started && w.caps && <SiteFooter />}
+      {(started || w.caps) && <SiteFooter home newTab={started} />}
     </div>
   );
 }

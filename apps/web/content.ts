@@ -24,6 +24,7 @@ export type Entry = {
 
 /* Addresses that belong to the site itself. */
 const reserved = [
+  "about",
   "api",
   "index",
   "media",

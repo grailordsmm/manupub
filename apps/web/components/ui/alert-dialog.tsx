@@ -60,7 +60,7 @@ function AlertDialogContent({
         data-slot="alert-dialog-content"
         data-size={size}
         className={cn(
-          "group/alert-dialog-content fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] bg-background shadow-modal outline-none transition-none duration-200 ease-swift motion-reduce:animate-none! data-[size=sm]:max-w-xs data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[size=default]:sm:max-w-[30rem]",
+          "group/alert-dialog-content fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] rounded-xl bg-background shadow-modal outline-none transition-none duration-200 ease-swift motion-reduce:animate-none! data-[size=sm]:max-w-xs data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[size=default]:sm:max-w-[30rem]",
           className,
         )}
         {...props}
@@ -93,7 +93,7 @@ function AlertDialogFooter({
     <div
       data-slot="alert-dialog-footer"
       className={cn(
-        "grid grid-cols-2 border-t border-border [&>button]:min-h-16 [&>button]:rounded-none [&>button]:border-0 [&>button]:px-3 [&>button]:whitespace-normal [&>button]:focus-visible:-outline-offset-4 [&>button:last-child]:focus-visible:outline-primary-foreground",
+        "grid grid-cols-2 border-t border-border [&>button]:min-h-16 [&>button]:rounded-none [&>button:first-child]:rounded-bl-xl [&>button:last-child]:rounded-br-xl [&>button]:border-0 [&>button]:px-3 [&>button]:whitespace-normal [&>button]:focus-visible:-outline-offset-4 [&>button:last-child]:focus-visible:outline-primary-foreground",
         className,
       )}
       {...props}

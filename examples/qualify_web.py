@@ -81,13 +81,22 @@ def main():
             expect(page.locator("main [role=alert]")).to_be_empty()
             expect(page.locator("header")).to_have_css("border-bottom-width", "1px")
             expect(page.locator("header nav")).to_have_count(0)
-            marks = page.locator('img[src="/logo.svg"]')
+            marks = page.locator('header img[src="/logo.svg"]')
             expect(marks).to_have_count(1)
             footer = page.get_by_role("contentinfo")
-            expect(footer.locator("img")).to_have_count(0)
+            expect(footer.locator('img[src="/logo.svg"]')).to_have_count(1)
+            expect(footer).to_contain_text("Made with love from around the world")
             expect(footer).not_to_contain_text("Manupub")
             expect(footer.get_by_role("link")).to_have_text(
-                ["Formatting", "Security", "Privacy", "Terms", "Blog", "Contact"]
+                [
+                    "About",
+                    "Formatting",
+                    "Security",
+                    "Privacy",
+                    "Terms",
+                    "Blog",
+                    "Contact",
+                ]
             )
             for link in footer.get_by_role("link").all():
                 target = link.get_attribute("href")
@@ -175,8 +184,10 @@ def main():
                 page.keyboard.press("Enter")
             chooser.value.set_files(source)
             expect(page.locator(".process h1")).to_contain_text("Your File")
-            expect(footer).to_have_count(0)
-            expect(marks).to_have_count(0)
+            expect(footer).to_have_count(1)
+            expect(marks).to_have_count(1)
+            for link in footer.get_by_role("link").all()[:-1]:
+                expect(link).to_have_attribute("target", "_blank")
             expect(page.locator("main [role=alert]")).to_be_empty()
             # A Word file has nothing to decide, so reading starts by itself.
             expect(button("Review Details")).to_have_count(0)
@@ -187,8 +198,11 @@ def main():
             expect(page.locator("ol[aria-label='Conversion steps'] li")).to_have_count(
                 5
             )
-            expect(page.locator("[role=radio][value=apply_template]")).to_be_checked()
+            expect(
+                page.locator("[role=radio][value=preserve_formatting]")
+            ).to_be_checked()
             expect(page.locator("[role=radio][value=preserve_layout]")).to_be_disabled()
+            page.locator("[role=radio][value=apply_template]").check()
             expect(page.get_by_text("Suggested", exact=True)).to_have_count(0)
             # The preview shows this book, and switching designs keeps the page.
             sample = page.frame_locator("iframe").locator("body")
@@ -468,8 +482,9 @@ def main():
             expect(page.locator("h1")).to_contain_text(
                 "Choose Your eBook Format", timeout=20000
             )
-            expect(page.locator("[role=radio][value=apply_template]")).to_be_checked()
-            page.locator("[role=radio][value=preserve_formatting]").check()
+            expect(
+                page.locator("[role=radio][value=preserve_formatting]")
+            ).to_be_checked()
             button("Review Details").click()
             expect(page.locator("input[name=title]")).not_to_be_editable()
             button("Check EPUB").click()

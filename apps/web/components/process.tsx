@@ -14,7 +14,7 @@ export function Process({
   children: ReactNode;
 }) {
   return (
-    <div className="process panel-height grid overflow-hidden [--pad:1rem] sm:[--pad:2rem] md:grid-cols-[2fr_3fr] lg:[--pad:3rem]">
+    <div className="process grid md:h-(--panel-height) overflow-hidden [--pad:1rem] sm:[--pad:2rem] md:grid-cols-[2fr_3fr] lg:[--pad:3rem]">
       <div
         aria-hidden="true"
         className="grid place-items-center bg-stage p-6 md:p-10"

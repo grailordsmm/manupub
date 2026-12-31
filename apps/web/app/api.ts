@@ -332,8 +332,8 @@ export function bytes(n: number) {
     : Math.max(1, Math.ceil(n / 1000)) + " KB";
 }
 export const labels: Record<string, string> = {
-  apply_template: "Apply a Template",
   preserve_formatting: "Keep My Formatting",
+  apply_template: "Apply a Template",
   preserve_layout: "Keep the Page Layout",
 };
 // An EPUB that keeps its own package has no book settings to change.

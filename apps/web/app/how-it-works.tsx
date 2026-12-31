@@ -77,8 +77,8 @@ function Formats({ pdf }: { pdf: boolean }) {
   return (
     <ul className="divide-y divide-border border-y">
       {[
-        "apply_template",
         "preserve_formatting",
+        "apply_template",
         ...(pdf ? ["preserve_layout"] : []),
       ].map((id, i) => (
         <li
@@ -197,7 +197,7 @@ export function HowItWorks({ caps, title }: { caps: Caps; title: string }) {
     {
       name: "Format",
       title: "Choose a Format",
-      text: "Apply one of our designs or keep your own formatting. We show the choices that suit your file.",
+      text: "Keep your own formatting or apply one of our designs. We show the choices that suit your file.",
       example: (
         <Example type="DOCX">
           <Formats pdf={pdf} />

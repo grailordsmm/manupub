@@ -7,7 +7,7 @@ const platforms = [
         width={148}
         height={33}
         alt=""
-        className="mt-1 h-auto w-[min(80%,148px)]"
+        className="dark:invert mt-1 h-auto w-[min(80%,148px)]"
       />
     ),
   },
@@ -20,7 +20,7 @@ const platforms = [
           width={22}
           height={27}
           alt=""
-          className="-mt-1 h-auto w-[0.85em]"
+          className="dark:invert -mt-1 h-auto w-[0.85em]"
         />
         Books
       </span>
@@ -34,7 +34,7 @@ const platforms = [
         width={144}
         height={28}
         alt=""
-        className="mt-1 h-auto w-[min(76%,144px)]"
+        className="dark:invert mt-1 h-auto w-[min(76%,144px)]"
       />
     ),
   },
@@ -46,7 +46,7 @@ const platforms = [
         width={200}
         height={17}
         alt=""
-        className="h-auto w-[min(90%,200px)]"
+        className="dark:invert h-auto w-[min(90%,200px)]"
       />
     ),
   },

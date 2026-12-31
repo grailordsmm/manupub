@@ -10,8 +10,10 @@
   --font-sans: var(--font-geist-sans), Arial, sans-serif;
 }
 /* The Geist scales that Manupub uses. The steps are explained in
-   specs/DESIGN-SYSTEM.md. Components use the roles below, never a step. */
-:root {
+   specs/DESIGN-SYSTEM.md. Components use the roles below, never a step. Book
+   pages have the class "paper" and stay light in the dark theme. */
+:root,
+.paper {
   --ds-background-100: #ffffff;
   --ds-background-200: #fafafa;
   --ds-gray-100: #f2f2f2;
@@ -33,12 +35,40 @@
   --ds-amber-900: #a35200;
   --ds-green-900: #297a3a;
 }
+.dark {
+  --ds-background-100: #0a0a0a;
+  --ds-background-200: #000000;
+  --ds-gray-100: #1a1a1a;
+  --ds-gray-200: #1f1f1f;
+  --ds-gray-300: #292929;
+  --ds-gray-400: #2e2e2e;
+  --ds-gray-500: #454545;
+  --ds-gray-600: #878787;
+  --ds-gray-700: #8f8f8f;
+  --ds-gray-800: #7d7d7d;
+  --ds-gray-900: #a1a1a1;
+  --ds-gray-1000: #ededed;
+  --ds-gray-alpha-400: #ffffff24;
+  --ds-gray-alpha-600: #ffffff82;
+  --ds-red-100: #2a1314;
+  --ds-red-300: #561a1e;
+  --ds-red-400: #671e21;
+  --ds-red-900: #ff6166;
+  --ds-amber-900: #f2a20d;
+  --ds-green-900: #62c073;
+}
 /* The backdrop that book pages lie on. */
 :root {
   --stage: #f6f7f8;
+  /* Fills the window below the header and step names. */
+  --panel-height: clamp(31rem, 100dvh - 12.625rem, 60rem);
+}
+.dark {
+  --stage: var(--ds-gray-100);
 }
 /* The variables of shadcn/ui, set to the roles of Geist. */
-:root {
+:root,
+.paper {
   --background: var(--ds-background-100);
   --foreground: var(--ds-gray-1000);
   --card: var(--ds-background-100);
@@ -75,6 +105,10 @@
   --ring: var(--ds-gray-900);
   /* Decorative numbers beside a list, never the only label. */
   --ordinal: var(--ds-gray-700);
+}
+.dark {
+  --primary-hover: #cccccc;
+  --primary-foreground: var(--ds-background-100);
 }
 /* Body and small text. Clearing the other Tailwind sizes keeps text-xs, text-lg
    and larger from working, so every other size comes from the type scale. */
@@ -146,6 +180,58 @@
     }
     to {
       transform: translateY(168px);
+    }
+  }
+  /* The format icons of the drop zone share one five-second loop. */
+  --animate-convert-file: convert-file 5s ease-in-out infinite;
+  --animate-convert-arrow: convert-arrow 5s ease-in-out infinite;
+  --animate-convert-fill: convert-fill 5s ease-in-out infinite;
+  --animate-convert-mark: convert-mark 5s ease-in-out infinite;
+  @keyframes convert-file {
+    0%,
+    20%,
+    100% {
+      transform: none;
+    }
+    10% {
+      transform: translateX(4px);
+    }
+  }
+  @keyframes convert-arrow {
+    0%,
+    8%,
+    28%,
+    100% {
+      transform: none;
+    }
+    18% {
+      transform: translateX(4px);
+    }
+  }
+  @keyframes convert-fill {
+    0%,
+    18% {
+      clip-path: inset(100% 0 0);
+      opacity: 1;
+    }
+    38%,
+    92% {
+      clip-path: inset(0);
+      opacity: 1;
+    }
+    100% {
+      clip-path: inset(0);
+      opacity: 0;
+    }
+  }
+  @keyframes convert-mark {
+    0%,
+    34% {
+      stroke-dashoffset: 1;
+    }
+    52%,
+    100% {
+      stroke-dashoffset: 0;
     }
   }
   /* Geist materials: the hairline is part of the shadow. */
@@ -237,10 +323,25 @@
   font-weight: 600;
 }
 
-/* The panel of a step fills the window below the step names. */
-@utility panel-height {
-  @media (width >= 48rem) {
-    height: clamp(35rem, 100dvh - 8.75rem, 60rem);
+/* The whole page changes theme at once. Only the switcher still slides. */
+html[data-theme-changing] *:not([data-slot="theme-thumb"]) {
+  transition: none !important;
+}
+/* The old page stays below while the new one spreads from the switcher. */
+html[data-theme-reveal]::view-transition-old(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+html[data-theme-reveal]::view-transition-new(root) {
+  animation: theme-reveal 500ms ease-in-out;
+  mix-blend-mode: normal;
+}
+@keyframes theme-reveal {
+  from {
+    clip-path: circle(0 at var(--reveal-at));
+  }
+  to {
+    clip-path: circle(var(--reveal-reach) at var(--reveal-at));
   }
 }
 
@@ -259,6 +360,19 @@ body[data-scroll-locked] {
     color-scheme: light;
     accent-color: var(--primary);
     -webkit-tap-highlight-color: var(--ds-gray-alpha-400);
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+  /* Links to a section glide there. */
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+  .paper {
+    color: var(--foreground);
+    color-scheme: light;
   }
   body {
     @apply bg-muted text-foreground antialiased;

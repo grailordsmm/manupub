@@ -170,7 +170,7 @@ function Next({ onClick }: { onClick?: () => void }) {
 /* What the visitor decides once the file has been read. */
 function next(name: string) {
   return /\.docx?$/i.test(name)
-    ? "Next, choose a template or keep your formatting."
+    ? "Next, keep your formatting or choose a template."
     : "Next, you’ll see the options available for this book.";
 }
 function UploadStep({ w }: { w: Workspace }) {

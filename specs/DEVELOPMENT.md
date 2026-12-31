@@ -99,10 +99,10 @@ Pages and posts are Markdown files that the web build turns into static pages.
 | File | Address |
 |---|---|
 | `apps/web/content/posts/my-post.md` | `/posts/my-post/`, listed on `/posts/` |
-| `apps/web/content/pages/about.md` | `/about/` |
+| `apps/web/content/pages/my-page.md` | `/my-page/` |
 | `apps/web/public/media/photo.jpg` | `/media/photo.jpg` |
 
-The table shows example addresses. The included About page is a draft, so `/about/` is not published yet. The [security page](../apps/web/app/security/page.tsx) at `/security/` and the [privacy policy](../apps/web/app/privacy/page.tsx) at `/privacy/` are React pages, as are the [terms](../apps/web/app/terms/page.tsx) at `/terms/`. Their claims must pass the [public launch gate](DEPLOYMENT.md#public-launch-gate).
+The table shows example addresses. The [About page](../apps/web/app/about/page.tsx) at `/about/`, the [security page](../apps/web/app/security/page.tsx) at `/security/` and the [privacy policy](../apps/web/app/privacy/page.tsx) at `/privacy/` are React pages, as are the [terms](../apps/web/app/terms/page.tsx) at `/terms/`. Their claims must pass the [public launch gate](DEPLOYMENT.md#public-launch-gate).
 
 Name each file in lowercase with hyphens. Begin with these details
 
@@ -172,7 +172,7 @@ Install POI and set EPUBCHECK_JAR before running the full integration suite. The
 
 Supported DOC files are converted to temporary DOCX files automatically. This runs locally without Word or a printer. Tables, images, lists and links are kept. Footnotes and endnotes in DOC files are kept and linked.
 
-After the upload, Manupub analyzes the file and opens Format with a template selected when the book supports one. Picture books, comics and illustrated cookbooks in PDF start with Keep the Page Layout instead, as explained in [flowing text or fixed pages](CONVERSION-PIPELINES.md#flowing-text-or-fixed-pages). Keep My Formatting keeps source styles and explicit page boundaries while letting text flow across screens. Every genre design covers [43 categories of book elements](FORMATTING-ENGINE.md#genre-designs-version-3). Both paths keep a chapter number and its adjacent heading together with a single contents entry. A standalone empty Contents page can receive linked chapter entries.
+After the upload, Manupub analyzes the file and opens Format with Keep My Formatting selected when the book supports it. Picture books, comics and illustrated cookbooks in PDF start with Keep the Page Layout instead, as explained in [flowing text or fixed pages](CONVERSION-PIPELINES.md#flowing-text-or-fixed-pages). Keep My Formatting keeps source styles and explicit page boundaries while letting text flow across screens. Every genre design covers [43 categories of book elements](FORMATTING-ENGINE.md#genre-designs-version-3). Both paths keep a chapter number and its adjacent heading together with a single contents entry. A standalone empty Contents page can receive linked chapter entries.
 
 Check the suggested title, author and language. Optionally add a cover, a title page or a copyright page. A live preview shows each change. Manupub handles structure checks and safe repairs automatically. Use Preview to check the reading order before downloading. Printed page numbers may change, and Word headers and footers are excluded.
 

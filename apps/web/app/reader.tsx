@@ -244,7 +244,7 @@ export function Reader({
           {/* Auto margins centre the page and still let all of it scroll. */}
           <div className="m-auto p-6">
             <div
-              className="relative overflow-hidden rounded-[2px] bg-background shadow-paper"
+              className="paper relative overflow-hidden rounded-[2px] bg-background shadow-paper"
               style={visible}
             >
               <iframe

@@ -29,7 +29,7 @@ Build the fixture library before integrating engines. Use synthetic or authorize
 
 For interface-only changes use the static export with simulated responses. Check that the original hero stays, staging excludes PDF, the shown draft limit follows capabilities, and verification explains a disabled upload. Check Add versus Edit, inline cover and page errors, accessible actions, restricted EPUBs, lost report access, replacement warnings, PDF fallback and confirmed removal. Ensure warning counts match visible items and download text claims only a request.
 
-At phone and desktop widths check that the header logo redraws its “m” and stays still and complete under reduced motion, that the favicon loads and that the footer has no logo or wordmark. Check each footer destination, direct visits to FAQ answers and closing and reopening an answer. Hide the brand mark and the footer during conversion.
+At phone and desktop widths check that the header logo redraws its “m” and stays still and complete under reduced motion, that the favicon loads and that the footer shows the logo and the changing country. Check each footer destination, direct visits to FAQ answers and closing and reopening an answer. Keep the header and footer during conversion, with footer links that open a new tab.
 
 Check that the four publishing logos load locally without a heading, links or hover effects. Check that reviews crossfade every five seconds without horizontal movement, including during hover, keyboard focus and reduced motion. Arrow keys wrap through the reviews. Swiping leaves the review unchanged. Check for a stable height, one accessible review and no visible controls or count.
 

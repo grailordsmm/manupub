@@ -2,6 +2,20 @@
 
 Claude and Codex take turns in this checkout. Follow the [shared workflow](AGENTS.md#shared-workflow-for-claude-and-codex). Before each local commit, add one entry covering its changes directly below this paragraph. Uncommitted changes need no entry.
 
+## 2026-12-31 — Claude — added: dark theme, About page, logo menu and new footer
+
+Interface work that was already uncommitted when this session began, described here from its diff and committed at the owner's request.
+
+- **Dark theme.** `apps/web/components/theme.tsx` adds a System, Light and Dark switcher to the header and footer. The choice stays in local storage, and a script in `app/layout.tsx` applies it before the first paint. `app/style.css` has the dark values. Book pages have the class `paper` and stay light.
+- **About page.** `app/about/page.tsx` replaces the draft `content/pages/about.md`, with four logos in `public/stack`. `content.ts` reserves the address.
+- **Logo and footer.** `components/logo.tsx` adds a right-click menu to copy or download the logo. The footer gains the logo, the switcher, an About link and `components/made-with-love.tsx`, which names one country after another.
+- **Steps.** The header and footer now show during conversion, with footer links in a new tab. Keep My Formatting comes first and is the default when the book supports it (`app/useBook.ts`). The left column no longer scrolls by itself (`components/workbench.tsx`, `components/process.tsx`).
+- **Smaller changes.** Animated format icons in the drop zone, DOCX in place of DOC, rounded dialogs and smooth scrolling to sections.
+- **Docs and script.** Updated the design, UI, product, development and testing specs and `examples/qualify_web.py`, which this session only reformatted.
+- **Checks.** The web build with its type check, Ruff and its format check passed. In Chrome at 390 and 1440 pixels, the exported About page showed the dark theme, footer links and logo menu without sideways overflow.
+- **Skipped.** The updated `examples/qualify_web.py`, the conversion steps in a browser, the Python suites, Safari, Firefox and real phones.
+- **Remaining.** One reload at 390 pixels lost the dark theme with React error 418. It did not recur in 116 further runs, so the cause is unknown. The privacy page does not mention the theme choice kept in local storage. Run the browser qualification script.
+
 ## 2026-12-31 — Claude — fixed: poems, drop caps, Word spacing and pictures
 
 At the owner's request, the conversion and formatting engines were audited with synthetic files, and the problems found were fixed.

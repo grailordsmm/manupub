@@ -1,44 +1,18 @@
 import type { ReactNode } from "react";
 import { File } from "lucide-react";
 import { Frame } from "@/components/frame";
+import { Logo } from "@/components/logo";
 import { SiteFooter } from "@/components/site-footer";
+import { ThemeSwitcher } from "@/components/theme";
 import { Button } from "@/components/ui/button";
-
-/* The dark logo shows when the page has the class "dark". The files animate
-   their own stroke. */
-function Logo() {
-  return (
-    <>
-      <img
-        src="/logo.svg"
-        alt="Manupub"
-        width={155}
-        height={32}
-        className="dark:hidden"
-      />
-      <img
-        src="/logo-dark.svg"
-        alt="Manupub"
-        width={155}
-        height={32}
-        className="hidden dark:block"
-      />
-    </>
-  );
-}
 
 /* The same header on every page. The logo leads home from the others. */
 export function SiteHeader({ home = false }: { home?: boolean }) {
   return (
     <header className="border-b">
-      <div className="mx-auto flex h-[61px] max-w-[1448px] items-center px-4 sm:px-6">
-        {home ? (
-          <Logo />
-        ) : (
-          <a href="/" aria-label="Manupub Home">
-            <Logo />
-          </a>
-        )}
+      <div className="mx-auto flex h-[61px] max-w-[1448px] items-center justify-between gap-3 px-4 sm:px-6">
+        <Logo href={home ? undefined : "/"} />
+        <ThemeSwitcher />
       </div>
     </header>
   );

@@ -119,11 +119,11 @@ export function useBook() {
       if (prev) return prev;
       if (a.lastConfig) return { ...a.lastConfig, metadata };
       return {
-        // Templates come first, unless the pages themselves are the design.
+        // The author's own design comes first, unless the pages are the design.
         mode:
           a.recommendedMode !== "preserve_layout" &&
-          a.modes.includes("apply_template")
-            ? "apply_template"
+          a.modes.includes("preserve_formatting")
+            ? "preserve_formatting"
             : a.recommendedMode,
         template: a.template || "fiction-hearth",
         metadata,

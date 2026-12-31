@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 
-/* The layout shared by the security page, the privacy policy and
+/* The layout shared by the about and security pages, the privacy policy and
    the terms. */
 
 const cell = "px-4 py-8 sm:px-8 sm:py-10";
