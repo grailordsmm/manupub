@@ -1,9 +1,9 @@
 {
   "id": "childrens-campfire",
-  "version": 3,
+  "version": 5,
   "genre": "childrens",
   "name": "Campfire",
-  "description": "A small campfire pairs with rounded capitals.",
+  "description": "A big, friendly number sits above rounded capitals and a small campfire.",
   "dropCaps": false,
   "indent": true
 }

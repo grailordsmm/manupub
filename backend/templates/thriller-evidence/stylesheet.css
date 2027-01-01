@@ -4,14 +4,14 @@ h1, .chapter-title { font-size: 1.22em; letter-spacing: .14em; text-transform: u
 .chapter-number { font-size: .9em; letter-spacing: .2em; text-transform: uppercase; text-align: left; font-weight: bold; }
 .chapter-subtitle { font-size: .9em; text-align: left; }
 h1 + .opening-paragraph::first-letter, .chapter-title + .opening-paragraph::first-letter, .chapter-subtitle + .opening-paragraph::first-letter, h1 + p.paragraph::first-letter { float: left; font-size: 3em; line-height: 0.8; padding: .06em .08em 0 0; font-weight: normal; }
-h1 + .opening-paragraph, .chapter-title + .opening-paragraph, h1 + p.paragraph { margin-top: 2.86em; }
-.chapter-subtitle { margin: 0 0 2.29em; }
+h1 + p.paragraph, h1 + .opening-paragraph, h1 + .body-paragraph, h1 + .dialogue, h1 + .quote, h1 + .verse, h1 + .epigraph, h1 + .list, h1 + .table, h1 + .toc-entry, .chapter-title + .opening-paragraph { margin-top: 5em; }
+.chapter-subtitle { margin: 0 0 4.72em; }
 h1::after, .chapter-title::after { margin-left: 0; }
 .scene-break { letter-spacing: .28em; margin: 1.5em auto; }
 .scene-break::before, .scene-break::after { content: ""; display: inline-block; width: 1.1em; max-width: 12%; vertical-align: .45em; border-top: 1px dotted #777; margin: 0 .5em; }
 /* Title, front and back matter */
 .half-title { font-size: 1.4em; text-transform: uppercase; letter-spacing: .14em; font-weight: 400; }
-.book-title { font-size: 1.9em; line-height: 1.15; text-transform: uppercase; letter-spacing: .14em; font-weight: 400; }
+.book-title { font-size: 1.9em; line-height: 1.25; text-transform: uppercase; letter-spacing: .14em; font-weight: 400; }
 .subtitle { font-size: .85em; font-style: normal; letter-spacing: .12em; text-transform: uppercase; }
 .author-name { font-family: "Cabin", "Trebuchet MS", Tahoma, Arial, sans-serif; font-size: 1.15em; letter-spacing: .08em; }
 .publisher { font-size: .75em; letter-spacing: .14em; text-transform: uppercase; }
@@ -20,3 +20,18 @@ h1::after, .chapter-title::after { margin-left: 0; }
 .part-number { font-size: .95em; letter-spacing: .16em; text-transform: uppercase; }
 .part-title { font-size: 1.4em; text-transform: uppercase; letter-spacing: .14em; font-weight: 400; }
 h2, h2.section-title, p.section-title { font-family: "Cabin", "Trebuchet MS", Tahoma, Arial, sans-serif; }
+/* Chapter opening */
+h1, .chapter-title { text-align: left; }
+.chapter-number, .chapter-subtitle { text-align: left; }
+h1::after, .chapter-title::after { margin-left: 0; }
+.chapter-number.numeral { float: left; font-size: 3.2em; line-height: 1; letter-spacing: 0; margin: 1.12em .3em 0 0; }
+.chapter-number.numeral + h1, .chapter-number.numeral + .chapter-title { overflow: hidden; margin-top: 2.95em; }
+/* Beside the number a long word would break on a phone. */
+@media (max-width: 26em) {
+  .chapter-number.numeral { float: none; margin-bottom: .12em; }
+  .chapter-number.numeral + h1, .chapter-number.numeral + .chapter-title { margin-top: 0; }
+}
+/* Copyright page */
+.copyright, .isbn, .copyright + .publisher { margin: 0 11% .9em 11%; font-size: .75em; line-height: 1.5; text-align: center; }
+.copyright:first-child, .isbn:first-child { margin-top: 7em; letter-spacing: .1em; text-transform: uppercase; }
+.copyright:last-child, .isbn:last-child, .copyright + .publisher:last-child { padding-bottom: 1.4em; border-bottom: 1px solid #888; }

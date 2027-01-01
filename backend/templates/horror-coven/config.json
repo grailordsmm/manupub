@@ -1,9 +1,9 @@
 {
   "id": "horror-coven",
-  "version": 3,
+  "version": 5,
   "genre": "horror",
   "name": "Coven",
-  "description": "A watchful eye sits beneath heavy, curved lettering.",
+  "description": "A watchful eye looks out above heavy, curved lettering.",
   "dropCaps": false,
   "indent": true
 }

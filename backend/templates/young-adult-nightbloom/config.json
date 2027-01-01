@@ -1,9 +1,9 @@
 {
   "id": "young-adult-nightbloom",
-  "version": 3,
+  "version": 5,
   "genre": "young-adult",
   "name": "Nightbloom",
-  "description": "A moonflower sits beneath tall, narrow letters.",
+  "description": "A giant pale numeral glows above tall, narrow letters and a moonflower.",
   "dropCaps": true,
   "indent": true
 }

@@ -1,9 +1,9 @@
 {
   "id": "memoir-sketchbook",
-  "version": 3,
+  "version": 5,
   "genre": "memoir",
   "name": "Sketchbook",
-  "description": "A pencil stroke runs below narrow capitals.",
+  "description": "A large number stands beside narrow capitals and a pencil stroke.",
   "dropCaps": false,
   "indent": true
 }

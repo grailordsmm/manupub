@@ -109,7 +109,8 @@ def test_choices_reach_every_design(design, book, tmp_path):
             "**/preview", lambda r: r.fulfill(body=html, content_type="text/html")
         )
         page.goto("http://book.test/preview")
-        assert page.locator("h1").first.evaluate(
+        # Some chapter openings move or omit the ornament. The book title keeps it.
+        assert page.locator(".book-title").first.evaluate(
             """async el => {
               const style = getComputedStyle(el, "::after");
               const img = new Image();

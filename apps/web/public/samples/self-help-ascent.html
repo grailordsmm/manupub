@@ -1,4 +1,32 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><title>Book preview</title><style>body{max-width:42em;margin:auto;padding:1em;overflow-wrap:anywhere}img{max-width:100%}p{white-space:pre-wrap}@font-face {
+  font-family: "Source Serif 4";
+  font-style: italic;
+  font-weight: 700;
+  src: url("/api/fonts/source-serif-4-bold-italic.ttf");
+}
+
+@font-face {
+  font-family: "Source Serif 4";
+  font-style: normal;
+  font-weight: 700;
+  src: url("/api/fonts/source-serif-4-bold.ttf");
+}
+
+@font-face {
+  font-family: "Source Serif 4";
+  font-style: italic;
+  font-weight: 400;
+  src: url("/api/fonts/source-serif-4-italic.ttf");
+}
+
+@font-face {
+  font-family: "Source Serif 4";
+  font-style: normal;
+  font-weight: 400;
+  src: url("/api/fonts/source-serif-4.ttf");
+}
+
+@font-face {
   font-family: "Cormorant Garamond";
   font-style: italic;
   font-weight: 700;
@@ -98,6 +126,14 @@ th p {
   text-align: left;
 }
 
+body {
+  margin: 5%;
+  overflow-wrap: break-word;
+  font-size: 1em;
+  line-height: 1.5;
+  text-align: justify;
+}
+
 p {
   font-size: 1em;
   orphans: 2;
@@ -106,13 +142,33 @@ p {
   text-indent: 1.3em;
 }
 
+h1,
+.chapter-title,
+.book-title,
+.subtitle,
+.copyright {
+  text-wrap: balance;
+}
+
 h1 + p,
 .scene-break + p {
   text-indent: 0;
 }
 
-h1 + p {
-  margin-top: 2em;
+h1 + p,
+h1 + div,
+h1 + ul,
+h1 + ol,
+h1 + table,
+h1 + figure,
+h1 + blockquote,
+h1 + h2 {
+  margin-top: 3.6em;
+}
+
+h1 + .chapter-subtitle,
+.chapter-title + .chapter-subtitle {
+  margin-top: 1em;
 }
 
 .book-title,
@@ -125,21 +181,12 @@ h1 + p {
   text-indent: 0;
 }
 
-.copyright {
-  font-size: .75em;
-  line-height: 1.45;
-  margin: 0 10% .9em;
-  text-align: center;
-  text-indent: 0;
-  overflow-wrap: anywhere;
-}
-
 .dedication + .dedication {
   margin-top: 0;
 }
 
-.copyright:first-child {
-  margin-top: 5em;
+.chapter-number.numeral {
+  letter-spacing: 0;
 }
 
 .chapter-number + .chapter-title {
@@ -150,21 +197,29 @@ h1 + p {
 
 h1::after,
 .chapter-title::after,
-.book-title::after {
-  content: "";
-  display: block;
-  width: 7.5rem;
-  max-width: 90%;
-  height: 1.5rem;
-  margin: .65rem auto 0;
+.book-title::after,
+.copyright:first-child::before,
+h1::before,
+.chapter-title::before {
   background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxODAiIGhlaWdodD0iMzYiIHZpZXdCb3g9Ii05MCAtMTggMTgwIDM2IiBmaWxsPSJub25lIiBzdHJva2U9IiM2NDY0NjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLXdpZHRoPSIxLjQ1Ij4KICA8cGF0aCBkPSJNMTggMEg0OCIgc3Ryb2tlLXdpZHRoPSIxLjQiIGZpbGw9Im5vbmUiLz4KICA8ZyB0cmFuc2Zvcm09InNjYWxlKC0xIDEpIj4KICAgIDxwYXRoIGQ9Ik0xOCAwSDQ4IiBzdHJva2Utd2lkdGg9IjEuNCIgZmlsbD0ibm9uZSIvPgogIDwvZz4KICA8cGF0aCBkPSJNLTEzIDhILTVWMEg0Vi04SDEzIiBzdHJva2Utd2lkdGg9IjIiIGZpbGw9Im5vbmUiLz4KPC9zdmc+Cg==");
   background-repeat: no-repeat;
   background-position: center;
   background-size: contain;
 }
 
+h1::after,
+.chapter-title::after,
 .book-title::after {
-  margin-top: 1rem;
+  content: "";
+  display: block;
+  width: 7.5rem;
+  max-width: 90%;
+  height: 1.5rem;
+  margin: 1rem auto 0;
+}
+
+.book-title::after {
+  margin-top: 1.25rem;
 }
 
 @media (max-width: 24em) {
@@ -179,6 +234,11 @@ h1::after,
     letter-spacing: .04em;
     margin-left: 0;
     margin-right: 0;
+  }
+
+  body .copyright {
+    margin-left: 4%;
+    margin-right: 4%;
   }
 }
 
@@ -204,13 +264,25 @@ h3 {
   text-indent: 1.3em;
 }
 
+@media (max-width: 26em) {
+  body,
+  .opening-paragraph,
+  .body-paragraph,
+  .dialogue {
+    text-align: left;
+  }
+}
+
+@media (max-width: 21em) {
+  body h1,
+  body .chapter-title {
+    font-size: 1.1em;
+    letter-spacing: 0;
+  }
+}
+
 body {
-  margin: 5%;
-  overflow-wrap: break-word;
-  font-size: 1em;
-  line-height: 1.5;
-  text-align: justify;
-  font-family: "Cormorant Garamond", "Times New Roman", Times, serif;
+  font-family: "Source Serif 4", Georgia, "Times New Roman", Times, serif;
 }
 
 .book-title,
@@ -222,7 +294,7 @@ h1,
 
 h1,
 .chapter-title {
-  line-height: 1.2;
+  line-height: 1.3;
   text-align: center;
   font-size: 1.15em;
   font-weight: bold;
@@ -232,6 +304,7 @@ h1,
 }
 
 .chapter-number {
+  font-variant-numeric: lining-nums;
   margin: 3.5em 0 .5em;
   font-size: 1em;
   letter-spacing: .1em;
@@ -242,7 +315,7 @@ h1,
   font-size: .9em;
   letter-spacing: .08em;
   text-transform: uppercase;
-  margin: 0 0 2.6em;
+  margin: 0 0 4.53em;
 }
 
 h1 + .opening-paragraph::first-letter,
@@ -255,8 +328,10 @@ h1 + .opening-paragraph::first-letter,
 }
 
 h1 + .opening-paragraph,
+h1 + .body-paragraph,
+h1 + .dialogue,
 .chapter-title + .opening-paragraph {
-  margin-top: 2.6em;
+  margin-top: 4.8em;
 }
 
 h1::after,
@@ -268,10 +343,10 @@ h1::after,
 .book-title {
   margin: 2.2em 0 .5em;
   font-size: 1.95em;
-  line-height: 1.15;
+  line-height: 1.25;
   text-transform: uppercase;
   letter-spacing: .14em;
-  font-weight: 400;
+  font-weight: bold;
 }
 
 .subtitle {
@@ -283,8 +358,8 @@ h1::after,
 }
 
 .author-name {
-  margin: 2.4em 0 .6em;
-  font-family: "Cormorant Garamond", "Times New Roman", Times, serif;
+  margin: 4em 0 .6em;
+  font-family: "Source Serif 4", Georgia, "Times New Roman", Times, serif;
   font-size: 1em;
   letter-spacing: .18em;
   text-transform: uppercase;
@@ -303,6 +378,27 @@ h2 {
   text-align: center;
   text-indent: 0;
   font-family: "Cormorant Garamond", "Times New Roman", Times, serif;
+}
+
+.copyright {
+  text-indent: 0;
+  overflow-wrap: anywhere;
+  margin: 0 13% 1.1em 13%;
+  font-size: .74em;
+  line-height: 1.55;
+  text-align: center;
+}
+
+.copyright:first-child {
+  margin-top: 8em;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  padding-top: 1.4em;
+  border-top: 1px solid #888;
+}
+
+.copyright:last-child {
+  font-style: italic;
 }
 
 p,
@@ -336,7 +432,7 @@ p:empty {
   </section><section data-spine="Dedication">
     <p class="dedication">For everyone with a list</p>
   </section><section data-spine="1 — Start With Less">
-    <p class="chapter-number">1</p>
+    <p class="chapter-number numeral">1</p>
     <h1 class="chapter-title">Start With Less</h1>
     <p class="chapter-subtitle">Why smaller plans last longer</p>
     <p class="opening-paragraph">Most plans fail in the first week, and they fail for the same reason: they were made by a person who had slept well.</p>

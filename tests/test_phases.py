@@ -337,6 +337,91 @@ def test_six_designs_for_each_genre():
         assert not re.search(r"margin[^;]*[: ]-", rules)
 
 
+def test_each_template_has_its_own_copyright_page():
+    from backend.epub import DESIGNS
+
+    pages = {}
+    for design in DESIGNS:
+        rules = Path(f"backend/templates/{design}/stylesheet.css").read_text("utf8")
+        _, found, page = rules.partition("/* Copyright page */")
+        assert found, design
+        # Layout alone must differ, so a font name cannot make a page distinct.
+        page = re.sub(r"font-family:[^;]*;", "", page)
+        pages.setdefault(re.sub(r"\s+", " ", page).strip(), []).append(design)
+    assert not [names for names in pages.values() if len(names) > 1]
+
+
+def test_template_titles_clear_the_text():
+    """Every kind of opening keeps a pause of several lines below the title."""
+    from backend.epub import DESIGNS
+
+    for design in DESIGNS:
+        rules = Path(f"backend/templates/{design}/stylesheet.css").read_text("utf8")
+        gap = re.search(
+            r"(h1 \+ p\.paragraph,[^{]*)\{ margin-top: ([\d.]+)em; \}", rules
+        )
+        assert gap and float(gap[2]) >= 3, design
+        for opening in ("opening-paragraph", "quote", "verse", "list"):
+            assert f"h1 + .{opening}" in gap[1], design
+        subtitle = re.findall(
+            r"^\.chapter-subtitle \{[^}]*margin: 0 0 ([\d.]+)em", rules, re.MULTILINE
+        )
+        assert subtitle and float(subtitle[-1]) >= 2.7, design
+
+
+def test_openings_differ_within_each_genre():
+    """Three designs per genre change the heading's structure, each differently."""
+    from backend.epub import DESIGNS, GENRES
+
+    def structure(rules):
+        rules = rules.partition("/* Chapter opening */")[2].partition("@media")[0]
+        return (
+            "float: left" in rules,
+            "overflow: hidden" in rules,
+            "border-top" in rules,
+            "border-bottom: " in rules,
+            bool(re.search(r"border-(left|right): \d", rules)),
+            '::before { content: ""' in rules,
+            "color: #888" in rules,
+            "content: none" in rules,
+        )
+
+    changed = {genre: [] for genre in GENRES}
+    for design in DESIGNS.values():
+        path = Path(f"backend/templates/{design['id']}/stylesheet.css")
+        rules = path.read_text("utf8")
+        if "/* Chapter opening */" in rules:
+            changed[design["genre"]].append(structure(rules))
+    for genre, found in changed.items():
+        assert len(found) == len(set(found)) == 3, genre
+
+
+def test_only_short_numerals_are_set_large(tmp_path):
+    from docx.enum.style import WD_STYLE_TYPE
+
+    labels = {"7": True, "112": True, "XIV": True, "Chapter Twelve": False}
+    d = Document()
+    d.styles.add_style("Chapter Number", WD_STYLE_TYPE.PARAGRAPH)
+    for label in labels:
+        d.add_paragraph(label, "Chapter Number")
+        d.add_heading(f"The title after {label}", 1)
+        d.add_paragraph("A plain paragraph of the story follows the title.")
+    d.save(tmp_path / "numbers.docx")
+    book, _ = prepare(extract(tmp_path / "numbers.docx", title="N", language="en"))
+    path = tmp_path / "numbers.epub"
+    build(book, "fantasy-wingspan", path)
+    compare(book, path, "fantasy-wingspan")
+    found = {}
+    with ZipFile(path) as z:
+        for name in z.namelist():
+            if name.endswith(".xhtml"):
+                for p in ET.fromstring(z.read(name)).iter("{*}p"):
+                    names = (p.get("class") or "").split()
+                    if "chapter-number" in names:
+                        found["".join(p.itertext())] = "numeral" in names
+    assert found == labels
+
+
 @pytest.mark.parametrize("heading", ["Chapter One", "1"])
 def test_genre_designs_keep_the_text(heading, tmp_path):
     """Books without a separate title or date line still build in every design."""

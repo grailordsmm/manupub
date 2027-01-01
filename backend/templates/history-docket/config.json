@@ -1,9 +1,9 @@
 {
   "id": "history-docket",
-  "version": 3,
+  "version": 5,
   "genre": "history",
   "name": "Docket",
-  "description": "A filing tab pairs with a narrow, bold title.",
+  "description": "The number and a narrow, bold title share a double-ruled line, like a court filing.",
   "dropCaps": true,
   "indent": true
 }

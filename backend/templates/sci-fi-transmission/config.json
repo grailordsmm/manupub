@@ -1,9 +1,9 @@
 {
   "id": "sci-fi-transmission",
-  "version": 3,
+  "version": 5,
   "genre": "science-fiction",
   "name": "Transmission",
-  "description": "A radio burst sits below a left-aligned heading.",
+  "description": "A signal bar runs down the left of the heading beside a radio burst.",
   "dropCaps": false,
   "indent": true
 }

@@ -1,9 +1,9 @@
 {
   "id": "self-help-blueprint",
-  "version": 3,
+  "version": 5,
   "genre": "self-help",
   "name": "Blueprint",
-  "description": "A grid sits below a bold, narrow heading.",
+  "description": "A large step number stands beside a bold, narrow heading and a grid.",
   "dropCaps": false,
   "indent": true
 }

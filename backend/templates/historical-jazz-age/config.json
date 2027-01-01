@@ -1,9 +1,9 @@
 {
   "id": "historical-jazz-age",
-  "version": 3,
+  "version": 5,
   "genre": "historical",
   "name": "Jazz Age",
-  "description": "A geometric fan sits below bold, slanted lettering.",
+  "description": "A big slanted number leads a bold title and a geometric fan.",
   "dropCaps": false,
   "indent": true
 }

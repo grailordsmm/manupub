@@ -1,9 +1,9 @@
 {
   "id": "childrens-field-notes",
-  "version": 3,
+  "version": 5,
   "genre": "childrens",
   "name": "Field Notes",
-  "description": "A compass pairs with narrow letters. Dates align right when present.",
+  "description": "The number and narrow title share a ruled line, like a page in a field journal.",
   "dropCaps": false,
   "indent": true
 }

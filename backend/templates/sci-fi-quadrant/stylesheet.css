@@ -4,15 +4,15 @@ h1, .chapter-title { font-size: 1.25em; font-weight: bold; margin: 3em 0 .5em; l
 .chapter-number { font-size: .86em; font-weight: bold; margin-bottom: .45em; letter-spacing: .18em; }
 .chapter-subtitle { font-size: .9em; font-style: normal; font-family: "Montserrat", Arial, Helvetica, sans-serif; }
 h1 + .opening-paragraph::first-letter, .chapter-title + .opening-paragraph::first-letter, .chapter-subtitle + .opening-paragraph::first-letter, h1 + p.paragraph::first-letter { float: left; font-size: 2.4em; line-height: 0.85; padding: .06em .08em 0 0; font-family: "Montserrat", Arial, Helvetica, sans-serif; font-weight: bold; }
-h1 + .opening-paragraph, .chapter-title + .opening-paragraph, h1 + p.paragraph { margin-top: 2.5em; }
-.chapter-subtitle { margin: 0 0 2.0em; }
+h1 + p.paragraph, h1 + .opening-paragraph, h1 + .body-paragraph, h1 + .dialogue, h1 + .quote, h1 + .verse, h1 + .epigraph, h1 + .list, h1 + .table, h1 + .toc-entry, .chapter-title + .opening-paragraph { margin-top: 4.6em; }
+.chapter-subtitle { margin: 0 0 4.34em; }
 h1::after, .chapter-title::after { width: 9rem; height: 1.8rem; }
 .scene-break { letter-spacing: .3em; margin: 1.5em auto; }
 .scene-break::before, .scene-break::after { content: ""; display: inline-block; width: 2.25em; max-width: 12%; vertical-align: .47em; border-top: 2px solid #777; margin: 0 .5em; }
 .scene-break + .opening-paragraph::first-line { font-family: "Montserrat", Arial, Helvetica, sans-serif; font-size: .95em; letter-spacing: .035em; }
 /* Title, front and back matter */
 .half-title { font-size: 1.4em; font-weight: 700; }
-.book-title { font-size: 2.2em; line-height: 1.15; font-weight: 700; }
+.book-title { font-size: 2.2em; line-height: 1.25; font-weight: 700; }
 .subtitle { font-size: 1.1em; font-style: normal; }
 .author-name { font-family: "Montserrat", Arial, Helvetica, sans-serif; font-size: 1.15em; letter-spacing: .08em; }
 .publisher { font-size: .75em; letter-spacing: .14em; text-transform: uppercase; }
@@ -21,3 +21,10 @@ h1::after, .chapter-title::after { width: 9rem; height: 1.8rem; }
 .part-number { font-size: .95em; letter-spacing: .16em; text-transform: uppercase; }
 .part-title { font-size: 1.7em; font-weight: 700; }
 h2, h2.section-title, p.section-title { font-family: "Montserrat", Arial, Helvetica, sans-serif; }
+/* Chapter opening */
+h1, .chapter-title { border-top: 1px solid #888; border-bottom: 1px solid #888; padding: .8em 0; margin-left: 0; margin-right: 0; }
+h1.book-title, h1.contents-title, h1.part-title { border: 0; padding: 0; }
+/* Copyright page */
+.copyright, .isbn, .copyright + .publisher { margin: 0 12% 1.1em 12%; font-size: .74em; line-height: 1.5; text-align: center; }
+.copyright:first-child, .isbn:first-child { margin-top: 7.4em; font-family: "Montserrat", Arial, Helvetica, sans-serif; letter-spacing: .08em; text-transform: uppercase; font-size: .703em; }
+.copyright:first-child::before { content: ""; display: block; width: 5rem; max-width: 90%; height: 1.2rem; margin: 0 auto 1.2rem; }

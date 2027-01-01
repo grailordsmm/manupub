@@ -1,9 +1,9 @@
 {
   "id": "young-adult-drift",
-  "version": 3,
+  "version": 5,
   "genre": "young-adult",
   "name": "Drift",
-  "description": "A paper plane sits beneath rounded, left-aligned headings.",
+  "description": "Rounded, left-aligned headings and a paper plane float low on the page.",
   "dropCaps": false,
   "indent": true
 }

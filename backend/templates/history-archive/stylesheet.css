@@ -1,13 +1,13 @@
 body { font-family: "Source Serif 4", Georgia, "Times New Roman", Times, serif; }
 .half-title, .book-title, .part-number, .part-title, .chapter-number, .contents-title, h1, .chapter-title { font-family: "Source Serif 4", Georgia, "Times New Roman", Times, serif; }
 h1, .chapter-title { font-size: 1.15em; font-weight: normal; letter-spacing: .06em; text-transform: uppercase; margin: 3em 0 .5em; }
-.chapter-number { font-size: .95em; letter-spacing: .06em; }
-.chapter-subtitle { font-size: .95em; font-style: italic; margin: 0 0 2.4em; }
-h1 + .opening-paragraph, .chapter-title + .opening-paragraph, h1 + p.paragraph { margin-top: 2.4em; }
+.chapter-number { font-size: .95em; letter-spacing: .06em; margin-bottom: .6em; }
+.chapter-subtitle { font-size: .95em; font-style: italic; margin: 0 0 4.12em; }
+h1 + p.paragraph, h1 + .opening-paragraph, h1 + .body-paragraph, h1 + .dialogue, h1 + .quote, h1 + .verse, h1 + .epigraph, h1 + .list, h1 + .table, h1 + .toc-entry, .chapter-title + .opening-paragraph { margin-top: 4.6em; }
 h1::after, .chapter-title::after { width: 6.75rem; height: 1.35rem; }
 /* Title, front and back matter */
 .half-title { font-size: 1.4em; text-transform: uppercase; letter-spacing: .04em; font-weight: 700; }
-.book-title { font-size: 2em; line-height: 1.15; text-transform: uppercase; letter-spacing: .04em; font-weight: 700; }
+.book-title { font-size: 2em; line-height: 1.25; text-transform: uppercase; letter-spacing: .04em; font-weight: 700; }
 .subtitle { font-size: 1.1em; font-style: normal; font-variant: small-caps; letter-spacing: .06em; }
 .author-name { font-family: "Source Serif 4", Georgia, "Times New Roman", Times, serif; font-size: 1.15em; font-style: italic; }
 .publisher { font-size: .85em; }
@@ -16,3 +16,7 @@ h1::after, .chapter-title::after { width: 6.75rem; height: 1.35rem; }
 .part-number { font-size: .95em; letter-spacing: .16em; text-transform: uppercase; }
 .part-title { font-size: 1.4em; text-transform: uppercase; letter-spacing: .04em; font-weight: 700; }
 h2, h2.section-title, p.section-title { font-family: "Source Serif 4", Georgia, "Times New Roman", Times, serif; }
+/* Copyright page */
+.copyright, .isbn, .copyright + .publisher { margin: 0 9% .9em 9%; font-size: .71em; line-height: 1.45; text-align: center; }
+.copyright:first-child, .isbn:first-child { margin-top: 5em; letter-spacing: .1em; text-transform: uppercase; }
+.copyright:first-child::before { content: ""; display: block; width: 4rem; max-width: 90%; height: 1rem; margin: 0 auto 1.2rem; }

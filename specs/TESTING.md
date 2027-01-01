@@ -127,6 +127,8 @@ Run `python -m pytest tests/test_epub_source.py tests/test_jobs.py` with Redis a
 
 Run `python -m pytest tests/test_phases.py -k "template or genre"`. Check all 78 generated samples against the catalog, require distinct local divider artwork and compare its bytes in the EPUB and preview. Both “Chapter One” and “1” must retain their text and the original scene marker. Preserve mode must add no divider. With Chromium configured, the font tests also decode each heading’s background after a font change.
 
+The same command requires three distinct heading structures in each genre, 78 different copyright layouts and a minimum pause below each chapter title. After a layout change, also measure the rendered pages at phone, e-reader and tablet sizes, with openings in prose, verse, quotations and lists.
+
 Review the same neutral heading and passage in each design, with and without a separate numeral. Check the narrow sample title pages at 320 pixels and 20-pixel text for words split across lines, especially Ember, Campfire, Front Porch and Ascent. Check the download in a reader that ignores backgrounds when qualifying hardware.
 
 ## Template fonts

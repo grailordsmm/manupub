@@ -91,96 +91,96 @@ Class names follow the element names, such as book-title, author-name, contents-
 
 For DOC, DOCX and EPUB, apply the shared element rules in backend/templates/word.css, then the design's own rules. Keep Preserve and PDF independent of word.css. Font names are preferences with generic fallbacks. Reading systems can override typography.
 
-### Genre designs (version 3)
+### Genre designs (version 5)
 
 Thirteen genres hold six designs each, 78 in all. The first 30 replaced Classic, Modern and Elegant on 2026-12-24. Version 2 on 2026-12-26 added 48 in eight genres and gave every design its own front and back matter. The suggested design is Hearth, Side A for books with lists, tables, notes or nested contents, and Saga for books with verse. Each folder holds config.json with its genre, name and description, stylesheet.css, divider.svg and preview.png. [genre.css](../backend/templates/genre.css) covers every element category once. A design's stylesheet follows it and changes only what makes that design distinct. Both apply to Word, EPUB and PDF sources.
 
-They follow interior layout conventions seen in Penguin Random House's public previews on 2026-12-24 and 2026-12-26: heading position, capitals, drop caps, small-cap openings, datelines and rules. Do not copy those books' artwork, title lettering, maps, logos, text or fonts. Version 3 pairs each template with an original monochrome vector divider. The references below concern the original layout choices only. The decorative artwork, alignment and revised typography are Manupub’s own. Each design names bundled [Google Fonts](#google-fonts) first, then web-safe fonts. The EPUB embeds the ones it uses.
+They follow interior layout conventions seen in Penguin Random House's public previews on 2026-12-24 and 2026-12-26: heading position, capitals, drop caps, small-cap openings, datelines and rules. Version 4 on 2027-01-01 compared every genre with those previews again, widened the space around chapter titles and gave each design its own copyright page. About 66 of the 78 references had interior pages to view. Into the Blue, Barbarian’s Choice, Fall for a Fairytale, Lovestruck, Warrior of the Shards, Exhumation, Infinite Wisdom, Land, Ruth, The Faraway Inn and Empire did not, so their designs were checked against other books in the genre. Version 5 gave three designs in each genre a different heading structure and replaced the thin text face in Temple and Ascent. Do not copy those books' artwork, title lettering, maps, logos, text or fonts. Version 3 pairs each template with an original monochrome vector divider. The references below concern the original layout choices only. The decorative artwork, alignment and revised typography are Manupub’s own. Each design names bundled [Google Fonts](#google-fonts) first, then web-safe fonts. The EPUB embeds the ones it uses.
 
 | Genre | Design | Look | Layout reference |
 |---|---|---|---|
 | Romance | Love Letter | Flowing script and a love knot, like a handwritten letter. | The Soul Mate |
-| Romance | Postcard | A sealed envelope under a left-aligned title, with a small place or date line. | Into the Blue |
-| Romance | Rom-Com | Two tilted hearts, a bold chapter name and a lighter narrator line. | Barbarian’s Choice |
-| Romance | Starlit | Paired stars beneath playful serif headings. | Just Like a Dream (Dell) |
+| Romance | Postcard | A ruled line and sealed envelope turn the title into an address. Places and dates appear in smaller type when present. | Into the Blue |
+| Romance | Rom-Com | A large chapter number stands beside a bold title and two tilted hearts. | Barbarian’s Choice |
+| Romance | Starlit | Paired stars shine above playful serif headings. | Just Like a Dream (Dell) |
 | Romance | Storybook | A rose on curling stems, small caps and a slim drop cap. | Fall for a Fairytale (Dell) |
 | Romance | Sweetheart | A heart between fine strokes and a softly shaded initial. | Lovestruck (Dell) |
 | Fantasy | Atlas | A compass rose under framed capitals, like the title on a map. | The Endless War (Del Rey) |
 | Fantasy | Court | An engraved crown and lettered capitals with a tall, light initial. | A Glimmer of Death |
-| Fantasy | Moonfall | A crescent and star beneath spaced capitals, with small-cap openings. | Defy the Dusk (Del Rey) |
+| Fantasy | Moonfall | A crescent and widely spaced capitals hang low on the page, like a night sky. | Defy the Dusk (Del Rey) |
 | Fantasy | Sun Ring | A solar seal below the title and a ring around a separate chapter number. | Warrior of the Shards (Ace) |
-| Fantasy | Thornwood | Thorny leaves, bold serif titles and a strong drop cap. | The Last Dragon Queen (Ace) |
-| Fantasy | Wingspan | A winged jewel beneath the heading and a tall chapter number. | God of Thieves (Ace) |
+| Fantasy | Thornwood | Thorny leaves separate the chapter number from a bold serif title. | The Last Dragon Queen (Ace) |
+| Fantasy | Wingspan | A towering pale numeral rises over the title and a winged jewel. | God of Thieves (Ace) |
 | Science Fiction | Airlock | A sealed hatch and cut rails under spaced spacecraft labels. | The Forever Dead (Del Rey) |
-| Science Fiction | Dossier | A data strip, condensed file headings and small uppercase datelines. | Exhumation (Riverhead) |
-| Science Fiction | Quadrant | A four-corner sight beneath grid-like capitals and a bold opening letter. | Love Galaxy (DAW) |
+| Science Fiction | Dossier | The number and title share one ruled line, like the top of a case file. | Exhumation (Riverhead) |
+| Science Fiction | Quadrant | Two rules hold spaced capitals and a four-cornered sight. | Love Galaxy (DAW) |
 | Science Fiction | Signal | A waveform, a narrow chapter label and a right-aligned dateline. | Infinite Wisdom (Del Rey) |
 | Science Fiction | Star Chart | An orbit beneath broad chart lettering, with a sans-serif opening line. | Songs of the Sun Eater (DAW) |
-| Science Fiction | Transmission | A radio burst under left-aligned headings and distinct sans-serif quotes. | Detour |
-| Mystery and Thriller | Cold Case | A crosshair, a heavy case number and crisp capitals after scene breaks. | Revenge Prey |
-| Mystery and Thriller | Countdown | A clock and cut marks below the heading, with prominent timestamps. | Big Little Truths |
-| Mystery and Thriller | Evidence | An evidence tag, a compact file number and widely spaced capitals. | The Amateur (Doubleday) |
+| Science Fiction | Transmission | A signal bar runs down the left of the heading beside a radio burst. | Detour |
+| Mystery and Thriller | Cold Case | A huge gray case number looms above the title and a crosshair. | Revenge Prey |
+| Mystery and Thriller | Countdown | Heavy rules close in on the title and a clock. | Big Little Truths |
+| Mystery and Thriller | Evidence | A large exhibit number stands beside widely spaced capitals and an evidence tag. | The Amateur (Doubleday) |
 | Mystery and Thriller | Stakeout | A right-aligned sight line and a sans-serif entrance to each scene. | Exit Strategy |
 | Mystery and Thriller | Undertow | A broken current beneath heavy condensed titles, with a tall grey initial. | Getting Away with Murder |
 | Mystery and Thriller | Verdict | Balanced scales, formal small capitals and a shaded drop cap. | The French Illusion (Doubleday) |
 | Gothic and Horror | Blackwood | Carved capitals, a dagger between thorns and a shadowed initial. | The Only One Left |
-| Gothic and Horror | Coven | A watchful eye and heavy curved letters for occult stories. | Witchcraft for Wayward Girls (Berkley) |
+| Gothic and Horror | Coven | A watchful eye looks out above heavy, curved lettering. | Witchcraft for Wayward Girls (Berkley) |
 | Gothic and Horror | Nightlight | An eclipse beneath stark left-aligned headings, with a quiet opening. | The Final Girl Support Group (Berkley) |
-| Gothic and Horror | Outbreak | A broken pulse, bold locations and left-aligned incident-report headings. | World War Z |
+| Gothic and Horror | Outbreak | A thick warning bar and a broken pulse line mark each heading like an incident report. | World War Z |
 | Gothic and Horror | Reliquary | A pointed gothic window, high capitals and a small-cap opening line. | Innamorata (Del Rey) |
-| Gothic and Horror | Vacancy | A motel keyhole beneath sign lettering, with a long pause before the text. | How to Sell a Haunted House (Berkley) |
-| General and Literary Fiction | Expedition | A north star, small capitals and a pale opening letter. | The Last of Earth |
+| Gothic and Horror | Vacancy | A motel keyhole and lonely title sit low on an empty page. | How to Sell a Haunted House (Berkley) |
+| General and Literary Fiction | Expedition | Small capitals and a north star sit low on the page above a pale opening letter. | The Last of Earth |
 | General and Literary Fiction | Hearth | Spaced serif capitals, a small diamond and a large pale initial. | The Keeper |
-| General and Literary Fiction | Margin | A quiet dot and a small heading at the right edge, with small-cap openings. | Switzy |
-| General and Literary Fiction | Orchard | A leaf on a hairline beneath light capitals. | Under Story |
+| General and Literary Fiction | Margin | A fine line runs down the right edge beside a quiet heading. | Switzy |
+| General and Literary Fiction | Orchard | A leaf on a thin line rests above delicate capitals. | Under Story |
 | General and Literary Fiction | Saga | A printer’s flower under stately capitals for family chronicles. | The Pirate Queen (Doubleday), front matter only |
 | General and Literary Fiction | Side A | A left-aligned number and title, two strokes and an italic opening line. | Exit Party |
 | Historical Fiction | Corsair | A mariner’s star under engraved capitals, with small sans-serif labels. | The Pirate Queen |
 | Historical Fiction | Homestead | A sheaf of wheat, airy capitals and a double frame on the title page. | Land |
-| Historical Fiction | Jazz Age | A geometric fan beneath bold slanted lettering, like a period shop sign. | Cool Machine (Doubleday) |
-| Historical Fiction | Manor | An estate seal, stately serif capitals and a small place or date line. | Ruth (Modern Library) |
-| Historical Fiction | Riverboat | A paddle wheel under tall poster lettering on the left. | James (Vintage) |
-| Historical Fiction | Temple | A laurel sprig and tall inscription letters for myths and retellings. | I, Medusa (Random House) |
+| Historical Fiction | Jazz Age | A big slanted number leads a bold title and a geometric fan. | Cool Machine (Doubleday) |
+| Historical Fiction | Manor | Double rules frame formal serif capitals and an estate seal. | Ruth (Modern Library) |
+| Historical Fiction | Riverboat | A double rule tops tall, left-aligned poster lettering and a paddle wheel. | James (Vintage) |
+| Historical Fiction | Temple | A laurel sprig pairs with letters that look carved in stone. | I, Medusa (Random House) |
 | Young Adult | Briar | A blossom between thorns, plain capitals and a tall drop cap. | The Faraway Inn (Delacorte) |
-| Young Adult | Drift | A paper plane, rounded left-aligned headings and airy openings. | The Pools (Delacorte) |
+| Young Adult | Drift | Rounded, left-aligned headings and a paper plane float low on the page. | The Pools (Delacorte) |
 | Young Adult | Ember | A small flame under flared capitals, for epic adventures. | Empire (Putnam) |
-| Young Adult | Nightbloom | A moonflower beneath tall narrow letters for gothic stories. | The House of Gardenias (Dutton) |
-| Young Adult | Orbit | A satellite beneath a bold narrator name for stories with several voices. | Blightfall (Delacorte) |
+| Young Adult | Nightbloom | A giant pale numeral glows above tall, narrow letters and a moonflower. | The House of Gardenias (Dutton) |
+| Young Adult | Orbit | Bold rules band each title and satellite. Narrator names stand out when used as titles. | Blightfall (Delacorte) |
 | Young Adult | Shoreline | An evening wave, soft left-aligned headings and sans-serif openings. | We Fell Apart (Delacorte) |
-| Children’s Fiction | Campfire | Rounded capitals, a little campfire and an open first line. | When Tomorrow Burns (Random House) |
+| Children’s Fiction | Campfire | A big, friendly number sits above rounded capitals and a small campfire. | When Tomorrow Burns (Random House) |
 | Children’s Fiction | Castle | A turret under bold storybook capitals, with a sturdy initial. | The Poisoned King |
-| Children’s Fiction | Field Notes | An explorer’s compass, narrow lettering and a right-aligned date line. | The Library of Unruly Treasures (Yearling) |
+| Children’s Fiction | Field Notes | The number and narrow title share a ruled line, like a page in a field journal. | The Library of Unruly Treasures (Yearling) |
 | Children’s Fiction | Lantern | A lantern beneath small capitals, with a slim drop cap. | The Neverfear (Knopf) |
 | Children’s Fiction | Looking Glass | A looking glass, a playful chapter number and a bold title. | Alice with a Why |
-| Children’s Fiction | Stardust | A shower of stars under brush-lettered chapter titles. | When You Trap a Tiger (Yearling) |
-| Biography and Memoir | Daybook | An open diary beneath spaced sans-serif headings. | My Book of Days |
+| Children’s Fiction | Stardust | Stars scatter above brush-lettered chapter titles. | When You Trap a Tiger (Yearling) |
+| Biography and Memoir | Daybook | An open diary sits above widely spaced letters. | My Book of Days |
 | Biography and Memoir | Front Porch | A window motif, a warm framed book title and small spaced labels. | Through Mom's Eyes (Putnam) |
 | Biography and Memoir | Ridgeline | A mountain outline beneath italic headings, with a grey initial. | All That's Unseen |
-| Biography and Memoir | Sketchbook | A pencil stroke beneath condensed capitals. | Work in Progress |
-| Biography and Memoir | Soapbox | Oversized headings and speech marks for an outspoken voice. | Ten Lives (Random House) |
+| Biography and Memoir | Sketchbook | A large number stands beside narrow capitals and a pencil stroke. | Work in Progress |
+| Biography and Memoir | Soapbox | Oversized titles stand alone, with no ornament to soften them. | Ten Lives (Random House) |
 | Biography and Memoir | Trailhead | A trail marker beneath sturdy capitals, with small-cap openings. | American Rambler (Knopf) |
 | History and Politics | Archive | A small folio, centred capitals and calm serif text for long histories. | The Cauldron (Knopf) |
-| History and Politics | Dispatch | A dispatch star below slab capitals, with bold place and date lines. | Tidal Wave (Ballantine) |
-| History and Politics | Docket | A filing tab beneath a compact label and a narrow bold title. | Department of Fate (Crown) |
+| History and Politics | Dispatch | A heavy rule tops bold capitals and a star. Places and dates appear in bold when present. | Tidal Wave (Ballantine) |
+| History and Politics | Docket | The number and a narrow, bold title share a double-ruled line, like a court filing. | Department of Fate (Crown) |
 | History and Politics | Ledger | Ruled columns, high-contrast lettering and a framed book title. | A Fabulous Debt |
-| History and Politics | Reckoning | Bold bars beneath left-aligned poster capitals for political argument. | America, U.S.A. (Crown) |
+| History and Politics | Reckoning | A thick vertical bar backs left-aligned poster lettering. | America, U.S.A. (Crown) |
 | History and Politics | Testimony | A small seal beneath formal small caps and a light drop cap. | They Stole a City (Penguin Press) |
-| Self-Help and Business | Ascent | Rising steps, open capitals and generous space for reflection. | The Law of the Sublime (Viking) |
-| Self-Help and Business | Blueprint | A plan grid under a heavy condensed title, with clear subheadings. | Little Bosses Everywhere (Crown) |
+| Self-Help and Business | Ascent | Rising steps and generous space separate strong capitals from the text. | The Law of the Sublime (Viking) |
+| Self-Help and Business | Blueprint | A large step number stands beside a bold, narrow heading and a grid. | Little Bosses Everywhere (Crown) |
 | Self-Help and Business | Bright Side | A sunrise beneath light sans-serif capitals. | Joyful, Anyway (Dial) |
 | Self-Help and Business | Compass | A compass needle under a gentle serif title and a small spaced label. | Why Am I Like This? |
-| Self-Help and Business | Dialogue | Opposing arrows, a display number and a firm sans-serif title. | How to Disagree Better |
-| Self-Help and Business | Keystone | A keystone under a calm heading, with sans-serif labels. | The Meaning of Your Life (Portfolio) |
+| Self-Help and Business | Dialogue | A very large gray number introduces a compact title and opposing arrows. | How to Disagree Better |
+| Self-Help and Business | Keystone | Two fine rules support a simple heading and a keystone. | The Meaning of Your Life (Portfolio) |
 | Poetry | Cabaret | A stage light, bold condensed titles and centred performance verse. | Eat the World (Penguin Books) |
-| Poetry | Hush | A short pause mark and small left-aligned titles with open space. | Time Is a Mother (Penguin Books) |
-| Poetry | Manifest | A ripple beneath spare uppercase titles, with left-aligned verse. | Call Us What We Carry (Viking) |
+| Poetry | Hush | Short, left-aligned titles sit low on the page with a small pause mark. | Time Is a Mother (Penguin Books) |
+| Poetry | Manifest | A fine rule and a ripple bracket the uppercase title above left-aligned verse. | Call Us What We Carry (Viking) |
 | Poetry | Meadow | A grass stem beneath airy titles, with a gentle verse inset. | Dog Songs (Penguin Books) |
 | Poetry | Tender | A petal beneath high-contrast capitals, with soft italic subtitles. | Remember Love |
-| Poetry | Wayfarer | A short path arrow beneath bold left-aligned titles. | Instructions for Traveling West (Dial) |
+| Poetry | Wayfarer | The number leads the title on one line, with a path arrow beneath. | Instructions for Traveling West (Dial) |
 
 #### Chapter dividers
 
-Place one decorative divider beneath the heading, before any subtitle. Align it to the heading and keep it on the same page. The mark must survive both a single heading and a separate chapter number plus title. Avoid invented dates, speaker names and chapter labels. Keep the shape visible in grey, with no dependence on a particular font. Use compact rules and marks for poetry and literary fiction. Leave verses, author-supplied scene markers and reading order intact. For horror, science fiction and thrillers, differentiate scene transitions with spacing, short rules beside the existing marker and, where appropriate, a change to the first line.
+Place one decorative divider beneath the heading, before any subtitle, unless the design’s [chapter opening](#chapter-openings) moves or omits it. Title and contents pages always keep it. Align it to the heading and keep it on the same page. The mark must survive both a single heading and a separate chapter number plus title. Avoid invented dates, speaker names and chapter labels. Keep the shape visible in grey, with no dependence on a particular font. Use compact rules and marks for poetry and literary fiction. Leave verses, author-supplied scene markers and reading order intact. For horror, science fiction and thrillers, differentiate scene transitions with spacing, short rules beside the existing marker and, where appropriate, a change to the first line.
 
 Use a CSS background on an empty pseudo-element. Package the selected design’s local divider.svg once as an image/svg+xml resource. For generated previews embed the same bytes as a data URL. Never read divider artwork from the manuscript. Keep it out of navigation, sample text and the author’s image count. Keep My Formatting adds no Manupub ornament. A reader that suppresses backgrounds still shows the complete text. Reduce tracking and title size on narrow screens.
 
@@ -191,12 +191,41 @@ Use the same divider on the title, contents, parts and chapters. The half title 
 | Page | Treatment |
 |---|---|
 | Title page | Title largest, then the motif, a small subtitle, the author at about half the title size and a small publisher line. The half title repeats the title smaller. |
-| Copyright | Small type in a narrow column, below the top of the page. Left-aligned designs keep it left. |
+| Copyright | Small type in a narrow column, different in every design. See [copyright pages](#copyright-pages). |
 | Dedication | No heading. Small text about a third of the way down, in italic, roman or small capitals as the design asks. |
 | Epigraph | Inset left. The last of several lines is the credit, set smaller and to the right. |
 | Contents and parts | The title's typeface and motif at a smaller size, with a spaced part label. |
 | Prologue, epilogue and other matter | The same heading, drop cap or small-cap opening as a chapter. |
 | Scene break | Preserve the author’s marker. Recognize a lone # on its own line in Word and PDF, but not in a table cell or list item. Use the design’s spacing and opening-line treatment. |
+
+#### Chapter openings
+
+Three designs in each genre change the structure of the heading, never the same way twice within a genre. The other three keep the number, title and divider stacked.
+
+| Opening | Treatment | Designs |
+|---|---|---|
+| Beside | The number stands to the left of the title. It moves above the title on a phone when it is large. | Rom-Com, Evidence, Jazz Age, Sketchbook, Blueprint, Wayfarer |
+| Tall numeral | A large grey number above a smaller title. | Wingspan, Cold Case, Nightbloom, Campfire, Dialogue |
+| Motif first | The divider sits above the title, after any number. | Starlit, Thornwood, Coven, Orchard, Stardust, Daybook |
+| Band | Rules above and below the title and divider. | Quadrant, Countdown, Manor, Orbit, Keystone |
+| Top rule | A full-width rule between the number and the title. | Postcard, Riverboat, Dispatch, Manifest |
+| Shared line | Number left and title right over one full-width rule, without the divider. | Dossier, Field Notes, Docket |
+| Bar | A heavy vertical bar beside the whole heading. | Transmission, Outbreak, Reckoning |
+| Edge | A hairline down the right of the heading, without the divider. | Margin |
+| Low | The heading starts lower on the page, and less so on a phone. | Moonfall, Vacancy, Expedition, Drift, Hush |
+| Plain | An oversized title without the divider. | Soapbox |
+
+Set only figures or a short Roman numeral large or beside the title. The engine marks those with the numeral class. A worded label such as “Chapter Twelve” keeps the label size above the title. A chapter without a number keeps the rest of the structure. Reading order never changes.
+
+#### Title spacing
+
+Chapter text starts at least three ems below the title and divider, and most designs leave four to five. In the printed previews the pause is three to eight lines, shortest in poetry. Apply the same pause when a chapter opens with a quotation, verse, list or table. A subtitle sits close to the title and takes the pause below itself. Titles use a line height of at least 1.15 and balanced lines. A chapter number stays at least .4em clear of its title.
+
+On narrow screens reduce long titles so a word is not split, and align text left to avoid wide gaps between words.
+
+#### Copyright pages
+
+Each design sets its own alignment, depth, measure, size, leading and first line, plus a rule, frame or divider where it suits the genre. No two share a layout. Keep the wording and order of the notices. A publisher line among them reads as one of the notices. Widen the column on narrow screens.
 
 The previews hold opening pages only. Epilogue and back matter styles are inferred from how the same books set introductions and chapters.
 

@@ -5,11 +5,11 @@ h1, .chapter-title { font-size: 1.5em; margin: 3em 0 .5em; }
 .chapter-subtitle { font-style: italic; }
 .scene-break { color: #888; letter-spacing: .3em; }
 h1 + .opening-paragraph::first-letter, .chapter-title + .opening-paragraph::first-letter, .chapter-subtitle + .opening-paragraph::first-letter, h1 + p.paragraph::first-letter { float: left; font-size: 3.2em; line-height: 0.8; padding: .06em .08em 0 0; color: #717171; }
-h1 + .opening-paragraph, .chapter-title + .opening-paragraph, h1 + p.paragraph { margin-top: 3.0em; }
-.chapter-subtitle { margin: 0 0 2.4em; }
+h1 + p.paragraph, h1 + .opening-paragraph, h1 + .body-paragraph, h1 + .dialogue, h1 + .quote, h1 + .verse, h1 + .epigraph, h1 + .list, h1 + .table, h1 + .toc-entry, .chapter-title + .opening-paragraph { margin-top: 4.6em; }
+.chapter-subtitle { margin: 0 0 3.91em; }
 /* Title, front and back matter */
 .half-title { font-size: 1.4em; font-weight: 400; }
-.book-title { font-size: 2.5em; line-height: 1.15; font-weight: 400; }
+.book-title { font-size: 2.5em; line-height: 1.25; font-weight: 400; }
 .subtitle { font-size: 1.1em; font-style: italic; }
 .author-name { font-family: "Playfair Display", Georgia, "Times New Roman", Times, serif; font-size: 1.15em; letter-spacing: .08em; }
 .publisher { font-size: .75em; letter-spacing: .14em; text-transform: uppercase; }
@@ -18,3 +18,11 @@ h1 + .opening-paragraph, .chapter-title + .opening-paragraph, h1 + p.paragraph {
 .part-number { font-size: .95em; letter-spacing: .16em; text-transform: uppercase; }
 .part-title { font-size: 1.7em; font-weight: 400; }
 h2, h2.section-title, p.section-title { font-family: "Playfair Display", Georgia, "Times New Roman", Times, serif; }
+/* Long words stay whole on a phone. */
+@media (max-width: 26em) {
+  h1, .chapter-title { font-size: 1.4em; }
+}
+/* Copyright page */
+.copyright, .isbn, .copyright + .publisher { margin: 0 13% .8em 13%; font-size: .75em; line-height: 1.5; text-align: center; }
+.copyright:first-child, .isbn:first-child { margin-top: 8.7em; font-family: "Playfair Display", Georgia, "Times New Roman", Times, serif; font-size: .8625em; }
+.copyright:last-child, .isbn:last-child, .copyright + .publisher:last-child { padding-bottom: 1.4em; border-bottom: 1px solid #888; }

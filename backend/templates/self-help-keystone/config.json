@@ -1,9 +1,9 @@
 {
   "id": "self-help-keystone",
-  "version": 3,
+  "version": 5,
   "genre": "self-help",
   "name": "Keystone",
-  "description": "A keystone sits below a simple heading.",
+  "description": "Two fine rules support a simple heading and a keystone.",
   "dropCaps": false,
   "indent": true
 }

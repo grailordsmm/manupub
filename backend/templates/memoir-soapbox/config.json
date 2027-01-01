@@ -1,9 +1,9 @@
 {
   "id": "memoir-soapbox",
-  "version": 3,
+  "version": 5,
   "genre": "memoir",
   "name": "Soapbox",
-  "description": "Large headings and quotation marks give each opening a speech-like rhythm.",
+  "description": "Oversized titles stand alone, with no ornament to soften them.",
   "dropCaps": false,
   "indent": true
 }

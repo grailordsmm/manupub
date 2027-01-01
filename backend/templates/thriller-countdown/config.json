@@ -1,9 +1,9 @@
 {
   "id": "thriller-countdown",
-  "version": 3,
+  "version": 5,
   "genre": "thriller",
   "name": "Countdown",
-  "description": "A clock and short marks underline the heading.",
+  "description": "Heavy rules close in on the title and a clock.",
   "dropCaps": true,
   "indent": true
 }

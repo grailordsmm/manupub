@@ -1,9 +1,9 @@
 {
   "id": "fantasy-thornwood",
-  "version": 3,
+  "version": 5,
   "genre": "fantasy",
   "name": "Thornwood",
-  "description": "Thorny leaves frame bold serif titles.",
+  "description": "Thorny leaves separate the chapter number from a bold serif title.",
   "dropCaps": true,
   "indent": true
 }

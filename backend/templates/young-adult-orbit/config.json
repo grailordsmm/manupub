@@ -1,9 +1,9 @@
 {
   "id": "young-adult-orbit",
-  "version": 3,
+  "version": 5,
   "genre": "young-adult",
   "name": "Orbit",
-  "description": "A satellite marks each chapter. Narrator names appear in bold when present.",
+  "description": "Bold rules band each title and satellite. Narrator names stand out when used as titles.",
   "dropCaps": false,
   "indent": true
 }

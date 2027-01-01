@@ -1,12 +1,12 @@
 body { font-family: "Crimson Text", "Times New Roman", Times, serif; }
 .half-title, .book-title, .part-number, .part-title, .chapter-number, .contents-title, h1, .chapter-title { font-family: "Playfair Display", Georgia, serif; }
 h1, .chapter-title { font-size: 1.35em; font-weight: bold; letter-spacing: .055em; margin: 3em 0 .5em; font-variant: small-caps; }
-.chapter-number { font-size: .95em; letter-spacing: .14em; text-transform: uppercase; }
-.chapter-subtitle { font-size: .9em; letter-spacing: .1em; text-transform: uppercase; margin: 0 0 2em; }
-h1 + .opening-paragraph, .chapter-title + .opening-paragraph, h1 + p.paragraph { margin-top: 2em; }
+.chapter-number { font-size: .95em; letter-spacing: .14em; text-transform: uppercase; margin-bottom: .6em; }
+.chapter-subtitle { font-size: .9em; letter-spacing: .1em; text-transform: uppercase; margin: 0 0 4.34em; }
+h1 + p.paragraph, h1 + .opening-paragraph, h1 + .body-paragraph, h1 + .dialogue, h1 + .quote, h1 + .verse, h1 + .epigraph, h1 + .list, h1 + .table, h1 + .toc-entry, .chapter-title + .opening-paragraph { margin-top: 4.6em; }
 /* Title, front and back matter */
 .half-title { font-size: 1.4em; text-transform: uppercase; font-weight: 700; }
-.book-title { font-size: 2.4em; line-height: 1.15; text-transform: uppercase; font-weight: 700; }
+.book-title { font-size: 2.4em; line-height: 1.25; text-transform: uppercase; font-weight: 700; }
 .subtitle { font-family: "Jost", Tahoma, Verdana, Arial, sans-serif; font-size: .85em; font-style: normal; letter-spacing: .12em; text-transform: uppercase; }
 .author-name { font-family: "Playfair Display", Georgia, serif; font-size: 1.15em; letter-spacing: .08em; }
 .publisher { font-family: "Jost", Tahoma, Verdana, Arial, sans-serif; font-size: .75em; letter-spacing: .14em; text-transform: uppercase; }
@@ -15,3 +15,11 @@ h1 + .opening-paragraph, .chapter-title + .opening-paragraph, h1 + p.paragraph {
 .part-number { font-family: "Jost", Tahoma, Verdana, Arial, sans-serif; font-size: .95em; letter-spacing: .16em; text-transform: uppercase; }
 .part-title { font-size: 1.4em; text-transform: uppercase; font-weight: 700; }
 h2, h2.section-title, p.section-title { font-family: "Playfair Display", Georgia, serif; }
+/* Chapter opening */
+h1, .chapter-title { border-top: 3px double #888; border-bottom: 3px double #888; padding: .8em 0; margin-left: 0; margin-right: 0; }
+h1.book-title, h1.contents-title, h1.part-title { border: 0; padding: 0; }
+/* Copyright page */
+.copyright, .isbn, .copyright + .publisher { margin: 0 13% .9em 13%; font-size: .76em; line-height: 1.5; text-align: center; }
+.copyright:first-child, .isbn:first-child { margin-top: 6.7em; font-family: "Playfair Display", Georgia, serif; font-size: .798em; padding-top: 1.4em; border-top: 1px solid #888; }
+.copyright:last-child, .isbn:last-child, .copyright + .publisher:last-child { padding-bottom: 1.4em; border-bottom: 1px solid #888; }
+.copyright + .publisher { font-family: "Crimson Text", "Times New Roman", Times, serif; }

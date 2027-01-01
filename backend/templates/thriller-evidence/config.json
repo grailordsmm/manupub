@@ -1,9 +1,9 @@
 {
   "id": "thriller-evidence",
-  "version": 3,
+  "version": 5,
   "genre": "thriller",
   "name": "Evidence",
-  "description": "An evidence tag pairs with widely spaced capitals.",
+  "description": "A large exhibit number stands beside widely spaced capitals and an evidence tag.",
   "dropCaps": true,
   "indent": true
 }

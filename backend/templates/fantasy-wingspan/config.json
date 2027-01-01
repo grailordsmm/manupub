@@ -1,9 +1,9 @@
 {
   "id": "fantasy-wingspan",
-  "version": 3,
+  "version": 5,
   "genre": "fantasy",
   "name": "Wingspan",
-  "description": "A winged jewel sits below the heading.",
+  "description": "A towering pale numeral rises over the title and a winged jewel.",
   "dropCaps": true,
   "indent": true
 }

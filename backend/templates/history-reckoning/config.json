@@ -1,9 +1,9 @@
 {
   "id": "history-reckoning",
-  "version": 3,
+  "version": 5,
   "genre": "history",
   "name": "Reckoning",
-  "description": "Bold bars underline left-aligned poster lettering.",
+  "description": "A thick vertical bar backs left-aligned poster lettering.",
   "dropCaps": false,
   "indent": true
 }

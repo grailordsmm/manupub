@@ -2,12 +2,12 @@ body { font-family: "Literata", "Palatino Linotype", Palatino, "Book Antiqua", G
 .half-title, .book-title, .part-number, .part-title, .chapter-number, .contents-title, h1, .chapter-title { font-family: "Roboto Condensed", Arial, Helvetica, sans-serif; }
 h1, .chapter-title { font-size: 1.2em; font-weight: bold; text-transform: uppercase; margin: 3em 0 .5em; }
 .chapter-number { font-size: 1em; font-weight: bold; text-transform: uppercase; }
-.chapter-subtitle { font-size: .9em; font-style: italic; margin: 0 0 2.2em; }
-h1 + .opening-paragraph, .chapter-title + .opening-paragraph, h1 + p.paragraph { margin-top: 2.2em; }
+.chapter-subtitle { font-size: .9em; font-style: italic; margin: 0 0 3.97em; }
+h1 + p.paragraph, h1 + .opening-paragraph, h1 + .body-paragraph, h1 + .dialogue, h1 + .quote, h1 + .verse, h1 + .epigraph, h1 + .list, h1 + .table, h1 + .toc-entry, .chapter-title + .opening-paragraph { margin-top: 4.2em; }
 h1::after, .chapter-title::after { width: 7rem; height: 1.4rem; }
 /* Title, front and back matter */
 .half-title { font-size: 1.4em; text-transform: uppercase; font-weight: 700; }
-.book-title { font-size: 2.7em; line-height: 1.15; text-transform: uppercase; font-weight: 700; }
+.book-title { font-size: 2.7em; line-height: 1.25; text-transform: uppercase; font-weight: 700; }
 .subtitle { font-family: "Roboto Condensed", Arial, Helvetica, sans-serif; font-size: .85em; font-style: normal; letter-spacing: .12em; text-transform: uppercase; }
 .author-name { font-family: "Roboto Condensed", Arial, Helvetica, sans-serif; font-size: 1.15em; letter-spacing: .08em; }
 .publisher { font-family: "Roboto Condensed", Arial, Helvetica, sans-serif; font-size: .75em; letter-spacing: .14em; text-transform: uppercase; }
@@ -16,3 +16,19 @@ h1::after, .chapter-title::after { width: 7rem; height: 1.4rem; }
 .part-number { font-family: "Roboto Condensed", Arial, Helvetica, sans-serif; font-size: .95em; letter-spacing: .16em; text-transform: uppercase; }
 .part-title { font-size: 1.4em; text-transform: uppercase; font-weight: 700; }
 h2, h2.section-title, p.section-title { font-family: "Roboto Condensed", Arial, Helvetica, sans-serif; }
+/* Chapter opening */
+h1, .chapter-title { text-align: left; }
+.chapter-number, .chapter-subtitle { text-align: left; }
+h1::after, .chapter-title::after { margin-left: 0; }
+.chapter-number.numeral { float: left; font-size: 3em; line-height: 1; letter-spacing: 0; margin: 1.2em .3em 0 0; }
+.chapter-number.numeral + h1, .chapter-number.numeral + .chapter-title { overflow: hidden; margin-top: 3em; }
+/* Beside the number a long word would break on a phone. */
+@media (max-width: 26em) {
+  .chapter-number.numeral { float: none; margin-bottom: .12em; }
+  .chapter-number.numeral + h1, .chapter-number.numeral + .chapter-title { margin-top: 0; }
+}
+/* Copyright page */
+.copyright, .isbn, .copyright + .publisher { margin: 0 16% 1em 16%; font-size: .74em; line-height: 1.5; text-align: center; }
+.copyright:first-child, .isbn:first-child { margin-top: 7.6em; font-family: "Roboto Condensed", Arial, Helvetica, sans-serif; letter-spacing: .08em; text-transform: uppercase; font-size: .777em; }
+.copyright:last-child, .isbn:last-child, .copyright + .publisher:last-child { padding-bottom: 1.4em; border-bottom: 1px solid #888; }
+.copyright + .publisher { font-family: "Literata", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; }

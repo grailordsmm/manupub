@@ -1,9 +1,9 @@
 {
   "id": "history-dispatch",
-  "version": 3,
+  "version": 5,
   "genre": "history",
   "name": "Dispatch",
-  "description": "A star sits below heavy capitals. Places and dates appear in bold when present.",
+  "description": "A heavy rule tops bold capitals and a star. Places and dates appear in bold when present.",
   "dropCaps": true,
   "indent": true
 }

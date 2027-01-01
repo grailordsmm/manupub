@@ -1,9 +1,9 @@
 {
   "id": "fantasy-moonfall",
-  "version": 3,
+  "version": 5,
   "genre": "fantasy",
   "name": "Moonfall",
-  "description": "A crescent and star sit below widely spaced capitals.",
+  "description": "A crescent and widely spaced capitals hang low on the page, like a night sky.",
   "dropCaps": false,
   "indent": true
 }

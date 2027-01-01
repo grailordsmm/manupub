@@ -1,9 +1,9 @@
 {
   "id": "horror-outbreak",
-  "version": 3,
+  "version": 5,
   "genre": "horror",
   "name": "Outbreak",
-  "description": "A broken pulse line gives the headings the look of an incident report.",
+  "description": "A thick warning bar and a broken pulse line mark each heading like an incident report.",
   "dropCaps": false,
   "indent": true
 }

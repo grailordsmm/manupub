@@ -1,9 +1,9 @@
 {
   "id": "horror-vacancy",
-  "version": 3,
+  "version": 5,
   "genre": "horror",
   "name": "Vacancy",
-  "description": "A motel keyhole and a wide gap separate the title from the text.",
+  "description": "A motel keyhole and lonely title sit low on an empty page.",
   "dropCaps": true,
   "indent": true
 }

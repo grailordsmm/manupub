@@ -1,17 +1,17 @@
 body { font-family: "Literata", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; }
 .half-title, .book-title, .part-number, .part-title, .chapter-number, .contents-title, h1, .chapter-title { font-family: "Cinzel", Georgia, "Times New Roman", Times, serif; }
 h1, .chapter-title { font-size: 1.35em; font-weight: bold; text-transform: uppercase; margin: 2.8em 0 .5em; letter-spacing: .055em; }
-.chapter-number { font-size: 1em; letter-spacing: .1em; color: #777; }
-.chapter-subtitle { font-style: italic; margin: 0 0 2.4em; }
+.chapter-number { font-size: 1em; letter-spacing: .1em; color: #777; margin-bottom: .58em; }
+.chapter-subtitle { font-style: italic; margin: 0 0 4.08em; }
 h1 + .opening-paragraph::first-letter, .chapter-title + .opening-paragraph::first-letter, .chapter-subtitle + .opening-paragraph::first-letter, h1 + p.paragraph::first-letter { float: left; font-size: 3.2em; line-height: .8; padding: .06em .08em 0 0; color: #666; }
-h1 + .opening-paragraph, .chapter-title + .opening-paragraph, h1 + p.paragraph { margin-top: 2.4em; }
+h1 + p.paragraph, h1 + .opening-paragraph, h1 + .body-paragraph, h1 + .dialogue, h1 + .quote, h1 + .verse, h1 + .epigraph, h1 + .list, h1 + .table, h1 + .toc-entry, .chapter-title + .opening-paragraph { margin-top: 4.8em; }
 h1::after, .chapter-title::after { width: 8.25rem; height: 1.65rem; }
 .scene-break { letter-spacing: .25em; margin: 1.6em auto; }
 .scene-break::before, .scene-break::after { content: ""; display: inline-block; width: 1.45em; max-width: 12%; vertical-align: .52em; border-top: 1px solid #777; margin: 0 .5em; }
 .scene-break + .opening-paragraph::first-line { font-variant: small-caps; letter-spacing: .075em; }
 /* Title, front and back matter */
 .half-title { font-size: 1.4em; text-transform: uppercase; font-weight: 700; }
-.book-title { font-size: 2.6em; line-height: 1.15; text-transform: uppercase; font-weight: 700; }
+.book-title { font-size: 2.6em; line-height: 1.25; text-transform: uppercase; font-weight: 700; }
 .subtitle { font-size: 1.1em; font-style: normal; font-variant: small-caps; letter-spacing: .06em; }
 .author-name { font-family: "Cinzel", Georgia, "Times New Roman", Times, serif; font-size: 1.15em; letter-spacing: .08em; }
 .publisher { font-size: .75em; letter-spacing: .14em; text-transform: uppercase; }
@@ -20,3 +20,7 @@ h1::after, .chapter-title::after { width: 8.25rem; height: 1.65rem; }
 .part-number { font-size: .95em; letter-spacing: .16em; text-transform: uppercase; }
 .part-title { font-size: 1.8em; text-transform: uppercase; font-weight: 700; }
 h2, h2.section-title, p.section-title { font-family: "Cinzel", Georgia, "Times New Roman", Times, serif; }
+/* Copyright page */
+.copyright, .isbn, .copyright + .publisher { margin: 0 15% .9em 15%; font-size: .7em; line-height: 1.5; text-align: center; }
+.copyright:first-child, .isbn:first-child { margin-top: 10em; font-family: "Cinzel", Georgia, "Times New Roman", Times, serif; }
+.copyright:first-child::before { content: ""; display: block; width: 7rem; max-width: 90%; height: 1.6rem; margin: 0 auto 1.2rem; }

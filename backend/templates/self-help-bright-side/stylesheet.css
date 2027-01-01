@@ -2,15 +2,15 @@ body { font-family: "Gelasio", Georgia, "Times New Roman", Times, serif; }
 .half-title, .book-title, .part-number, .part-title, .chapter-number, .contents-title, h1, .chapter-title { font-family: "Cabin", "Trebuchet MS", Tahoma, Arial, sans-serif; }
 h1, .chapter-title { font-size: 1.05em; font-weight: normal; letter-spacing: .18em; text-transform: uppercase; margin: 3em 0 .5em; }
 .chapter-number { font-size: .95em; font-weight: bold; }
-.chapter-subtitle { font-style: italic; margin: 0 0 2em; }
+.chapter-subtitle { font-style: italic; margin: 0 0 4.25em; }
 h1 + .opening-paragraph::first-line, .chapter-title + .opening-paragraph::first-line, .chapter-subtitle + .opening-paragraph::first-line, h1 + p.paragraph::first-line { font-variant: small-caps; letter-spacing: .06em; }
 .scene-break + .opening-paragraph::first-line, .scene-break + p.paragraph::first-line { font-variant: small-caps; letter-spacing: .06em; }
-h1 + .opening-paragraph, .chapter-title + .opening-paragraph, h1 + p.paragraph { margin-top: 2em; }
+h1 + p.paragraph, h1 + .opening-paragraph, h1 + .body-paragraph, h1 + .dialogue, h1 + .quote, h1 + .verse, h1 + .epigraph, h1 + .list, h1 + .table, h1 + .toc-entry, .chapter-title + .opening-paragraph { margin-top: 5em; }
 .list, .quote { line-height: 1.55; margin-top: 1.1em; margin-bottom: 1.1em; }
 h1::after, .chapter-title::after { width: 6.5rem; height: 1.3rem; }
 /* Title, front and back matter */
 .half-title { font-family: "Playfair Display", Georgia, "Times New Roman", Times, serif; font-size: 1.4em; font-weight: 400; }
-.book-title { font-family: "Playfair Display", Georgia, "Times New Roman", Times, serif; font-size: 2.5em; line-height: 1.15; font-weight: 400; }
+.book-title { font-family: "Playfair Display", Georgia, "Times New Roman", Times, serif; font-size: 2.5em; line-height: 1.25; font-weight: 400; }
 .subtitle { font-family: "Cabin", "Trebuchet MS", Tahoma, Arial, sans-serif; font-size: 1.1em; font-style: normal; }
 .author-name { font-family: "Cabin", "Trebuchet MS", Tahoma, Arial, sans-serif; font-size: 1.05em; letter-spacing: .12em; text-transform: uppercase; }
 .publisher { font-family: "Cabin", "Trebuchet MS", Tahoma, Arial, sans-serif; font-size: .75em; letter-spacing: .14em; text-transform: uppercase; }
@@ -19,3 +19,8 @@ h1::after, .chapter-title::after { width: 6.5rem; height: 1.3rem; }
 .part-number { font-family: "Cabin", "Trebuchet MS", Tahoma, Arial, sans-serif; font-size: .95em; letter-spacing: .16em; text-transform: uppercase; }
 .part-title { font-size: 1.6em; font-weight: 400; }
 h2, h2.section-title, p.section-title { font-family: "Cabin", "Trebuchet MS", Tahoma, Arial, sans-serif; }
+/* Copyright page */
+.copyright, .isbn, .copyright + .publisher { margin: 0 12% 1em 12%; font-size: .73em; line-height: 1.55; text-align: center; }
+.copyright:first-child, .isbn:first-child { margin-top: 5em; font-family: "Cabin", "Trebuchet MS", Tahoma, Arial, sans-serif; }
+.copyright:first-child::before { content: ""; display: block; width: 5rem; max-width: 90%; height: 1.2rem; margin: 0 auto 1.2rem; }
+.copyright + .publisher { font-family: "Gelasio", Georgia, "Times New Roman", Times, serif; }

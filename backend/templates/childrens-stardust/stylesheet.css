@@ -1,13 +1,13 @@
 body { font-family: "Lora", Georgia, "Times New Roman", Times, serif; }
 .half-title, .book-title, .part-number, .part-title, .chapter-number, .contents-title, h1, .chapter-title { font-family: "Dancing Script", Georgia, "Times New Roman", Times, serif; }
 h1, .chapter-title { font-size: 1.85em; font-weight: bold; margin: 2em 0 .3em; }
-.chapter-number { font-family: "Nunito Sans", Verdana, Arial, sans-serif; font-size: 1.3em; font-weight: bold; margin: 1.6em 0 .3em; }
-.chapter-subtitle { font-family: "Nunito Sans", Verdana, Arial, sans-serif; font-size: .95em; margin: 0 0 2em; }
-h1 + .opening-paragraph, .chapter-title + .opening-paragraph, h1 + p.paragraph { margin-top: 2em; }
+.chapter-number { font-family: "Nunito Sans", Verdana, Arial, sans-serif; font-size: 1.3em; font-weight: bold; margin: 1.6em 0 .36em; }
+.chapter-subtitle { font-family: "Nunito Sans", Verdana, Arial, sans-serif; font-size: .95em; margin: 0 0 4.38em; }
+h1 + p.paragraph, h1 + .opening-paragraph, h1 + .body-paragraph, h1 + .dialogue, h1 + .quote, h1 + .verse, h1 + .epigraph, h1 + .list, h1 + .table, h1 + .toc-entry, .chapter-title + .opening-paragraph { margin-top: 4.9em; }
 .opening-paragraph, .body-paragraph, .dialogue { text-align: left; line-height: 1.65; }
 /* Title, front and back matter */
 .half-title { font-size: 1.4em; font-weight: 700; }
-.book-title { font-size: 3.2em; line-height: 1.15; font-weight: 700; }
+.book-title { font-size: 3.2em; line-height: 1.25; font-weight: 700; }
 .subtitle { font-family: "Nunito Sans", Verdana, Arial, sans-serif; font-size: 1.1em; font-style: normal; }
 .author-name { font-family: "Nunito Sans", Verdana, Arial, sans-serif; font-size: 1.1em; font-weight: bold; letter-spacing: .06em; text-transform: uppercase; }
 .publisher { font-family: "Nunito Sans", Verdana, Arial, sans-serif; font-size: .75em; letter-spacing: .14em; text-transform: uppercase; }
@@ -16,3 +16,16 @@ h1 + .opening-paragraph, .chapter-title + .opening-paragraph, h1 + p.paragraph {
 .part-number { font-family: "Nunito Sans", Verdana, Arial, sans-serif; font-size: .95em; letter-spacing: .16em; text-transform: uppercase; }
 .part-title { font-size: 2.4em; font-weight: 700; }
 h2, h2.section-title, p.section-title { font-family: "Nunito Sans", Verdana, Arial, sans-serif; }
+/* Chapter opening */
+h1::after, .chapter-title::after { content: none; }
+h1::before, .chapter-title::before { content: ""; display: block; width: 7.5rem; max-width: 90%; height: 1.5rem; margin: 0 auto .9rem; }
+.book-title::before, .contents-title::before, .part-title::before { content: none; }
+/* Long words stay whole on a phone. */
+@media (max-width: 26em) {
+  h1, .chapter-title { font-size: 1.6em; }
+}
+/* Copyright page */
+.copyright, .isbn, .copyright + .publisher { margin: 0 9% 1em 9%; font-size: .74em; line-height: 1.55; text-align: center; }
+.copyright:first-child, .isbn:first-child { margin-top: 4.3em; font-family: "Dancing Script", Georgia, "Times New Roman", Times, serif; font-size: 1.036em; }
+.copyright:first-child::before { content: ""; display: block; width: 6rem; max-width: 90%; height: 1.4rem; margin: 0 auto 1.2rem; }
+.copyright + .publisher { font-family: "Lora", Georgia, "Times New Roman", Times, serif; }

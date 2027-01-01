@@ -1,9 +1,9 @@
 {
   "id": "self-help-dialogue",
-  "version": 3,
+  "version": 5,
   "genre": "self-help",
   "name": "Dialogue",
-  "description": "Opposing arrows pair with a prominent chapter number.",
+  "description": "A very large gray number introduces a compact title and opposing arrows.",
   "dropCaps": false,
   "indent": true
 }

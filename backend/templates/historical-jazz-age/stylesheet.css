@@ -1,9 +1,9 @@
 body { font-family: "EB Garamond", "Times New Roman", Times, serif; }
 .half-title, .book-title, .part-number, .part-title, .chapter-number, .contents-title, h1, .chapter-title { font-family: "Jost", Tahoma, Verdana, Arial, sans-serif; }
 h1, .chapter-title { font-size: 1.4em; font-style: italic; font-weight: bold; text-align: left; text-transform: uppercase; margin: 3em 0 .4em; }
-.chapter-number { font-size: 1.1em; font-style: italic; font-weight: bold; text-align: left; text-transform: uppercase; margin-bottom: .2em; }
-.chapter-subtitle { font-size: .9em; letter-spacing: .08em; text-align: left; text-transform: uppercase; margin: 0 0 2.2em; }
-h1 + .opening-paragraph, .chapter-title + .opening-paragraph, h1 + p.paragraph { margin-top: 2.2em; }
+.chapter-number { font-size: 1.1em; font-style: italic; font-weight: bold; text-align: left; text-transform: uppercase; margin-bottom: .64em; }
+.chapter-subtitle { font-size: .9em; letter-spacing: .08em; text-align: left; text-transform: uppercase; margin: 0 0 3.4em; }
+h1 + p.paragraph, h1 + .opening-paragraph, h1 + .body-paragraph, h1 + .dialogue, h1 + .quote, h1 + .verse, h1 + .epigraph, h1 + .list, h1 + .table, h1 + .toc-entry, .chapter-title + .opening-paragraph { margin-top: 3.6em; }
 .half-title, .book-title, .part-title { font-style: italic; }
 h1::after, .chapter-title::after { margin-left: 0; }
 .book-title::after { margin-left: 0; }
@@ -11,14 +11,27 @@ h1::after, .chapter-title::after { margin-left: 0; }
 .contents-title::after { margin-left: 0; }
 /* Title, front and back matter */
 .half-title { font-size: 1.4em; text-transform: uppercase; font-weight: 700; text-align: left; }
-.book-title { font-size: 2.3em; line-height: 1.15; text-transform: uppercase; font-weight: 700; text-align: left; }
+.book-title { font-size: 2.3em; line-height: 1.25; text-transform: uppercase; font-weight: 700; text-align: left; }
 .subtitle { font-size: .85em; font-style: normal; letter-spacing: .12em; text-transform: uppercase; text-align: left; }
 .author-name { font-family: "EB Garamond", "Times New Roman", Times, serif; font-size: 1.1em; letter-spacing: .14em; text-transform: uppercase; text-align: left; }
 .publisher { font-size: .75em; letter-spacing: .14em; text-transform: uppercase; text-align: left; }
-.copyright, .isbn { margin: 0 12% .7em 0; text-align: left; }
 .dedication { font-style: normal; margin: 6em 25% 1em 0; text-align: left; }
 .epigraph { margin: 0 20% .6em 0; }
 .contents-title, p.contents-title { font-size: 1.3em; text-transform: uppercase; font-weight: 700; text-align: left; }
 .part-number { font-size: .95em; letter-spacing: .16em; text-transform: uppercase; text-align: left; }
 .part-title { font-size: 1.7em; text-transform: uppercase; font-weight: 700; text-align: left; }
 h2, h2.section-title, p.section-title { font-family: "Jost", Tahoma, Verdana, Arial, sans-serif; text-align: left; }
+/* Chapter opening */
+h1, .chapter-title { text-align: left; }
+.chapter-number, .chapter-subtitle { text-align: left; }
+h1::after, .chapter-title::after { margin-left: 0; }
+.chapter-number.numeral { float: left; font-size: 3.6em; line-height: 1; letter-spacing: 0; margin: 1em .3em 0 0; }
+.chapter-number.numeral + h1, .chapter-number.numeral + .chapter-title { overflow: hidden; margin-top: 2.57em; }
+/* Beside the number a long word would break on a phone. */
+@media (max-width: 26em) {
+  .chapter-number.numeral { float: none; margin-bottom: .12em; }
+  .chapter-number.numeral + h1, .chapter-number.numeral + .chapter-title { margin-top: 0; }
+}
+/* Copyright page */
+.copyright, .isbn, .copyright + .publisher { margin: 0 6% 1em 20%; font-size: .76em; line-height: 1.5; text-align: left; }
+.copyright:first-child, .isbn:first-child { margin-top: 7em; letter-spacing: .1em; text-transform: uppercase; }

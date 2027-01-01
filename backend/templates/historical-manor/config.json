@@ -1,9 +1,9 @@
 {
   "id": "historical-manor",
-  "version": 3,
+  "version": 5,
   "genre": "historical",
   "name": "Manor",
-  "description": "An estate seal sits beneath formal serif capitals.",
+  "description": "Double rules frame formal serif capitals and an estate seal.",
   "dropCaps": false,
   "indent": true
 }

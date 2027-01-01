@@ -4,11 +4,11 @@ h1, .chapter-title { font-size: 1.7em; font-weight: bold; margin: 3em 0 .5em; }
 .chapter-subtitle { font-style: italic; }
 .scene-break { color: #888; }
 h1 + .opening-paragraph::first-letter, .chapter-title + .opening-paragraph::first-letter, .chapter-subtitle + .opening-paragraph::first-letter, h1 + p.paragraph::first-letter { float: left; font-size: 3.4em; line-height: 0.8; padding: .06em .08em 0 0; font-weight: bold; }
-h1 + .opening-paragraph, .chapter-title + .opening-paragraph, h1 + p.paragraph { margin-top: 3.4em; }
-.chapter-subtitle { margin: 0 0 2.72em; }
+h1 + p.paragraph, h1 + .opening-paragraph, h1 + .body-paragraph, h1 + .dialogue, h1 + .quote, h1 + .verse, h1 + .epigraph, h1 + .list, h1 + .table, h1 + .toc-entry, .chapter-title + .opening-paragraph { margin-top: 4.9em; }
+.chapter-subtitle { margin: 0 0 4.17em; }
 /* Title, front and back matter */
 .half-title { font-size: 1.4em; font-weight: 700; }
-.book-title { font-size: 2.5em; line-height: 1.15; font-weight: 700; }
+.book-title { font-size: 2.5em; line-height: 1.25; font-weight: 700; }
 .subtitle { font-size: 1.1em; font-style: italic; }
 .author-name { font-family: "Playfair Display", Georgia, "Times New Roman", Times, serif; font-size: 1.15em; letter-spacing: .08em; }
 .publisher { font-size: .75em; letter-spacing: .14em; text-transform: uppercase; }
@@ -17,3 +17,16 @@ h1 + .opening-paragraph, .chapter-title + .opening-paragraph, h1 + p.paragraph {
 .part-number { font-size: .95em; letter-spacing: .16em; text-transform: uppercase; }
 .part-title { font-size: 1.7em; font-weight: 700; }
 h2, h2.section-title, p.section-title { font-family: "Playfair Display", Georgia, "Times New Roman", Times, serif; }
+.chapter-number { margin-bottom: .83em; }
+/* Chapter opening */
+h1::after, .chapter-title::after { content: none; }
+h1::before, .chapter-title::before { content: ""; display: block; width: 7.5rem; max-width: 90%; height: 1.5rem; margin: 0 auto .9rem; }
+.book-title::before, .contents-title::before, .part-title::before { content: none; }
+/* Long words stay whole on a phone. */
+@media (max-width: 26em) {
+  h1, .chapter-title { font-size: 1.4em; }
+}
+/* Copyright page */
+.copyright, .isbn, .copyright + .publisher { margin: 0 10% .85em 10%; font-size: .72em; line-height: 1.5; text-align: center; }
+.copyright:first-child, .isbn:first-child { margin-top: 5em; font-weight: bold; }
+.copyright:first-child::before { content: ""; display: block; width: 6rem; max-width: 90%; height: 1.4rem; margin: 0 auto 1.2rem; }

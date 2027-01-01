@@ -130,6 +130,13 @@ NUMBERED = re.compile(
     re.IGNORECASE,
 )
 
+# Short enough to set very large beside or above a title.
+NUMERAL = re.compile(rf"(?=.{{1,4}}$)(?:\d{{1,3}}|{ROMAN})\.?", re.IGNORECASE)
+
+
+def block_text(block):
+    return "".join(r.text or "" for r in block.runs)
+
 
 def slug(text):
     return re.sub(r"[^a-z0-9]+", "-", (text or "").casefold()).strip("-")
@@ -572,6 +579,8 @@ class Markup:
             else:
                 names.append(self.classes.get(block.id))
         names.append(role)
+        if role == "chapter-number" and NUMERAL.fullmatch(block_text(block).strip()):
+            names.append("numeral")
         if block.borderless:
             names.append("borderless")
         if (

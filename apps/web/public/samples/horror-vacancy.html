@@ -126,6 +126,14 @@ th p {
   text-align: left;
 }
 
+body {
+  margin: 5%;
+  overflow-wrap: break-word;
+  font-size: 1em;
+  line-height: 1.5;
+  text-align: justify;
+}
+
 p {
   font-size: 1em;
   orphans: 2;
@@ -134,13 +142,33 @@ p {
   text-indent: 1.3em;
 }
 
+h1,
+.chapter-title,
+.book-title,
+.subtitle,
+.copyright {
+  text-wrap: balance;
+}
+
 h1 + p,
 .scene-break + p {
   text-indent: 0;
 }
 
-h1 + p {
-  margin-top: 2em;
+h1 + p,
+h1 + div,
+h1 + ul,
+h1 + ol,
+h1 + table,
+h1 + figure,
+h1 + blockquote,
+h1 + h2 {
+  margin-top: 3.6em;
+}
+
+h1 + .chapter-subtitle,
+.chapter-title + .chapter-subtitle {
+  margin-top: 1em;
 }
 
 .book-title,
@@ -153,21 +181,12 @@ h1 + p {
   text-indent: 0;
 }
 
-.copyright {
-  font-size: .75em;
-  line-height: 1.45;
-  margin: 0 10% .9em;
-  text-align: center;
-  text-indent: 0;
-  overflow-wrap: anywhere;
-}
-
 .dedication + .dedication {
   margin-top: 0;
 }
 
-.copyright:first-child {
-  margin-top: 5em;
+.chapter-number.numeral {
+  letter-spacing: 0;
 }
 
 .chapter-number + .chapter-title {
@@ -178,21 +197,29 @@ h1 + p {
 
 h1::after,
 .chapter-title::after,
-.book-title::after {
-  content: "";
-  display: block;
-  width: 7.5rem;
-  max-width: 90%;
-  height: 1.5rem;
-  margin: .65rem auto 0;
+.book-title::after,
+.copyright:first-child::before,
+h1::before,
+.chapter-title::before {
   background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxODAiIGhlaWdodD0iMzYiIHZpZXdCb3g9Ii05MCAtMTggMTgwIDM2IiBmaWxsPSJub25lIiBzdHJva2U9IiM2NDY0NjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLXdpZHRoPSIxLjQ1Ij4KICA8cGF0aCBkPSJNMjIgLTJIODFNMjIgMkg4MU03MyAtNVY1IiBzdHJva2Utd2lkdGg9IjEuNCIgZmlsbD0ibm9uZSIvPgogIDxnIHRyYW5zZm9ybT0ic2NhbGUoLTEgMSkiPgogICAgPHBhdGggZD0iTTIyIC0ySDgxTTIyIDJIODFNNzMgLTVWNSIgc3Ryb2tlLXdpZHRoPSIxLjQiIGZpbGw9Im5vbmUiLz4KICA8L2c+CiAgPHBhdGggZD0iTS0yIC0xQTYgNiAwIDEgMSAyIC0xTDUgMTJILTVaIiBzdHJva2Utd2lkdGg9IjAuOCIgZmlsbD0iIzY0NjQ2NCIvPgo8L3N2Zz4K");
   background-repeat: no-repeat;
   background-position: center;
   background-size: contain;
 }
 
+h1::after,
+.chapter-title::after,
 .book-title::after {
-  margin-top: 1rem;
+  content: "";
+  display: block;
+  width: 7.5rem;
+  max-width: 90%;
+  height: 1.5rem;
+  margin: 1rem auto 0;
+}
+
+.book-title::after {
+  margin-top: 1.25rem;
 }
 
 @media (max-width: 24em) {
@@ -207,6 +234,11 @@ h1::after,
     letter-spacing: .04em;
     margin-left: 0;
     margin-right: 0;
+  }
+
+  body .copyright {
+    margin-left: 4%;
+    margin-right: 4%;
   }
 }
 
@@ -232,12 +264,24 @@ h3 {
   text-indent: 1.3em;
 }
 
+@media (max-width: 26em) {
+  body,
+  .opening-paragraph,
+  .body-paragraph,
+  .dialogue {
+    text-align: left;
+  }
+}
+
+@media (max-width: 21em) {
+  body h1,
+  body .chapter-title {
+    font-size: 1.1em;
+    letter-spacing: 0;
+  }
+}
+
 body {
-  margin: 5%;
-  overflow-wrap: break-word;
-  font-size: 1em;
-  line-height: 1.5;
-  text-align: justify;
   font-family: "Crimson Text", "Times New Roman", Times, serif;
 }
 
@@ -248,34 +292,12 @@ h1,
   font-family: "Cabin", "Trebuchet MS", Tahoma, Arial, sans-serif;
 }
 
-h1,
-.chapter-title {
-  line-height: 1.2;
-  font-family: "Cabin", Arial, Helvetica, sans-serif;
-  font-size: 1.3em;
-  font-weight: bold;
-  text-align: left;
-  margin: 4em 0 .4em;
-  letter-spacing: .16em;
-  text-transform: uppercase;
-}
-
-.chapter-number {
-  margin: 3.5em 0 .5em;
-  font-family: "Cabin", Arial, Helvetica, sans-serif;
-  font-size: 1em;
-  font-weight: bold;
-  text-align: left;
-  margin-bottom: .2em;
-  letter-spacing: .12em;
-}
-
 .chapter-subtitle {
   break-after: avoid;
   font-size: .95em;
   font-style: italic;
   text-align: left;
-  margin: 0 0 3em;
+  margin: 0 0 5.01em;
 }
 
 h1 + .opening-paragraph::first-letter,
@@ -288,8 +310,10 @@ h1 + .opening-paragraph::first-letter,
 }
 
 h1 + .opening-paragraph,
+h1 + .body-paragraph,
+h1 + .dialogue,
 .chapter-title + .opening-paragraph {
-  margin-top: 3em;
+  margin-top: 5.6em;
 }
 
 h1::after,
@@ -318,7 +342,7 @@ h1::after,
 .book-title {
   margin: 2.2em 0 .5em;
   font-size: 2.1em;
-  line-height: 1.15;
+  line-height: 1.25;
   text-transform: uppercase;
   letter-spacing: .16em;
   font-weight: 700;
@@ -334,7 +358,7 @@ h1::after,
 }
 
 .author-name {
-  margin: 2.4em 0 .6em;
+  margin: 4em 0 .6em;
   font-family: "Cabin", "Trebuchet MS", Tahoma, Arial, sans-serif;
   font-size: 1.1em;
   letter-spacing: .16em;
@@ -354,6 +378,63 @@ h2 {
   text-align: center;
   text-indent: 0;
   font-family: "Cabin", "Trebuchet MS", Tahoma, Arial, sans-serif;
+}
+
+h1,
+.chapter-title {
+  line-height: 1.3;
+  font-family: "Cabin", Arial, Helvetica, sans-serif;
+  font-size: 1.3em;
+  font-weight: bold;
+  text-align: left;
+  margin: 4em 0 .4em;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  margin-top: 6.15em;
+}
+
+.chapter-number {
+  font-variant-numeric: lining-nums;
+  margin: 3.5em 0 .5em;
+  font-family: "Cabin", Arial, Helvetica, sans-serif;
+  font-size: 1em;
+  font-weight: bold;
+  text-align: left;
+  margin-bottom: .45em;
+  letter-spacing: .12em;
+  margin-top: 8em;
+}
+
+@media (max-width: 26em) {
+  h1,
+  .chapter-title {
+    margin-top: 4.23em;
+  }
+
+  .chapter-number {
+    margin-top: 5.5em;
+  }
+}
+
+.copyright {
+  text-indent: 0;
+  overflow-wrap: anywhere;
+  margin: 0 18% .9em 0%;
+  font-size: .73em;
+  line-height: 1.5;
+  text-align: left;
+}
+
+.copyright:first-child {
+  margin-top: 9em;
+  font-family: "Cabin", "Trebuchet MS", Tahoma, Arial, sans-serif;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.copyright:last-child {
+  padding-bottom: 1.4em;
+  border-bottom: 1px solid #888;
 }
 
 p,
@@ -389,7 +470,7 @@ p:empty {
   </section><section data-spine="Dedication">
     <p class="dedication">For whoever left the hall light on</p>
   </section><section data-spine="1 — Room Nine">
-    <p class="chapter-number">1</p>
+    <p class="chapter-number numeral">1</p>
     <h1 class="chapter-title">Room Nine</h1>
     <p class="chapter-subtitle">The Marrow Inn, off season</p>
     <p class="opening-paragraph">The inn had eight rooms, and on the third night a woman came down to breakfast and asked who was staying in the ninth.</p>

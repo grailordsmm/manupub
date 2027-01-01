@@ -4,15 +4,15 @@ h1, .chapter-title { font-size: 1.15em; letter-spacing: .15em; text-transform: u
 .chapter-number { font-size: .95em; letter-spacing: .2em; text-transform: uppercase; font-weight: bold; }
 .chapter-subtitle { font-size: .9em; font-family: "Cabin", Arial, Helvetica, sans-serif; letter-spacing: .08em; }
 h1 + .opening-paragraph::first-letter, .chapter-title + .opening-paragraph::first-letter, .chapter-subtitle + .opening-paragraph::first-letter, h1 + p.paragraph::first-letter { float: left; font-size: 2.2em; line-height: 0.85; padding: .06em .08em 0 0; }
-h1 + .opening-paragraph, .chapter-title + .opening-paragraph, h1 + p.paragraph { margin-top: 2.3em; }
-.chapter-subtitle { margin: 0 0 1.84em; }
+h1 + p.paragraph, h1 + .opening-paragraph, h1 + .body-paragraph, h1 + .dialogue, h1 + .quote, h1 + .verse, h1 + .epigraph, h1 + .list, h1 + .table, h1 + .toc-entry, .chapter-title + .opening-paragraph { margin-top: 3.6em; }
+.chapter-subtitle { margin: 0 0 3.4em; }
 h1::after, .chapter-title::after { width: 9rem; height: 1.8rem; }
 .scene-break { letter-spacing: .2em; margin: 1.6em auto; }
 .scene-break::before, .scene-break::after { content: ""; display: inline-block; width: 2.25em; max-width: 12%; vertical-align: .41em; border-top: 3px double #777; margin: 0 .5em; }
 .scene-break + .opening-paragraph::first-line { font-family: "Cabin", Arial, Helvetica, sans-serif; font-size: .95em; letter-spacing: .035em; }
 /* Title, front and back matter */
 .half-title { font-size: 1.4em; text-transform: uppercase; letter-spacing: .15em; font-weight: 400; }
-.book-title { font-size: 2em; line-height: 1.15; text-transform: uppercase; letter-spacing: .15em; font-weight: 400; border: 1px solid #888; padding: 1em .6em; margin: 2em 8% .9em; }
+.book-title { font-size: 2em; line-height: 1.25; text-transform: uppercase; letter-spacing: .15em; font-weight: 400; border: 1px solid #888; padding: 1em .6em; margin: 2em 8% .9em; }
 .subtitle { font-family: "Cabin", "Trebuchet MS", Tahoma, Arial, sans-serif; font-size: .85em; font-style: normal; letter-spacing: .12em; text-transform: uppercase; }
 .author-name { font-family: "Cabin", "Trebuchet MS", Tahoma, Arial, sans-serif; font-size: 1.15em; letter-spacing: .08em; }
 .publisher { font-family: "Cabin", "Trebuchet MS", Tahoma, Arial, sans-serif; font-size: .75em; letter-spacing: .14em; text-transform: uppercase; }
@@ -21,3 +21,8 @@ h1::after, .chapter-title::after { width: 9rem; height: 1.8rem; }
 .part-number { font-family: "Cabin", "Trebuchet MS", Tahoma, Arial, sans-serif; font-size: .95em; letter-spacing: .16em; text-transform: uppercase; }
 .part-title { font-size: 1.4em; text-transform: uppercase; letter-spacing: .15em; font-weight: 400; border: 1px solid #888; padding: 1em .6em; margin: 3em 8% 1.5em; }
 h2, h2.section-title, p.section-title { font-family: "Cabin", "Trebuchet MS", Tahoma, Arial, sans-serif; }
+/* Copyright page */
+.copyright, .isbn, .copyright + .publisher { margin: 0 9% .9em 9%; font-size: .72em; line-height: 1.45; text-align: center; }
+.copyright:first-child, .isbn:first-child { margin-top: 4em; letter-spacing: .1em; text-transform: uppercase; padding-top: 1.4em; border-top: 1px solid #888; }
+.copyright:last-child, .isbn:last-child, .copyright + .publisher:last-child { padding-bottom: 1.4em; border-bottom: 1px solid #888; }
+.copyright + .publisher { font-family: "Libre Baskerville", Georgia, "Times New Roman", Times, serif; }

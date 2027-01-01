@@ -1,14 +1,14 @@
 body { font-family: "Libre Baskerville", Georgia, "Times New Roman", Times, serif; }
 .half-title, .book-title, .part-number, .part-title, .chapter-number, .contents-title, h1, .chapter-title { font-family: "Crimson Text", "Times New Roman", Times, serif; }
 h1, .chapter-title { font-size: 1.4em; font-style: italic; font-weight: normal; letter-spacing: .04em; margin: 3em 0 .5em; }
-.chapter-number { font-size: 1.1em; font-style: italic; color: #777; }
-.chapter-subtitle { font-size: .75em; letter-spacing: .12em; text-transform: uppercase; margin: 0 0 2.8em; }
+.chapter-number { font-size: 1.1em; font-style: italic; color: #777; margin-bottom: .53em; }
+.chapter-subtitle { font-size: .75em; letter-spacing: .12em; text-transform: uppercase; margin: 0 0 5.55em; }
 h1 + .opening-paragraph::first-letter, .chapter-title + .opening-paragraph::first-letter, .chapter-subtitle + .opening-paragraph::first-letter, h1 + p.paragraph::first-letter { float: left; font-size: 3em; line-height: .8; padding: .06em .08em 0 0; color: #888; }
-h1 + .opening-paragraph, .chapter-title + .opening-paragraph, h1 + p.paragraph { margin-top: 2.8em; }
+h1 + p.paragraph, h1 + .opening-paragraph, h1 + .body-paragraph, h1 + .dialogue, h1 + .quote, h1 + .verse, h1 + .epigraph, h1 + .list, h1 + .table, h1 + .toc-entry, .chapter-title + .opening-paragraph { margin-top: 4.9em; }
 h1::after, .chapter-title::after { width: 7rem; height: 1.4rem; }
 /* Title, front and back matter */
 .half-title { font-size: 1.4em; letter-spacing: .06em; font-weight: 700; }
-.book-title { font-size: 2em; line-height: 1.15; letter-spacing: .06em; font-weight: 700; }
+.book-title { font-size: 2em; line-height: 1.25; letter-spacing: .06em; font-weight: 700; }
 .subtitle { font-size: 1.1em; font-style: italic; }
 .author-name { font-family: "Crimson Text", "Times New Roman", Times, serif; font-size: 1.1em; font-weight: bold; letter-spacing: .18em; text-transform: uppercase; }
 .publisher { font-size: .75em; letter-spacing: .14em; text-transform: uppercase; }
@@ -17,3 +17,7 @@ h1::after, .chapter-title::after { width: 7rem; height: 1.4rem; }
 .part-number { font-size: .95em; letter-spacing: .16em; text-transform: uppercase; }
 .part-title { font-size: 1.8em; letter-spacing: .06em; font-weight: 700; }
 h2, h2.section-title, p.section-title { font-family: "Crimson Text", "Times New Roman", Times, serif; }
+/* Copyright page */
+.copyright, .isbn, .copyright + .publisher { margin: 0 12% 1em 12%; font-size: .74em; line-height: 1.5; text-align: center; }
+.copyright:first-child, .isbn:first-child { margin-top: 6em; font-style: italic; }
+.copyright:last-child, .isbn:last-child, .copyright + .publisher:last-child { font-style: italic; }

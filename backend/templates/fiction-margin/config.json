@@ -1,9 +1,9 @@
 {
   "id": "fiction-margin",
-  "version": 3,
+  "version": 5,
   "genre": "fiction",
   "name": "Margin",
-  "description": "A small dot accents a heading aligned to the right.",
+  "description": "A fine line runs down the right edge beside a quiet heading.",
   "dropCaps": true,
   "indent": true
 }

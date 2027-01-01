@@ -1,9 +1,9 @@
 {
   "id": "poetry-wayfarer",
-  "version": 3,
+  "version": 5,
   "genre": "poetry",
   "name": "Wayfarer",
-  "description": "A path arrow sits beneath bold, left-aligned titles.",
+  "description": "The number leads the title on one line, with a path arrow beneath.",
   "dropCaps": false,
   "indent": true
 }

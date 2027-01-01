@@ -1,16 +1,23 @@
 body { font-size: 1em; line-height: 1.5; text-align: justify; }
 p { margin: 0; text-indent: 1.3em; }
-h1, .chapter-title { margin: 3em 0 .5em; font-weight: normal; line-height: 1.2; text-align: center; }
+h1, .chapter-title { margin: 3em 0 .5em; font-weight: normal; line-height: 1.3; text-align: center; }
+h1, .chapter-title, .book-title, .subtitle, .part-title, .copyright { text-wrap: balance; }
+/* Full-height figures, so a lone old-style 1 does not look like a small capital. */
+.chapter-number, .part-number { font-variant-numeric: lining-nums; }
 h1 + p, .scene-break + p { text-indent: 0; }
-h1 + p { margin-top: 2em; }
+h1 + p, h1 + div, h1 + ul, h1 + ol, h1 + table, h1 + figure, h1 + blockquote, h1 + h2 { margin-top: 3.6em; }
+/* A subtitle belongs to the title, so it clears the divider but not the pause. */
+h1 + .chapter-subtitle, .chapter-title + .chapter-subtitle { margin-top: 1em; }
 .half-title, .book-title, .subtitle, .author-name, .publisher, .dedication, .part-number, .part-title, .chapter-number, .chapter-subtitle, .caption { text-align: center; text-indent: 0; }
 .half-title { font-size: 1.5em; margin: 5em 0 2em; }
 .book-title { font-size: 2.4em; font-weight: normal; margin: 2.2em 0 .5em; }
 .subtitle { font-size: 1.1em; font-style: italic; margin: 0 0 1.6em; }
 .tagline { text-align: center; text-indent: 0; font-size: .95em; margin: 0 8% 1.2em; break-before: avoid; break-after: avoid; }
-.author-name { font-size: 1.2em; margin: 2.4em 0 .6em; }
+.author-name { font-size: 1.2em; margin: 4em 0 .6em; }
 .publisher { font-size: .85em; margin: 4em 0 0; }
 .copyright, .isbn { font-size: .75em; line-height: 1.45; margin: 0 10% .9em; text-align: center; text-indent: 0; overflow-wrap: anywhere; }
+/* A publisher line among the notices reads as one of them. */
+.copyright + .publisher { letter-spacing: normal; text-transform: none; text-indent: 0; }
 .dedication { font-style: italic; line-height: 1.6; margin: 6em 15% 1em; }
 .dedication + .dedication { margin-top: 0; }
 .epigraph { font-size: .95em; font-style: italic; margin: 0 12% .6em; text-align: left; text-indent: 0; }
@@ -24,29 +31,35 @@ p.contents-title, p.foreword, p.preface, p.introduction, p.prologue, p.epilogue,
 .part-title { font-size: 2em; font-weight: normal; margin: 3em 0 1.5em; }
 .part-number + .part-title { margin-top: 0; }
 .chapter-number { font-size: 1.1em; margin: 3.5em 0 .5em; }
+/* Figures or a short Roman numeral. Worded labels keep the label size. */
+.chapter-number.numeral { letter-spacing: 0; }
 .chapter-number + .chapter-title { margin-top: 0; }
 .chapter-subtitle { font-size: 1em; margin: 0 0 2em; break-after: avoid; }
 /* The same decorative resource follows the heading with or without a number.
    Keep the heading text, navigation labels and author-supplied breaks intact. */
+h1::after, .chapter-title::after, .book-title::after, .contents-title::after, .part-title::after, .copyright:first-child::before, h1::before, .chapter-title::before {
+  background-image: url("divider.svg");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+}
 h1::after, .chapter-title::after, .book-title::after, .contents-title::after, .part-title::after {
   content: "";
   display: block;
   width: 7.5rem;
   max-width: 90%;
   height: 1.5rem;
-  margin: .65rem auto 0;
-  background-image: url("divider.svg");
-  background-repeat: no-repeat;
-  background-position: center;
-  background-size: contain;
+  margin: 1rem auto 0;
 }
-.book-title::after, .part-title::after { margin-top: 1rem; }
+.book-title::after, .part-title::after { margin-top: 1.25rem; }
 .contents-title::after { width: 6rem; height: 1.2rem; }
 @media (max-width: 24em) {
   body .book-title, body .part-title { font-size: 1.65em; letter-spacing: .04em; margin-left: 0; margin-right: 0; }
   body .chapter-title { letter-spacing: .04em; margin-left: 0; margin-right: 0; }
+  body .copyright, body .isbn, body .copyright + .publisher { margin-left: 4%; margin-right: 4%; }
 }
 h2, h2.section-title, p.section-title { font-size: 1.25em; font-weight: bold; margin: 1.8em 0 .7em; text-align: center; text-indent: 0; }
+h1 + h2.section-title, h1 + p.section-title { margin-top: 2.8em; }
 h3, .subheading { font-size: 1.1em; font-weight: bold; margin: 1.4em 0 .5em; text-align: left; text-indent: 0; break-after: avoid; }
 .opening-paragraph { margin: 0; text-align: justify; text-indent: 0; }
 .body-paragraph, .dialogue { margin: 0; text-align: justify; text-indent: 1.3em; }
@@ -61,3 +74,11 @@ p.table { margin: 0 0 .3em; text-indent: 0; }
 .footnotes, .endnotes { font-size: .85em; line-height: 1.35; margin: .8em 0; text-align: left; text-indent: 0; }
 h1.endnotes { font-size: 1.5em; text-align: center; }
 p.author-contact { margin: .6em 0; text-align: left; text-indent: 0; overflow-wrap: anywhere; }
+/* Justified lines open wide gaps between words on a phone. */
+@media (max-width: 26em) {
+  body, .opening-paragraph, .body-paragraph, .dialogue { text-align: left; }
+}
+/* The smallest screens, or larger text on a phone. */
+@media (max-width: 21em) {
+  body h1, body .chapter-title { font-size: 1.1em; letter-spacing: 0; }
+}

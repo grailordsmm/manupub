@@ -2,14 +2,14 @@ body { font-family: "EB Garamond", "Times New Roman", Times, serif; }
 .half-title, .book-title, .part-number, .part-title, .chapter-number, .contents-title, h1, .chapter-title { font-family: "Cormorant Garamond", "Times New Roman", Times, serif; }
 h1, .chapter-title { font-size: 1.5em; font-weight: normal; letter-spacing: .1em; text-transform: uppercase; margin: 2.6em 0 .4em; }
 .chapter-number { font-size: 1.05em; letter-spacing: .14em; }
-.chapter-subtitle { font-size: .8em; letter-spacing: .14em; text-transform: uppercase; margin: 0 0 2em; }
+.chapter-subtitle { font-size: .8em; letter-spacing: .14em; text-transform: uppercase; margin: 0 0 4.67em; }
 h1 + .opening-paragraph::first-letter, .chapter-title + .opening-paragraph::first-letter, .chapter-subtitle + .opening-paragraph::first-letter, h1 + p.paragraph::first-letter { float: left; font-size: 3em; line-height: .8; padding: .06em .08em 0 0; }
 h1 + .opening-paragraph::first-line, .chapter-title + .opening-paragraph::first-line, .chapter-subtitle + .opening-paragraph::first-line, h1 + p.paragraph::first-line { font-variant: small-caps; letter-spacing: .06em; }
 .scene-break + .opening-paragraph::first-line, .scene-break + p.paragraph::first-line { font-variant: small-caps; letter-spacing: .06em; }
-h1 + .opening-paragraph, .chapter-title + .opening-paragraph, h1 + p.paragraph { margin-top: 2em; }
+h1 + p.paragraph, h1 + .opening-paragraph, h1 + .body-paragraph, h1 + .dialogue, h1 + .quote, h1 + .verse, h1 + .epigraph, h1 + .list, h1 + .table, h1 + .toc-entry, .chapter-title + .opening-paragraph { margin-top: 4.4em; }
 /* Title, front and back matter */
 .half-title { font-size: 1.4em; text-transform: uppercase; letter-spacing: .06em; font-weight: 400; }
-.book-title { font-size: 1.8em; line-height: 1.15; text-transform: uppercase; letter-spacing: .06em; font-weight: 400; border: 3px double #888; padding: 1em .6em; margin: 2em 8% .9em; }
+.book-title { font-size: 1.8em; line-height: 1.25; text-transform: uppercase; letter-spacing: .06em; font-weight: 400; border: 3px double #888; padding: 1em .6em; margin: 2em 8% .9em; }
 .subtitle { font-size: .85em; font-style: normal; letter-spacing: .12em; text-transform: uppercase; }
 .author-name { font-family: "Cormorant Garamond", "Times New Roman", Times, serif; font-size: 1.2em; }
 .publisher { font-size: .75em; letter-spacing: .14em; text-transform: uppercase; }
@@ -18,3 +18,11 @@ h1 + .opening-paragraph, .chapter-title + .opening-paragraph, h1 + p.paragraph {
 .part-number { font-size: .95em; letter-spacing: .16em; text-transform: uppercase; }
 .part-title { font-size: 1.5em; text-transform: uppercase; letter-spacing: .06em; font-weight: 400; border: 3px double #888; padding: 1em .6em; margin: 3em 8% 1.5em; }
 h2, h2.section-title, p.section-title { font-family: "Cormorant Garamond", "Times New Roman", Times, serif; }
+/* Long words stay whole on a phone. */
+@media (max-width: 26em) {
+  h1, .chapter-title { font-size: 1.4em; }
+}
+/* Copyright page */
+.copyright, .isbn, .copyright + .publisher { margin: 0 8%; padding: 0 1.6em .9em; border-left: 3px double #888; border-right: 3px double #888; font-size: .78em; line-height: 1.5; text-align: center; }
+.copyright:first-child, .isbn:first-child { margin-top: 5em; letter-spacing: .1em; text-transform: uppercase; padding-top: 1.6em; border-top: 3px double #888; }
+.copyright:last-child, .isbn:last-child, .copyright + .publisher:last-child { padding-bottom: 1.6em; border-bottom: 3px double #888; }

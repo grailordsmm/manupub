@@ -1,9 +1,9 @@
 {
   "id": "romance-starlit",
-  "version": 3,
+  "version": 5,
   "genre": "romance",
   "name": "Starlit",
-  "description": "Paired stars sit beneath playful serif headings.",
+  "description": "Paired stars shine above playful serif headings.",
   "dropCaps": false,
   "indent": true
 }

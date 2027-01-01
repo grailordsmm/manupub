@@ -1,9 +1,9 @@
 {
   "id": "romance-rom-com",
-  "version": 3,
+  "version": 5,
   "genre": "romance",
   "name": "Rom-Com",
-  "description": "Two tilted hearts frame a bold title. Narrator names appear in lighter type when present.",
+  "description": "A large chapter number stands beside a bold title and two tilted hearts.",
   "dropCaps": false,
   "indent": true
 }
