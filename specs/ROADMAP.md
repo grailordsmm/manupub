@@ -60,7 +60,8 @@ Before a public launch:
 - Set up Resend for the contact form as the [launch gate](DEPLOYMENT.md#public-launch-gate) describes, then send a real message. Only a simulated Resend has been tested.
 - Set up the deletion of emailed books 30 days after the work is finished, which the privacy policy promises. Nothing automates it.
 - Mention on the privacy page that the theme choice stays in the browser's local storage.
-- Decide on the limit of 120 CPU seconds per job before staging accepts PDF. A 12-page scan used 37.
+- Measure long and scanned PDFs on the server. Production allows 280 processor seconds and 300 seconds in total per conversion.
+- Check the [production install](DEPLOYMENT.md#linux-production-profile) on the real server: systemd limits, AppArmor, CloudPanel, Turnstile and a reboot.
 
 Conversion:
 

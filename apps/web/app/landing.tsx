@@ -142,7 +142,7 @@ export function Drop({
       }}
     >
       <Formats staging={!inputs.includes("pdf")} />
-      {caps?.siteKey && (
+      {caps?.testing && (
         <p className="text-center font-medium">
           For testing only. Use a made-up sample file. Don’t upload a real
           manuscript.

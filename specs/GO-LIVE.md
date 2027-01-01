@@ -1,6 +1,6 @@
 # Go-live plan with PDF
 
-Proposed on 2027-01-01. Nothing here is built or tested. The goal is that manupub.com offers the same conversions as the local app, including PDF, behind public protections. The [public launch gate](DEPLOYMENT.md#public-launch-gate) stays the final check.
+Proposed on 2027-01-01. Steps 1 to 5 are now built as described in the [production profile](DEPLOYMENT.md#linux-production-profile), with the checks listed there. The rest of this page records the state before that. The goal is that manupub.com offers the same conversions as the local app, including PDF, behind public protections. The [public launch gate](DEPLOYMENT.md#public-launch-gate) stays the final check.
 
 ## Where the code stands
 

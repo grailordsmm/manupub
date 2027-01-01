@@ -192,6 +192,8 @@ def execute(key, revision, task):
                     str(work),
                     os.environ["MANUPUB_RUNTIME"],
                 ]
+            elif os.getenv("MANUPUB_PROFILE") == "production":
+                command = [sys.executable, "-m", "backend.workers.linux", str(work)]
             with (work / "progress").open("wb") as log:
                 proc = subprocess.Popen(
                     command,
@@ -273,12 +275,13 @@ def main():
                 print("Cleanup unavailable. Retrying.", file=sys.stderr)
             time.sleep(2)
     elif sys.argv[1:] in (["standard"], ["heavy"]):
-        if os.getenv("MANUPUB_PROFILE") == "staging":
+        profile = os.getenv("MANUPUB_PROFILE")
+        if profile == "staging" and sys.argv[1] != "standard":
+            sys.exit("Heavy routes disabled on staging")
+        if profile in ("staging", "production"):
             from .health import heartbeat
 
-            if sys.argv[1] != "standard":
-                sys.exit("Heavy routes disabled on staging")
-            heartbeat(store)
+            heartbeat(store, sys.argv[1])
         SimpleWorker(
             [store.queue(sys.argv[1] == "heavy")],
             connection=store.db,

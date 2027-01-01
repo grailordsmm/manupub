@@ -22,13 +22,13 @@ This is a target topology. No server, production credentials or deployed service
 
 The [security page](../apps/web/app/security/page.tsx) and [privacy policy](../apps/web/app/privacy/page.tsx) describe the service as it must run in public. By owner decision on 2026-12-28 these are launch requirements, not verified facts. Test each one at both Hetzner locations, Falkenstein and Ashburn, before the pages go public, or remove the claim.
 
-- Every conversion, including DOC and PDF, runs isolated without network access. Only the Windows staging profile does this today, for DOCX and EPUB. Its runtime can also convert PDF, but the staging API does not accept PDF uploads.
+- Every conversion, including DOC and PDF, runs isolated without network access. The [Linux production profile](#linux-production-profile) does this for every format but has not run on a real server. The Windows staging profile covers DOCX and EPUB.
 - Every page uses HTTPS, and HTTP redirects to it. Cloudflare connects to the origin with Full (strict) encryption.
 - The owner confirmed the incident response promise on 2026-12-28. Someone monitors privacy@manupub.com for privacy requests and copyright concerns, and security@manupub.com for security reports. Both addresses moved to manupub.com on 2026-12-30. The owner has not yet confirmed that they receive mail there.
 - Backups and host snapshots exclude the job directory and Redis.
 - Host, proxy and Cloudflare logs omit request details.
 - Turnstile and request limits run on the public server.
-- The origin accepts traffic from Cloudflare only. Caddy takes the visitor address from CF-Connecting-IP after confirming the peer is Cloudflare. Today it uses the peer address, so request limits would count many visitors together.
+- The origin accepts traffic from Cloudflare only. Caddy takes the visitor address from CF-Connecting-IP after confirming the peer is Cloudflare. The production profile reads that header. Restricting the origin to Cloudflare is a CloudPanel setting.
 - Cloudflare never caches /api. Web Analytics and other script injection stay off, because the page promises no analytics. Check which cookies Cloudflare sets against the page.
 - Someone monitors contact@manupub.com, which the [terms](../apps/web/app/terms/page.tsx) name for questions, refunds and copyright complaints. The owner has not yet confirmed that it receives mail.
 - The [contact form](../apps/web/app/contact/form.tsx) delivers. Verify manupub.com in Resend with its DNS records, set RESEND_API_KEY in the API process alone and send a test message. Use a key limited to sending. MANUPUB_CONTACT_FROM defaults to form@manupub.com and MANUPUB_CONTACT_TO to contact@manupub.com. Without the key the form is disabled and names the email address.
@@ -48,6 +48,12 @@ The [draft policy with payments](../apps/web/content/pages/privacy-with-payments
 - Send Creem no book titles or manuscript text.
 - Confirm that Creem accepts custom fixes and marketing services, or name the other payment company in the policy. Delete service files 30 days after the work is finished.
 - Update the security page, the deletion times in the FAQ and the retention contract in the same release.
+
+## Linux production profile
+
+`MANUPUB_PROFILE=production` runs on one Ubuntu or Debian server behind CloudPanel and Cloudflare, without Docker. The [installer and setup guide](../deploy/README.md) create systemd services for the API, which also serves the exported site, a standard and a heavy worker and cleanup. It needs the same settings as staging and takes the visitor address from CF-Connecting-IP, so the web server must accept traffic from Cloudflare only. Each conversion runs in [bubblewrap](../backend/workers/linux.py) without a network, seeing only code, tools and its own job. The worker service limits memory to 2 GB and tasks to 256. A conversion gets 280 processor seconds, set by MANUPUB_CPU_SECONDS, and 512 MB of work files. PDF is offered only while the heavy worker reports in.
+
+Checked on 2027-01-01 in an Ubuntu 24.04 container on Docker Desktop: the installer, readiness, one DOCX, one text PDF and one scanned PDF, and a probe that found no network, settings or other jobs. The Turnstile check was replaced for that run. systemd limits, AppArmor, CloudPanel, Cloudflare and a real server remain unchecked.
 
 ## Private Windows staging
 

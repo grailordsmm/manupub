@@ -15,6 +15,7 @@ export type Caps = {
   csrfToken: string;
   browserToken?: string | null;
   siteKey?: string | null;
+  testing?: boolean;
   currentJob: Job | null;
 };
 /* What the public service accepts. The landing page describes it until the API

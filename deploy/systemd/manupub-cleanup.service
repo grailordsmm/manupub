@@ -1,0 +1,15 @@
+[Unit]
+Description=Manupub file cleanup
+After=redis-server.service
+Wants=redis-server.service
+
+[Service]
+User=manupub
+WorkingDirectory=/opt/manupub/app
+EnvironmentFile=/etc/manupub/common.env
+ExecStart=/opt/manupub/venv/bin/python -m backend.workers.runner cleanup
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

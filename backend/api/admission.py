@@ -1,4 +1,4 @@
-"""Private staging admission. Only the configured reverse proxy supplies client IPs."""
+"""Public admission. Only the configured reverse proxy supplies client IPs."""
 
 import ipaddress
 import json
@@ -13,6 +13,15 @@ from ..jobs.store import QUEUE_LIMIT, Problem, check, digest
 
 def staging():
     return os.getenv("MANUPUB_PROFILE") == "staging"
+
+
+def production():
+    return os.getenv("MANUPUB_PROFILE") == "production"
+
+
+def public():
+    """Both server profiles require the bot check and request limits."""
+    return staging() or production()
 
 
 def configured():
@@ -83,8 +92,11 @@ def admit(store, request):
         "proxy",
         "Invalid gateway.",
     )
+    # Production sits behind Cloudflare, which overwrites this header. The web
+    # server must accept traffic from Cloudflare only.
+    header = "cf-connecting-ip" if production() else "x-manupub-ip"
     try:
-        ip = str(ipaddress.ip_address(request.headers.get("x-manupub-ip", "")))
+        ip = str(ipaddress.ip_address(request.headers.get(header, "")))
     except ValueError as exc:
         raise Problem(403, "proxy", "Invalid gateway.") from exc
     route = request.url.path.split("/")[2]

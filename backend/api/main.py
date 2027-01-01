@@ -1,4 +1,4 @@
-"""Anonymous API for loopback development and private staging."""
+"""Anonymous API for loopback development, private staging and production."""
 
 import hmac
 import json
@@ -210,7 +210,7 @@ async def unavailable(request, exc):
 
 @app.middleware("http")
 async def guard(request, call_next):
-    if admission.staging() and request.url.path.startswith("/api/"):
+    if admission.public() and request.url.path.startswith("/api/"):
         try:
             request.state.ip = await run_in_threadpool(admission.admit, store, request)
         except Problem as exc:
@@ -258,6 +258,13 @@ async def guard(request, call_next):
             "Referrer-Policy": "no-referrer",
         }
     )
+    path = request.url.path
+    if admission.production() and not path.startswith(("/api/", "/health/")):
+        # Pages of the site itself. Private answers above stay uncached.
+        response.headers["Cache-Control"] = "no-cache"
+        response.headers["X-Frame-Options"] = "SAMEORIGIN"
+        if path == "/reader.html" or path.startswith("/samples/"):
+            response.headers["X-Robots-Tag"] = "noindex"
     return response
 
 
@@ -282,7 +289,7 @@ def authorized(req, key):
 
 def browser_admission(request, csrf):
     # Only the explicitly enabled loopback UI can substitute for local form admission.
-    if admission.staging():
+    if admission.public():
         return None
     secret = os.getenv("MANUPUB_LOCAL_TOKEN")
     origin = urlsplit(os.getenv("MANUPUB_ORIGIN", "https://localhost:8000"))
@@ -309,13 +316,18 @@ def live():
 @app.get("/health/ready")
 def ready():
     check(
-        admission.staging() and admission.ready(store), 503, "unavailable", "Not ready."
+        admission.public() and admission.ready(store), 503, "unavailable", "Not ready."
     )
     return {"ready": True}
 
 
 def formats():
-    return ["docx", "epub"] if admission.staging() else list(FORMATS)
+    if admission.staging():
+        return ["docx", "epub"]
+    # PDF needs its own worker. Offer it only while that worker reports in.
+    if admission.production() and not store.db.get("mp:heavy"):
+        return [name for name in FORMATS if name != "pdf"]
+    return list(FORMATS)
 
 
 @app.get("/api/capabilities")
@@ -335,14 +347,15 @@ def capabilities(request: Request, response: Response):
         "browserToken": browser_admission(request, csrf),
         "currentJob": current,
         "inputs": formats(),
-        "siteKey": os.getenv("TURNSTILE_SITE_KEY") if admission.staging() else None,
+        "siteKey": os.getenv("TURNSTILE_SITE_KEY") if admission.public() else None,
         "maxBytes": LIMIT,
         "draftIdleSeconds": TTL,
         "templates": TEMPLATES,
         "externalAi": False,
         "outputs": ["epub"],
         "csrfToken": csrf,
-        "admission": "turnstile" if admission.staging() else "local-only",
+        "admission": "turnstile" if admission.public() else "local-only",
+        "testing": admission.staging(),
     }
 
 
@@ -354,7 +367,7 @@ def contact_status(request: Request, response: Response):
     return {
         "available": contact.configured(),
         "browserToken": browser_admission(request, csrf),
-        "siteKey": os.getenv("TURNSTILE_SITE_KEY") if admission.staging() else None,
+        "siteKey": os.getenv("TURNSTILE_SITE_KEY") if admission.public() else None,
         "csrfToken": csrf,
     }
 
@@ -362,7 +375,7 @@ def contact_status(request: Request, response: Response):
 @app.post("/api/contact", status_code=204)
 def contact_message(request: Request, form: contact.Message):
     check(contact.configured(), 503, "contact", "Contact form unavailable.")
-    if admission.staging():
+    if admission.public():
         admission.verify(form.turnstileToken, request.state.ip, "contact")
     else:
         local_admission(request, form.turnstileToken)
@@ -378,7 +391,7 @@ def upload(
     turnstileToken: Annotated[str, Form()],
     allowExternalAi: Annotated[bool, Form()],
 ):
-    if admission.staging():
+    if admission.public():
         admission.verify(turnstileToken, request.state.ip)
     else:
         local_admission(request, turnstileToken)
@@ -990,7 +1003,9 @@ def delete(request: Request, key: Id):
 
 
 # Static export only. No access to source files or private job storage.
-if not admission.staging() and os.getenv("MANUPUB_LOCAL_WEB") == "1":
+if admission.production() or (
+    not admission.staging() and os.getenv("MANUPUB_LOCAL_WEB") == "1"
+):
     app.mount(
         "/",
         StaticFiles(

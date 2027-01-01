@@ -182,7 +182,7 @@ export default function Home() {
                   Turn Your Manuscript Into an eBook
                 </h1>
                 <p className="mt-4 max-w-[34rem] type-lead text-muted-foreground lg:mt-5">
-                  {w.caps?.siteKey
+                  {w.caps?.testing
                     ? "Convert a sample DOCX file to EPUB or check a sample EPUB."
                     : (w.caps ?? offer).inputs.includes("pdf")
                       ? "Convert a Word file or PDF to EPUB, or check an existing EPUB."

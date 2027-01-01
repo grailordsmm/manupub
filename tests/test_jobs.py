@@ -779,6 +779,25 @@ def test_staging_fail_closed(client, monkeypatch):
     assert client.get("/health/ready").status_code == 503
 
 
+def test_production_admission(client, monkeypatch):
+    monkeypatch.setenv("MANUPUB_PROFILE", "production")
+    monkeypatch.delenv("MANUPUB_LOCAL_TOKEN")
+    for name, value in [
+        ("TURNSTILE_SECRET", "test"),
+        ("TURNSTILE_SITE_KEY", "public"),
+        ("MANUPUB_PROXY", "testclient"),
+    ]:
+        monkeypatch.setenv(name, value)
+    client.headers["X-Manupub-IP"] = "192.0.2.1"
+    assert client.get("/api/capabilities").status_code == 403
+    client.headers["CF-Connecting-IP"] = "192.0.2.1"
+    caps = client.get("/api/capabilities").json()
+    assert caps["admission"] == "turnstile" and not caps["testing"]
+    assert "pdf" not in caps["inputs"]
+    main.store.db.set("mp:heavy", "ok", ex=10)
+    assert "pdf" in client.get("/api/capabilities").json()["inputs"]
+
+
 @pytest.mark.parametrize(
     "result,status",
     [
