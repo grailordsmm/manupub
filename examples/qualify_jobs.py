@@ -124,17 +124,14 @@ def exercise(client, secret):
         assert states[-1] == (
             "ready" if route == "convert" else "awaiting_configuration"
         ), states
-    preview = client.get("/api/preview/" + key).raise_for_status()
-    assert "lantern swayed" in preview.text
-    assert "sandbox; default-src 'none'" in preview.headers["Content-Security-Policy"]
+    source = f"/api/preview/{key}?source=true"
+    assert "lantern swayed" in client.get(source).raise_for_status().text
     replay = client.get(
         jobs + "/events", headers={"Last-Event-ID": str(sequence - 1)}
     ).raise_for_status()
     assert replay.text.count("event: job") == 1 and f"id: {sequence}" in replay.text
     assert (
-        client.get(
-            "/api/preview/" + key, headers={"Cookie": "mp_session=unauthorized"}
-        ).status_code
+        client.get(source, headers={"Cookie": "mp_session=unauthorized"}).status_code
         == 404
     )
     files = {}

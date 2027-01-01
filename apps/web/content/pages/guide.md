@@ -1,5 +1,6 @@
 ---
-title: Word Formatting Guidelines
+title: Formatting Guide
+searchTitle: Word Manuscript Formatting Guide for eBooks
 description: How to set up a DOC or DOCX manuscript so it converts cleanly to an eBook, whether it is plain text or already formatted.
 draft: false
 guide: true
@@ -8,7 +9,7 @@ tipNote: In Word, select the title, then choose Home > Styles > Heading 1. This
 columns: Which Guide to Follow
 ---
 
-Your manuscript doesn’t need to look finished. It needs to be clear about what each line is: a chapter title, a scene break or ordinary text. These guidelines show how to do that in Word.
+Your manuscript doesn’t need to look finished. It needs to be clear about what each line is: a chapter title, a scene break or ordinary text. This guide shows how to do that in Word.
 
 Work on a copy, so your original stays as it is.
 

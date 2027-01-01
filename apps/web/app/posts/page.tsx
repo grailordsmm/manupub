@@ -1,9 +1,14 @@
 import { Site } from "@/components/site";
 import { Tag } from "@/components/tag";
 import { entries, formatDate } from "@/content";
+import { meta } from "@/seo";
 
 const description = "Guides to formatting manuscripts and publishing eBooks.";
-export const metadata = { title: "Blog | Manupub", description };
+export const metadata = meta(
+  "/posts/",
+  "eBook Formatting and EPUB Guides | Manupub",
+  "Practical guides to preparing a Word manuscript, formatting your eBook and converting it to EPUB.",
+);
 export default function Posts() {
   const posts = entries("posts");
   return (

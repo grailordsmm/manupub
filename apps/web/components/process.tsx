@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 
 /* The one frame for every wait: the book on the left, the work on the right.
-   It keeps its place from upload to the finished file, so nothing jumps. */
+   It keeps its place from upload to the finished file, and only grows when the
+   stages need more room than the window has. */
 export function Process({
   page,
   title,
@@ -14,7 +15,7 @@ export function Process({
   children: ReactNode;
 }) {
   return (
-    <div className="process grid md:h-(--panel-height) overflow-hidden [--pad:1rem] sm:[--pad:2rem] md:grid-cols-[2fr_3fr] lg:[--pad:3rem]">
+    <div className="process grid md:min-h-(--panel-height) overflow-hidden [--pad:1rem] sm:[--pad:2rem] md:grid-cols-[2fr_3fr] lg:[--pad:3rem]">
       <div
         aria-hidden="true"
         className="grid place-items-center bg-stage p-6 md:p-10"

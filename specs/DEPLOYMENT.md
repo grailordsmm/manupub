@@ -32,6 +32,7 @@ The [security page](../apps/web/app/security/page.tsx) and [privacy policy](../a
 - Cloudflare never caches /api. Web Analytics and other script injection stay off, because the page promises no analytics. Check which cookies Cloudflare sets against the page.
 - Someone monitors contact@manupub.com, which the [terms](../apps/web/app/terms/page.tsx) name for questions, refunds and copyright complaints. The owner has not yet confirmed that it receives mail.
 - The [contact form](../apps/web/app/contact/form.tsx) delivers. Verify manupub.com in Resend with its DNS records, set RESEND_API_KEY in the API process alone and send a test message. Use a key limited to sending. MANUPUB_CONTACT_FROM defaults to form@manupub.com and MANUPUB_CONTACT_TO to contact@manupub.com. Without the key the form is disabled and names the email address.
+- The public address is https://manupub.com, as [seo.ts](../apps/web/seo.ts) says. Other addresses, such as www, redirect to it. The public server sends `X-Robots-Tag: noindex` for /samples and /reader.html, as the [staging Caddyfile](../deploy/Caddyfile) does. Cloudflare does not block search crawlers or replace robots.txt.
 
 ### Payment launch gate
 

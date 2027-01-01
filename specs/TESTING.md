@@ -137,6 +137,10 @@ In Configure, check that each font group contains 12 names, the group label stay
 
 Run `python -m pytest tests/test_google_fonts.py`. Check that designs name bundled fonts with web-safe fallbacks and embed exactly those they use, that bundled files are intact, licensed and static, and that each choice reaches its elements in every design. Set CHROMIUM_PATH for the rendered checks and EPUBCHECK_JAR for package validation.
 
+## Finished EPUB in the web reader
+
+After changing the reader, build the web app, set CHROMIUM_PATH and run `python -m pytest tests/test_epub_reader.py`. It opens EPUB files in the real frame and checks their own styles and fonts, internal links, facing pages, right-to-left order, comic panels and read-aloud books and a hostile book that must neither run, navigate nor load anything. Firefox and WebKit are covered when their Playwright builds are installed.
+
 ## Live preview and unformatted manuscripts
 
 Run `python -m pytest tests/test_draft.py`. Check that typed blank lines, tabs and date lines give way to the design, that an unusual blank line stays, and that the draft holds the author’s text with every design. The [web journey](../examples/qualify_web.py) switches designs on the uploaded book and expects no new request except for fonts.

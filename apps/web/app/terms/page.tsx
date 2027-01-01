@@ -24,12 +24,13 @@ import {
   type Topic,
 } from "@/components/trust";
 import { Button } from "@/components/ui/button";
+import { meta } from "@/seo";
 
-export const metadata = {
-  title: "Terms of Service | Manupub",
-  description:
-    "The rules for using Manupub, in plain language. Your book stays yours, you check it before you publish, and you see any price before you pay.",
-};
+export const metadata = meta(
+  "/terms/",
+  "Terms of Service: Your Rights and Refunds | Manupub",
+  "The rules for using Manupub, in plain language. Your book stays yours, you check it before you publish, and you see any price before you pay.",
+);
 
 /* Change the date with the text. */
 const updated = ["2026-12-31", "December 31, 2026"];

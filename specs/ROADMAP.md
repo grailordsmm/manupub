@@ -60,7 +60,6 @@ Before a public launch:
 - Set up Resend for the contact form as the [launch gate](DEPLOYMENT.md#public-launch-gate) describes, then send a real message. Only a simulated Resend has been tested.
 - Set up the deletion of emailed books 30 days after the work is finished, which the privacy policy promises. Nothing automates it.
 - Mention on the privacy page that the theme choice stays in the browser's local storage.
-- Run `examples/qualify_web.py`, which was updated for the new header, footer and default format but not run since.
 - Decide on the limit of 120 CPU seconds per job before staging accepts PDF. A 12-page scan used 37.
 
 Conversion:
@@ -70,11 +69,8 @@ Conversion:
 
 Interface:
 
+- The preview of a finished EPUB was only checked in Chromium. Install the Firefox and WebKit builds of Playwright and run `tests/test_epub_reader.py`, which then covers all three.
 - The header logo kept moving under Chrome's emulated reduced motion. Check it with animation effects turned off in the operating system.
-
-Local setup:
-
-- The activation scripts in `.venv` still point to the old `bookhiiv` folder. Run `.venv/Scripts/python.exe` directly or recreate the environment.
 
 ## Local conversion follow-up
 

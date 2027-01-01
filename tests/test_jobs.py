@@ -207,11 +207,7 @@ def test_journey(client):
     ready = state(c, key)
     assert ready["state"] == "ready", ready
     assert ready["revision"] == 1
-    preview = c.get("/api/preview/" + key)
-    assert (
-        "The tide turned." in preview.text
-        and "sandbox" in preview.headers["content-security-policy"]
-    )
+    assert c.get("/api/preview/" + key).status_code == 404
     events = c.get("/api/" + job + "/events", headers={"Last-Event-ID": "2"})
     snapshots = [
         json.loads(line[6:])
@@ -437,9 +433,6 @@ def test_advanced_fixed_job(client, tmp_path):
     post(client, "convert", cfg, "advanced")
     run(True)
     assert state(client, key)["state"] == "ready", state(client, key)
-    preview = client.get("/api/preview/" + key)
-    assert preview.status_code == 200
-    assert b"data:image/" in preview.content and b"<svg" not in preview.content
     job = main.store.load(key)
     folder = main.store.root / key / job["published"]
     report = json.loads((folder / "report.json").read_text(encoding="utf8"))
@@ -502,7 +495,6 @@ def test_routes(client, fmt, tmp_path):
     assert state(client, key)["state"] == "ready", state(client, key)
     if fmt == "epub":
         assert "repairing" in [s["state"] for s in main.store.load(key)["events"]]
-    assert client.get("/api/preview/" + key).status_code == 200
 
 
 @pytest.mark.skipif(not os.getenv("EPUBCHECK_JAR"), reason="EPUBCheck required")
@@ -1119,9 +1111,6 @@ def test_google_font_choices(client):
     post(c, "convert", cfg, "fonts")
     run()
     assert state(c, key)["state"] == "ready", state(c, key)
-    shown = c.get(f"/api/preview/{key}?revision=1")
-    assert "font-src 'self'" in shown.headers["content-security-policy"]
-    assert shown.text.count('url("/api/fonts/') == 6
     saved = c.get("/api/analysis/" + key).json()["lastConfig"]["fonts"]
     assert saved["body"] == "lora" and saved["title"] is None
     res, _ = opened(c, key)

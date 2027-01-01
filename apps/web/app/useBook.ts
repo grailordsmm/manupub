@@ -28,6 +28,8 @@ export function useBook() {
     [result, setResult] = useState<Awaited<ReturnType<typeof collect>> | null>(
       null,
     );
+  // False until the first answer about uploads, or its failure.
+  const [asked, setAsked] = useState(false);
   const [transferFailed, setTransferFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const resume = useRef<number | null>(null);
@@ -162,7 +164,9 @@ export function useBook() {
     }
   }
   async function restore() {
-    const data = await request<Caps>("capabilities");
+    const data = await request<Caps>("capabilities").finally(() =>
+      setAsked(true),
+    );
     setCaps(data);
     if (data.currentJob) receive(data.currentJob);
     else if (!data.browserToken && !data.siteKey)
@@ -563,6 +567,7 @@ export function useBook() {
     setCustomFonts,
     coverError,
     setCoverError,
+    asked,
     retryConnection: () => perform(restore),
     dismiss: () => {
       setError("");

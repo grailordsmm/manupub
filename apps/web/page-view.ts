@@ -14,7 +14,8 @@ export class View {
   overlayer = undefined;
   docBackground = "";
   #pane = document.createElement("div");
-  #page = document.createElement("div");
+  // Named apart from the elements that a book's own rules can reach.
+  #page = document.createElement("book-page");
   #range = document.createRange();
   #listeners = new AbortController();
   #layout?: Layout;
@@ -49,7 +50,6 @@ export class View {
     this.#pane.style.height = "100%";
     this.#pane.append(document.createElement("slot"));
     this.element.append(this.#pane);
-    this.#page.className = "page";
   }
   async load(
     section: HTMLElement,

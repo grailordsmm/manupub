@@ -482,11 +482,11 @@ function FormatStep({ w }: { w: Workspace }) {
               <span className="mt-2 block pl-[1.625rem] text-sm text-muted-foreground">
                 Chapters or scene breaks look wrong? See the{" "}
                 <a
-                  href="/formatting-guidelines/"
+                  href="/guide/"
                   target="_blank"
                   className="text-foreground underline underline-offset-4"
                 >
-                  formatting guidelines
+                  Formatting Guide
                   <span className="sr-only"> (opens in a new tab)</span>
                 </a>
                 .

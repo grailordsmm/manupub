@@ -4,7 +4,7 @@ import { ThemeSwitcher } from "@/components/theme";
 
 const links = [
   ["About", "/about/"],
-  ["Formatting", "/formatting-guidelines/"],
+  ["Guide", "/guide/"],
   ["Security", "/security/"],
   ["Privacy", "/privacy/"],
   ["Terms", "/terms/"],

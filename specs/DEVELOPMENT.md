@@ -111,6 +111,7 @@ Name each file in lowercase with hyphens. Begin with these details
 title: My Post
 description: One sentence for the blog list and search engines.
 date: 2026-12-28
+updated: 2027-01-15
 category: Guides
 image: /media/photo.jpg
 imageAlt: What the picture shows
@@ -120,7 +121,7 @@ draft: true
 The text starts here.
 ```
 
-Title and description are required, and posts need a date. The rest is optional. Pages ignore the category. The title is the main heading, so start sections with `##`. Raw HTML tags are left out. Set `draft` to `false` and rebuild to publish. The date is shown but does not schedule anything. To preview drafts, run `npx.cmd next dev --webpack` in `apps/web`. The build stops and names the file when a detail is missing or wrong. Link to a page from the footer or another page yourself, since only posts are listed.
+Title and description are required, and posts need a date. The rest is optional. Pages ignore the category. A page can add `searchTitle` for a fuller title in search results than its heading. The title is the main heading, so start sections with `##`. Raw HTML tags are left out. Set `draft` to `false` and rebuild to publish. The date is shown but does not schedule anything. Add `updated` only after a real change to the text, not for a typo. It is shown beside the date and given to search engines. To preview drafts, run `npx.cmd next dev --webpack` in `apps/web`. The build stops and names the file when a detail is missing or wrong. Link to a page from the footer or another page yourself, since only posts are listed.
 
 For a long reference page, add `guide: true`. Each `##` section then gets its own cell and a place in the page menu. These details are optional.
 
@@ -129,7 +130,11 @@ For a long reference page, add `guide: true`. Each `##` section then gets its ow
 | `tip`, `tipNote` | The advice in the card beside the title, and the reason for it |
 | `columns` | The title of the section whose `###` parts stand side by side. Use three parts. |
 
-Link to a section by its heading in lowercase with hyphens, such as `#rules-for-every-file`. A `- [ ]` list becomes a checklist to tick. To draw the pages of a sample manuscript, use a code block marked `manuscript`. Write `[page break]` on its own line between pages and start a caption with `>`. See the [formatting guidelines](../apps/web/content/pages/formatting-guidelines.md) for an example.
+Link to a section by its heading in lowercase with hyphens, such as `#rules-for-every-file`. A `- [ ]` list becomes a checklist to tick. To draw the pages of a sample manuscript, use a code block marked `manuscript`. Write `[page break]` on its own line between pages and start a caption with `>`. See the [Formatting Guide](../apps/web/content/pages/guide.md) for an example.
+
+### Search engines
+
+[seo.ts](../apps/web/seo.ts) holds the public address, https://manupub.com, and gives each page its canonical address and link preview. Markdown pages and posts get theirs, and a place in `sitemap.xml`, by themselves. A new React page must call `meta` with its own address and be added to the list in [sitemap.ts](../apps/web/app/sitemap.ts). The main pages and the first post have their own preview in `public/share`, listed in `seo.ts`; other pages use `public/share.png`. A post's `image` replaces either. Change a page's preview image when its heading changes. The same file holds the structured data: the organization, site and web application on the homepage (its price of 0 changes when downloads cost money), the article and breadcrumbs on posts, and breadcrumbs on Markdown pages. State there only what the page shows, and never add reviews or ratings that are not real. Posts name Manupub as their author. `robots.txt` blocks nothing. [Caddy](../deploy/Caddyfile) marks the sample pages and the reader as not to be listed.
 
 ## Local backend
 

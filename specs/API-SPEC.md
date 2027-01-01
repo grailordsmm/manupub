@@ -17,9 +17,9 @@ Development baseline derived from the example routes. JSON uses camelCase, times
 | GET /api/jobs/{id} | Session | 200 latest snapshot including active revision |
 | GET /api/jobs/{id}/events | SSE with optional Last-Event-ID | 200 text/event-stream of snapshots |
 | POST /api/jobs/{id}/cancel | revision | 202 cancellation requested. Poll until confirmed |
-| GET /api/preview/{id} | Current ready revision | Sanitized HTML. The reader sends revision to reject stale requests. Adding source=true returns extracted text sections when a verified baseline exists. Adding draft=true returns the analyzed book in every design, or with its own formatting when own=true, before conversion whenever settings can be changed. It holds one rendition and a style element with data-design for each template. |
+| GET /api/preview/{id} | Current ready revision | Sanitized HTML of a draft. A finished book has none, because the web app previews the EPUB itself. An optional revision rejects stale requests. Adding source=true returns extracted text sections when a verified baseline exists. Adding draft=true returns the analyzed book in every design, or with its own formatting when own=true, before conversion whenever settings can be changed. It holds one rendition and a style element with data-design for each template. |
 | POST /api/jobs/{id}/ticket | revision and kind from epub or report | 200 short-lived scoped download token and expiresAt for an available artifact |
-| GET /api/download/{id} | kind query and bearer ticket with session | 200 attachment named after the book title, private and no-store. Sending the EPUB deletes the job, so fetch the report and preview first |
+| GET /api/download/{id} | kind query and bearer ticket with session | 200 attachment named after the book title, private and no-store. Sending the EPUB deletes the job, so fetch the report first. The web app previews the downloaded EPUB in the tab |
 | DELETE /api/session/{id} | Session | 204 after access revocation. Repeat safely |
 
 ## Conversion request

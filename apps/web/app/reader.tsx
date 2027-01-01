@@ -5,7 +5,9 @@ import {
   Maximize,
   Minimize,
   Minus,
+  Pause,
   Plus,
+  Volume2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -32,26 +34,25 @@ export type Edition = {
   show?: string;
 };
 
-/* The page is laid out at one size and then scaled, so zooming never moves a
+/* A flowing page is laid out at one size and then scaled, so zooming never moves a
    word to another page. */
 const sheet = { width: 450, height: 600, margin: 24 };
 const zooms = [0.5, 0.75, 1, 1.25, 1.5, 2, 2.5, 3];
 
-/* Shows one rendition in the isolated reader. The list above picks the
+/* Shows a draft or a finished EPUB in the isolated reader. The list above picks the
    section, the bar below turns pages and zooms. */
 export function Reader({
   path,
-  preview,
+  book,
   failure,
-  fixed = false,
   start = 0,
   design,
   edition,
 }: {
   path?: string;
-  preview?: string;
+  /* A finished EPUB. Without one, path leads to the draft of a book. */
+  book?: Blob;
   failure: string;
-  fixed?: boolean;
   start?: number | "chapter";
   /* Restyles the open book in place when the rendition holds several designs. */
   design?: string;
@@ -63,6 +64,14 @@ export function Reader({
     [place, setPlace] = useState({ page: 0, pages: 0 }),
     // Width over height of the cover while it is the open page.
     [cover, setCover] = useState<number>(),
+    [narrated, setNarrated] = useState(false),
+    [narrating, setNarrating] = useState(false),
+    // Fixed pages bring their own size and may open two at a time.
+    [spread, setSpread] = useState<{
+      open: number[];
+      rtl: boolean;
+      sheet: { width: number; height: number };
+    }>(),
     [error, setError] = useState(""),
     [updating, setUpdating] = useState(false),
     [attempt, retry] = useState(0),
@@ -93,7 +102,14 @@ export function Reader({
   const frame = useRef<HTMLIFrameElement>(null);
   const revision = useRef(0);
   // Read when the book opens, so a choice made before then still counts.
-  const opening = useRef({ start, failure, design, edition, sent: false });
+  const opening = useRef({
+    start,
+    failure,
+    design,
+    edition,
+    facing: false,
+    sent: false,
+  });
   opening.current.design = design;
   opening.current.edition = edition;
   const send = (message: object) =>
@@ -103,11 +119,17 @@ export function Reader({
     function message(e: MessageEvent) {
       if (e.source === frame.current?.contentWindow) {
         if (e.data.revision === revision.current) setUpdating(false);
-        if (e.data.labels) setLabels(e.data.labels);
+        if (e.data.labels) {
+          setLabels(e.data.labels);
+          setNarrated(!!e.data.narrated);
+        }
+        if (typeof e.data.narrating === "boolean")
+          setNarrating(e.data.narrating);
         if (e.data.pages) {
           setIndex(e.data.index);
           setPlace({ page: e.data.page, pages: e.data.pages });
           setCover(e.data.cover);
+          setSpread(e.data.open && e.data);
         }
         if (
           e.data.failed &&
@@ -122,6 +144,9 @@ export function Reader({
     setPlace({ page: 0, pages: 0 });
     setLabels([]);
     setCover(undefined);
+    setSpread(undefined);
+    setNarrated(false);
+    setNarrating(false);
     setError("");
     const abort = new AbortController();
     const load = path
@@ -129,13 +154,15 @@ export function Reader({
           if (!r.ok) throw Error();
           return r.text();
         })
-      : Promise.resolve(preview || "");
+      : Promise.resolve(book);
     load
-      .then((html) => {
+      .then((source) => {
         if (abort.signal.aborted) return;
-        if (!html.trim()) throw Error();
+        if (typeof source === "string" ? !source.trim() : !source?.size)
+          throw Error();
         send({
-          html,
+          ...(typeof source === "string" ? { html: source } : { epub: source }),
+          facing: opening.current.facing,
           start: opening.current.start,
           design: opening.current.design,
           edition: opening.current.edition,
@@ -149,7 +176,7 @@ export function Reader({
       abort.abort();
       window.removeEventListener("message", message);
     };
-  }, [ready, path, preview, attempt]);
+  }, [ready, path, book, attempt]);
   function update(changes: object) {
     if (!opening.current.sent) return;
     setUpdating(true);
@@ -161,13 +188,28 @@ export function Reader({
   useEffect(() => {
     if (edition) update({ edition });
   }, [edition]);
+  // Facing pages need room beside each other. Phones show one at a time.
+  const facing = room.width >= 480 || room.width > room.height;
+  opening.current.facing = facing;
+  useEffect(() => {
+    if (opening.current.sent) send({ facing });
+  }, [facing]);
   const loading = !place.pages && !error;
-  const last = index === labels.length - 1 && place.page === place.pages - 1;
-  const { width } = sheet;
+  const open = spread?.open || [index];
+  const first = !open[0] && !place.page;
+  const last =
+    open.at(-1) === labels.length - 1 && place.page === place.pages - 1;
+  // Pages that read from right to left turn towards the left.
+  const left = spread?.rtl ? 1 : -1;
+  const names = { [-1]: "Previous", 1: "Next" } as Record<number, string>;
+  const { height } = sheet;
+  const width = spread
+    ? (height * spread.sheet.width) / spread.sheet.height
+    : sheet.width;
   const across = Math.max(0, room.width - 2 * sheet.margin) / width;
   const whole = Math.min(
     across,
-    Math.max(0, room.height - 2 * sheet.margin) / sheet.height,
+    Math.max(0, room.height - 2 * sheet.margin) / height,
   );
   // The full width leaves a little room for the scrollbar.
   const scale =
@@ -175,8 +217,8 @@ export function Reader({
       ? Math.max(whole, across - (across > whole ? 12 / width : 0))
       : whole * zoom;
   // A cover is centred on the page. Trim the sheet to it, so no paper shows.
-  const shape = fixed ? undefined : cover;
-  const paper = { width: width * scale, height: sheet.height * scale };
+  const shape = spread ? undefined : cover;
+  const paper = { width: width * scale, height: height * scale };
   const visible = shape
     ? {
         width: Math.floor(Math.min(paper.width, paper.height * shape)),
@@ -252,13 +294,15 @@ export function Reader({
                 ref={frame}
                 onLoad={() => setReady(true)}
                 sandbox="allow-scripts"
+                // Lets a narrated book play after a click on the toolbar.
+                allow="autoplay"
                 src="/reader.html"
                 className="absolute block max-w-none origin-top-left"
                 style={{
                   left: (visible.width - paper.width) / 2,
                   top: (visible.height - paper.height) / 2,
                   width,
-                  height: sheet.height,
+                  height,
                   transform: `scale(${scale})`,
                 }}
               />
@@ -267,7 +311,7 @@ export function Reader({
                   <Alert variant="destructive">
                     <AlertDescription>
                       {error}
-                      {(path || preview) && (
+                      {(path || book) && (
                         <Button
                           type="button"
                           variant="outline"
@@ -298,10 +342,10 @@ export function Reader({
               type="button"
               variant="ghost"
               size="icon"
-              title="Previous Page"
-              aria-label="Previous page"
-              disabled={!place.pages || (!index && !place.page)}
-              onClick={() => send({ turn: -1 })}
+              title={names[left] + " Page"}
+              aria-label={names[left] + " page"}
+              disabled={!place.pages || (left < 0 ? first : last)}
+              onClick={() => send({ turn: left })}
             >
               <ChevronLeft />
             </Button>
@@ -310,27 +354,40 @@ export function Reader({
               className="min-w-12 text-center font-mono text-sm @max-[20rem]:min-w-8"
             >
               {place.pages > 0 &&
-                (fixed
-                  ? `${index + 1}/${labels.length}`
+                (spread
+                  ? `${open.map((i) => i + 1).join("–")}/${labels.length}`
                   : `${place.page + 1}/${place.pages}`)}
             </span>
             <span role="status" className="sr-only">
               {place.pages > 0 &&
-                (fixed
-                  ? `Page ${index + 1} of ${labels.length}`
+                (spread
+                  ? `${open.length > 1 ? "Pages" : "Page"} ${open.map((i) => i + 1).join(" and ")} of ${labels.length}`
                   : `Page ${place.page + 1} of ${place.pages} in this section`)}
             </span>
             <Button
               type="button"
               variant="ghost"
               size="icon"
-              title="Next Page"
-              aria-label="Next page"
-              disabled={!place.pages || last}
-              onClick={() => send({ turn: 1 })}
+              title={names[-left] + " Page"}
+              aria-label={names[-left] + " page"}
+              disabled={!place.pages || (left < 0 ? last : first)}
+              onClick={() => send({ turn: -left })}
             >
               <ChevronRight />
             </Button>
+            {narrated && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                title={narrating ? "Pause Reading" : "Read Aloud"}
+                aria-label={narrating ? "Pause reading" : "Read aloud"}
+                disabled={!place.pages}
+                onClick={() => send({ narrate: !narrating })}
+              >
+                {narrating ? <Pause /> : <Volume2 />}
+              </Button>
+            )}
           </div>
           <div className="flex items-center before:mx-1 @max-[20rem]:before:mx-0 before:h-5 before:w-px before:bg-border">
             <Button

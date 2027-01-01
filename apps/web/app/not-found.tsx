@@ -24,7 +24,7 @@ export default function NotFound() {
             <a href="/">Go to Homepage</a>
           </Button>
           <Button asChild size="lg" variant="outline">
-            <a href="/formatting-guidelines/">Formatting Guidelines</a>
+            <a href="/guide/">Formatting Guide</a>
           </Button>
         </div>
       </header>

@@ -112,16 +112,12 @@ export function Result({ w }: { w: Workspace }) {
     <Workbench
       preview={
         <Reader
-          preview={w.result?.preview}
-          fixed={fixed}
+          book={w.result?.epub}
           failure="We couldn’t open the preview. Download your EPUB to review it in a reading app."
         />
       }
     >
-      <h1
-        tabIndex={-1}
-        className="flex items-center gap-2.5 type-title"
-      >
+      <h1 tabIndex={-1} className="flex items-center gap-2.5 type-title">
         <CircleCheck
           aria-hidden="true"
           className="size-6 shrink-0 text-success"
@@ -195,8 +191,8 @@ export function Result({ w }: { w: Workspace }) {
               </p>
             )}
             <p className="text-muted-foreground">
-              This preview shows the original PDF pages. Open the EPUB in a
-              reading app to check how it displays the layout.
+              This preview shows the pages of your EPUB. Reading apps may
+              display the layout differently, so check it there too.
             </p>
           </div>
         </Section>

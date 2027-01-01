@@ -46,6 +46,7 @@ function AccordionTrigger({
   );
 }
 
+/* A closed answer stays in the page, hidden, so search engines can read it. */
 function AccordionContent({
   className,
   children,
@@ -54,7 +55,8 @@ function AccordionContent({
   return (
     <AccordionPrimitive.Content
       data-slot="accordion-content"
-      className="overflow-hidden motion-reduce:animate-none! data-[state=closed]:animate-accordion-up data-[state=open]:animate-accordion-down"
+      forceMount
+      className="overflow-hidden transition-[visibility] duration-200 data-[state=closed]:invisible data-[state=closed]:h-0 motion-reduce:transition-none motion-reduce:animate-none! data-[state=closed]:animate-accordion-up data-[state=open]:animate-accordion-down"
       {...props}
     >
       <div className={cn("pr-10 pb-5 pl-3 text-muted-foreground", className)}>

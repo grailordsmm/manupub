@@ -297,7 +297,6 @@ def fixed(
     expected_source=None,
     plan=None,
     recovery=False,
-    preview_pages=None,
     **kwargs,
 ):
     """Use the best quality that fits, or exactly the resolution asked for."""
@@ -324,14 +323,11 @@ def fixed(
                 output,
                 steps,
                 plan,
-                preview_pages,
                 auto=auto,
                 stage=stage,
             )
             if report is not None:
                 return {**report, "fixedEngine": "advanced"}
-            if preview_pages is not None:
-                preview_pages.clear()
         for scale, quality in steps:
             try:
                 contents = [(title, page) for title, page, _ in bookmark_tree(pdf)]

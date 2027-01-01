@@ -23,12 +23,13 @@ import {
   type Topic,
 } from "@/components/trust";
 import { Button } from "@/components/ui/button";
+import { meta } from "@/seo";
 
-export const metadata = {
-  title: "Contact | Manupub",
-  description:
-    "Get a fix or a customization for your EPUB, or help marketing your book. We send you a price before any paid work starts.",
-};
+export const metadata = meta(
+  "/contact/",
+  "EPUB Fix and Formatting Help | Contact Manupub",
+  "Get help fixing or customizing your EPUB, or marketing your book. Faults from our conversion are fixed free, and paid work is priced first.",
+);
 
 const steps = [
   [Send, "Contact Us", "Tell us what you need in the form"],

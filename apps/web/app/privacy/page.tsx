@@ -24,12 +24,13 @@ import {
   type Topic,
 } from "@/components/trust";
 import { Button } from "@/components/ui/button";
+import { meta } from "@/seo";
 
-export const metadata = {
-  title: "Privacy Policy | Manupub",
-  description:
-    "See what information Manupub uses, why we use it, when we delete it and what choices you have.",
-};
+export const metadata = meta(
+  "/privacy/",
+  "Privacy Policy: How We Handle Your Manuscript | Manupub",
+  "No account, ads or AI training on your book. See what information Manupub uses, when we delete your files and what choices you have.",
+);
 
 /* Describes the service without payments. content/pages/privacy-with-payments.md
    holds the draft for the day payments launch. Change the date with the text. */

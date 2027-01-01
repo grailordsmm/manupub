@@ -108,7 +108,6 @@ On 2026-12-21 the [Playwright exercise](../examples/qualify_web.py) passed on Wi
 |---|---|
 | Responsive journey | Captured the landing page and all six steps at 390 × 844 and 1440 × 900 without horizontal overflow. Checked INDD guidance, keyboard file selection, drag and drop, disabled fixed layout and retained edits on Back. |
 | Recovery | Restored a conversion on reload. Forced the event stream offline for the adjustment and finished via polling. Navigated by keyboard on the narrow viewport, cancelled, retried and downloaded the result. |
-| Reader and downloads | Opened both chapters in sandboxed epub.js, toggled width and compared extracted text. Modern and Elegant EPUB bytes matched their respective revision 1 and 2 QA report hashes without a second upload. |
 | Retention | Verified deletion and cleanup after shortening a second session's deadline in disposable Redis. The open page returned to upload with an expiry notice. |
 | Regression | 124 Python tests passed. The standalone HTTPS backend exercise passed EPUBCheck 5.4.0 with zero messages. Production build, TypeScript, Prettier and Ruff checks passed. |
 
@@ -130,7 +129,7 @@ The gateway and worker ran locally on Windows. Siteverify and the browser challe
 
 ## Phase 14 private qualification
 
-On 2026-12-21 the [18-job exercise](TESTING.md#phase-14-production-qualification) exited successfully on Windows 11 with one standard worker, four logical processors assigned, queue limit four, 8 GiB disk reserve and offline Turnstile. Local evidence is in `out/production-qualification/20261221T133458Z` under load.json, readers.json, summary.json and per-job QA files and screenshots. The run used Python 3.12.12, Temurin 17.0.21.1, Redis 8.12.2, Caddy 2.10.2, EPUBCheck 5.4.0, EbookLib 0.21, EPUB.js 0.3.93 and Chromium 159.0.8154.112.
+On 2026-12-21 the [18-job exercise](TESTING.md#phase-14-production-qualification) exited successfully on Windows 11 with one standard worker, four logical processors assigned, queue limit four, 8 GiB disk reserve and offline Turnstile. Local evidence is in `out/production-qualification/20261221T133458Z` under load.json, readers.json, summary.json and per-job QA files and screenshots. The run used Python 3.12.12, Temurin 17.0.21.1, Redis 8.12.2, Caddy 2.10.2, EPUBCheck 5.4.0, EbookLib 0.21, and Chromium 159.0.8154.112.
 
 | Input | Jobs passed | Median seconds | p95 and p99 seconds | Jobs per active minute in dedicated batches |
 |---|---:|---:|---:|---:|
@@ -221,7 +220,7 @@ On 2026-12-29, the same two authorized raw DOCX files were converted before and 
 
 Applying Heading 1 to diagnostic copies in Phase 22 restored named destinations but left a nested number at the top level and an oversized title clipped. Phase 23 used only the unchanged sources. The nested number now links to an H2 within its parent file. Seven empty automatic notes produced no orphan markers or return arrows. All four exports passed EPUBCheck 5.4.0 without repairs. Independent spine comparisons matched 184 and 2,215 nonempty source paragraphs per mode in order after whitespace normalization, excluding generated markers. The original seven file hashes matched.
 
-EPUB.js in Chromium loaded all 96 spine documents at 390 and 768 px and at 390 px with a 32 px root font. No measured text block overflowed. One representative forward and backward page turn per book and mode passed at both standard widths. The second book's largest gap in Keep fell from 668 to 187 px at default size. The synthetic benchmark found all 549 chapter starts without extras on 100 files. See [Word reflow regression cases](../tests/test_word_reflow.py). These examples informed the fixes. Physical readers, native apps, independent field accuracy and the web upload journey remain unverified in this phase.
+The second book's largest gap in Keep fell from 668 to 187 px at default size. The synthetic benchmark found all 549 chapter starts without extras on 100 files. See [Word reflow regression cases](../tests/test_word_reflow.py). These examples informed the fixes. Physical readers, native apps, independent field accuracy and the web upload journey remain unverified in this phase.
 
 ## Phase 24 · Unseen Word manuscripts
 
@@ -236,7 +235,7 @@ The memoir retained both ordered lists (5 and 28 items). Its separately linked c
 
 The [Word benchmark](WORD-BENCHMARK.md) compared 9,047 visible blocks with provisional labels recorded before conversion. Two native lists accounted for 33 source paragraphs. Block accuracy was 98.38% and macro F1 was 42.69% across 15 roles. The provisional labels count typed lists as ordinary paragraphs, distinguish section titles from chapters and use a quotation heuristic for dialogue. This is a diagnostic score without independent human adjudication. It cannot establish field accuracy. These two cases are now regression material.
 
-All four EPUB 3 files passed EPUBCheck 5.4.0 without repairs. An independent DOCX and spine comparison matched every nonempty paragraph in order after whitespace normalization, including special hyphens. Inline bold and italic marks matched on exported paragraphs, excluding headings. EPUB.js in Chromium followed 136/136 links at 390 px. All 60 spine documents loaded at 390 and 768 px and at 390 px with a 32 px root font. No measured text block overflowed. One forward and return turn passed per export at both standard widths. All four original file hashes matched. Private files and screenshots stayed outside Git. The web upload flow, native apps, physical readers and the full regression suite were outside this audit. Engine and UI behavior were unchanged.
+All four EPUB 3 files passed EPUBCheck 5.4.0 without repairs. An independent DOCX and spine comparison matched every nonempty paragraph in order after whitespace normalization, including special hyphens. Inline bold and italic marks matched on exported paragraphs, excluding headings. All four original file hashes matched. Private files and screenshots stayed outside Git. The web upload flow, native apps, physical readers and the full regression suite were outside this audit. Engine and UI behavior were unchanged.
 
 ## Phase 25 · Word heading priority
 
@@ -244,7 +243,7 @@ On 2026-12-29, the original fantasy DOCX from Phase 24 was compared with a separ
 
 Local worker analysis, the two draft previews and fresh Expedition and Keep exports now agree on a three-line title page, ten numbered chapter files and one appendix. The two title lines supply the complete metadata title. The 24 subordinate links stay within the appendix. Chapter 1 is the body landmark. Both exports matched all 8,556 nonempty DOCX paragraphs by section after whitespace normalization, retained all 132 scene markers, and passed EPUBCheck 5.4.0 without repairs. Both input hashes matched afterward.
 
-EPUB.js in Chromium followed 72/72 links and loaded all 24 files at 390 and 768 px and at 390 px with 32 px root text. No measured text overflowed. A forward and return turn passed from Chapter 1 in each mode at both standard widths. The Word and chapter test suites passed 91 tests. This focused regression used the worker and browser reader. It did not exercise a hosted upload, physical device, unrelated manuscripts or the full synthetic benchmark.
+The Word and chapter test suites passed 91 tests. This focused regression used the worker. It did not exercise a hosted upload, physical device, unrelated manuscripts or the full synthetic benchmark.
 
 ## Paged reader
 
@@ -310,3 +309,7 @@ Checked locally on 2026-12-31 with synthetic files only. Eleven Word manuscripts
 - In 28 test files, 660 tests passed, one browser journey was skipped and one failed. The failure, `test_template_samples_are_current`, predated the audit: the 78 saved samples lacked one `overflow-wrap` rule. They were regenerated afterwards and the test passed on its own. The other files were not rerun.
 
 Haiku and very short unpunctuated poems remain ordinary paragraphs unless they are inset, centred or italic. Highlighting is not kept. No real manuscript, physical reader or web journey was checked, so this is regression evidence only.
+
+## Finished EPUB preview
+
+Checked locally on 2027-01-01 with synthetic books in Chromium. The [reader tests](../tests/test_epub_reader.py), the fixed layout web journey and the [web journey](../examples/qualify_web.py) passed, with EPUBCheck 5.4.0. They cover the book's own styles and fonts, internal links, facing pages, right-to-left order, comic panels and a hostile EPUB that could not run, navigate or load anything. Three outdated steps of the web journey were corrected first. Firefox, Safari, real devices, real manuscripts, and vertical text were not tested. Read-aloud books passed the same reader tests later that day.

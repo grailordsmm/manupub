@@ -17,6 +17,15 @@ export type Caps = {
   siteKey?: string | null;
   currentJob: Job | null;
 };
+/* What the public service accepts. The landing page describes it until the API
+   answers, so the text is also in the page that search engines read. Keep it the
+   same as FORMATS, LIMIT and TTL in the backend. */
+export type Offer = Pick<Caps, "inputs" | "maxBytes" | "draftIdleSeconds">;
+export const offer: Offer = {
+  inputs: ["docx", "doc", "epub", "pdf"],
+  maxBytes: 50_000_000,
+  draftIdleSeconds: 600,
+};
 export type Meta = {
   title: string;
   author: string;
@@ -305,22 +314,14 @@ async function artifact(
   return r.blob();
 }
 // The EPUB request consumes the server copy. Collect the optional material
-// first, without making the book depend on a successful preview or report.
+// first, without making the book depend on a successful report.
 export async function collect(job: Job) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 20000);
   try {
-    const [report, preview] = await Promise.all([
-      artifact(job, "report", controller.signal)
-        .then(async (blob) => JSON.parse(await blob.text()) as Report)
-        .catch(() => null),
-      fetch(`/api/preview/${job.id}?revision=${job.revision}`, {
-        signal: controller.signal,
-        cache: "no-store",
-      })
-        .then((response) => (response.ok ? response.text() : ""))
-        .catch(() => ""),
-    ]);
+    const report = await artifact(job, "report", controller.signal)
+      .then(async (blob) => JSON.parse(await blob.text()) as Report)
+      .catch(() => null);
     clearTimeout(timeout);
     const epub = await artifact(job, "epub");
     if (
@@ -328,7 +329,7 @@ export async function collect(job: Job) {
       epub.size !== job.artifacts.find((a) => a.kind === "epub")?.sizeBytes
     )
       throw Error("Incomplete transfer");
-    return { epub, report, preview };
+    return { epub, report };
   } finally {
     clearTimeout(timeout);
   }

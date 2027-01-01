@@ -18,3 +18,4 @@ node_modules/
 .next/
 *.tsbuildinfo
 apps/web/public/reader.js*
+apps/web/public/page-frame.js*

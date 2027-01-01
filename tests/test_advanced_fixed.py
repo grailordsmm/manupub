@@ -112,10 +112,8 @@ def test_automatic_image_retry(tmp_path, monkeypatch, failure):
         "qualify",
         lambda src, out, *, verify, **_: verify(src) or {"gates": {}},
     )
-    previews = []
-    result = fixed(src, dest, language="en", preview_pages=previews)
+    result = fixed(src, dest, language="en")
     assert result["fixedEngine"] == "image" and result["textPages"] == 1
-    assert previews == []
 
 
 @pytest.fixture
@@ -168,7 +166,7 @@ def make(path, spread=None):
                     {NameObject("/Direction"): NameObject("/R2L")}
                 )
         stats, hashes = advanced.build(
-            pdf, meta, dest, 144, None, advanced.analyze_fixed(pdf), None
+            pdf, meta, dest, 144, None, advanced.analyze_fixed(pdf)
         )
     advanced.verify(dest, hashes)
     return dest, stats, hashes
@@ -260,19 +258,16 @@ def test_fallback_and_auto_spreads(illustrated, monkeypatch):
 
 @pytest.mark.skipif(not os.getenv("EPUBCHECK_JAR"), reason="EPUBCheck required")
 def test_checked_export(illustrated):
-    previews = []
     dest = illustrated.with_suffix(".epub")
     report = fixed(
         illustrated,
         dest,
         language="en",
-        preview_pages=previews,
     )
     assert report["epubcheck"] == "passed"
     assert report["fixedEngine"] == "advanced"
     assert report["checks"][-1]["messages"] == []
     assert report["advancedLayout"]["panelCount"] == 4
-    assert len(previews) == 4
 
 
 @pytest.mark.skipif(not os.getenv("CHROMIUM_PATH"), reason="Chromium required")

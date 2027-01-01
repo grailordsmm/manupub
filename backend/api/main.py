@@ -832,40 +832,40 @@ def preview(
             path = store.root / key / j["baseline"] / name
             check(path.is_file(), 404, "draft", "Preview unavailable.")
             return rendition(path)
+        # The finished book is previewed from the EPUB itself.
+        check(source, 404, "preview", "Preview unavailable.")
         check(j["state"] == "ready" and (revision is None or revision == j["revision"]))
-        if source:
-            config = j.get("config") or {}
-            check(
-                j.get("modelHash") and not native(j, config.get("mode")),
-                404,
-                "source",
-                "Source comparison is unavailable.",
-            )
-            from ..chapters import apply_outline
-            from ..model import Book
+        config = j.get("config") or {}
+        check(
+            j.get("modelHash") and not native(j, config.get("mode")),
+            404,
+            "source",
+            "Source comparison is unavailable.",
+        )
+        from ..chapters import apply_outline
+        from ..model import Book
 
-            name, expected = model(j, config)
-            raw = (store.root / key / j["baseline"] / name).read_bytes()
-            check(digest(raw) == expected)
-            book = Book.model_validate_json(raw)
-            if config.get("mode") != TEMPLATE or j["format"] in ("pdf", "epub"):
-                book = apply_outline(book, config.get("chapters", {}))
-            report = json.loads(
-                (store.root / key / j["published"] / "report.json").read_bytes()
-            )
-            return {
-                "coverPage": bool(report.get("coverPage")),
-                "sections": [
-                    "\n\n".join(
-                        "".join(r.text or "\n" for r in b.runs)
-                        for root in sec.blocks
-                        for b in root.walk()
-                        if b.runs
-                    )
-                    for sec in book.chapters()
-                ],
-            }
-        return rendition(store.root / key / j["published"] / "preview.html")
+        name, expected = model(j, config)
+        raw = (store.root / key / j["baseline"] / name).read_bytes()
+        check(digest(raw) == expected)
+        book = Book.model_validate_json(raw)
+        if config.get("mode") != TEMPLATE or j["format"] in ("pdf", "epub"):
+            book = apply_outline(book, config.get("chapters", {}))
+        report = json.loads(
+            (store.root / key / j["published"] / "report.json").read_bytes()
+        )
+        return {
+            "coverPage": bool(report.get("coverPage")),
+            "sections": [
+                "\n\n".join(
+                    "".join(r.text or "\n" for r in b.runs)
+                    for root in sec.blocks
+                    for b in root.walk()
+                    if b.runs
+                )
+                for sec in book.chapters()
+            ],
+        }
 
 
 @app.get("/api/style/{key}")

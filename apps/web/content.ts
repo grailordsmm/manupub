@@ -6,10 +6,14 @@ type Kind = "posts" | "pages";
 export type Entry = {
   slug: string;
   title: string;
+  /* A fuller title for search results, if the heading is too short. Pages only. */
+  searchTitle?: string;
   description: string;
   body: string;
   /* Year, month and day. Posts only. */
   date: string;
+  /* The last real change to the text, if later. Posts only. */
+  updated?: string;
   category?: string;
   image?: string;
   imageAlt: string;
@@ -55,11 +59,17 @@ function read(kind: Kind, name: string) {
   if (data.draft !== undefined && typeof data.draft !== "boolean")
     fail("set draft to true or false, without quotes.");
   // YAML reads an unquoted date as midnight UTC.
-  const date =
-    data.date instanceof Date && !Number.isNaN(data.date.getTime())
-      ? data.date.toISOString().slice(0, 10)
+  const day = (value: unknown) =>
+    value instanceof Date && !Number.isNaN(value.getTime())
+      ? value.toISOString().slice(0, 10)
       : "";
+  const date = day(data.date);
+  const updated = day(data.updated);
   if (kind === "posts" && !date) fail("add a date, such as 2026-12-28.");
+  if (data.updated !== undefined && (!updated || updated < date))
+    fail(
+      "set updated to a date such as 2026-12-28, not before the post’s date.",
+    );
   if (data.columns && !content.includes(`## ${data.columns}`))
     fail(`no section is called ${data.columns}.`);
   if (data.image && !existsSync(join(process.cwd(), "public", data.image)))
@@ -67,9 +77,11 @@ function read(kind: Kind, name: string) {
   const entry: Entry = {
     slug,
     title: data.title,
+    searchTitle: data.searchTitle,
     description: data.description,
     body: content,
     date,
+    updated: updated || undefined,
     category: data.category,
     image: data.image,
     imageAlt: data.imageAlt ?? "",

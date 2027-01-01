@@ -138,7 +138,7 @@ def isolate(pdf, document, index, faces, scale, layered):
         return image, layers, painted, None
 
 
-def build(pdf, meta, dest, dpi, quality, plan, previews):
+def build(pdf, meta, dest, dpi, quality, plan):
     if dpi not in (96, 108, 144):
         raise ValueError("Unsupported fixed PDF resolution")
     package, spine, item = package_parts(meta)
@@ -210,12 +210,6 @@ def build(pdf, meta, dest, dpi, quality, plan, previews):
             if n in complex_pages:
                 reason = reason or "complex artwork or text"
             w, h = reference.size
-            if previews is not None:
-                thumb = reference.copy()
-                # Bound the accumulated preview even for long text-only books.
-                edge = min(1600, int((64_000_000 / len(pdf)) ** 0.5))
-                thumb.thumbnail((edge, edge))
-                previews.append(encode(thumb, 88))
             if reason:
                 stats["fallbackPages"].append({"page": n, "reason": reason})
             if painted:
@@ -332,13 +326,11 @@ def verify(path, hashes):
                 raise ValueError("Changed fixed-layout layer, position or navigation")
 
 
-def publish(pdf, meta, source_id, dest, output, steps, plan, previews, **options):
+def publish(pdf, meta, source_id, dest, output, steps, plan, **options):
     """Return None before validation if a plain image edition is needed."""
     for dpi, quality in steps:
-        if previews is not None:
-            previews.clear()
         try:
-            stats, hashes = build(pdf, meta, dest, dpi, quality, plan, previews)
+            stats, hashes = build(pdf, meta, dest, dpi, quality, plan)
             break
         except Refusal as exc:
             if exc.code != "fixed_too_large":

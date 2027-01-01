@@ -1,6 +1,7 @@
 import { formatDate, type Entry } from "@/content";
 import { Markdown } from "@/components/markdown";
 import { Tag } from "@/components/tag";
+import { author } from "@/seo";
 
 /* One post or page. */
 export function Article({ entry }: { entry: Entry }) {
@@ -9,7 +10,16 @@ export function Article({ entry }: { entry: Entry }) {
       <header className="mx-auto max-w-[46rem] px-4 pt-8 sm:px-8 sm:pt-14">
         {entry.date && (
           <p className="mb-4 flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
+            <span>By {author}</span>
             <time dateTime={entry.date}>{formatDate(entry.date)}</time>
+            {entry.updated && (
+              <span>
+                Updated{" "}
+                <time dateTime={entry.updated}>
+                  {formatDate(entry.updated)}
+                </time>
+              </span>
+            )}
             {entry.category && <Tag>{entry.category}</Tag>}
           </p>
         )}

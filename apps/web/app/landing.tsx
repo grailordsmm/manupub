@@ -15,7 +15,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { BookPage } from "@/components/book-page";
 import { tag } from "@/components/tag";
-import type { Caps } from "./api";
+import { offer, type Caps } from "./api";
 import { useEffect, useState } from "react";
 import { AuthorReviews } from "./author-reviews";
 import { HowItWorks } from "./how-it-works";
@@ -117,6 +117,7 @@ export function Drop({
   select: (files: FileList) => void;
 }) {
   const [active, drag] = useState(false);
+  const { inputs, maxBytes } = caps ?? offer;
   return (
     <div
       className={
@@ -140,7 +141,7 @@ export function Drop({
         select(e.dataTransfer.files);
       }}
     >
-      {caps && <Formats staging={!caps.inputs.includes("pdf")} />}
+      <Formats staging={!inputs.includes("pdf")} />
       {caps?.siteKey && (
         <p className="text-center font-medium">
           For testing only. Use a made-up sample file. Don’t upload a real
@@ -178,31 +179,27 @@ export function Drop({
             </Button>
           </div>
         ))}
-      {caps && (
-        <>
-          <p className="mt-5 text-sm">
-            {new Intl.ListFormat("en", { type: "disjunction" }).format(
-              caps.inputs.map((i) => i.toUpperCase()),
-            )}
-            , up to {caps.maxBytes / 1e6} MB
-          </p>
-          {caps.siteKey && (
-            <p className="mt-1 text-center text-sm text-balance text-muted-foreground">
-              Complete verification and choose Upload File to send your file.
-            </p>
-          )}
-          <a
-            href="#faq-retention"
-            className={
-              tag +
-              " mt-3 max-w-full rounded-lg py-1.5 text-center text-balance transition-colors hover:bg-border-hover pointer-coarse:min-h-11"
-            }
-          >
-            <Clock size={14} className="shrink-0" aria-hidden="true" />
-            <span>{filePolicy}</span>
-          </a>
-        </>
+      <p className="mt-5 text-sm">
+        {new Intl.ListFormat("en", { type: "disjunction" }).format(
+          inputs.map((i) => i.toUpperCase()),
+        )}
+        , up to {maxBytes / 1e6} MB
+      </p>
+      {caps?.siteKey && (
+        <p className="mt-1 text-center text-sm text-balance text-muted-foreground">
+          Complete verification and choose Upload File to send your file.
+        </p>
       )}
+      <a
+        href="#faq-retention"
+        className={
+          tag +
+          " mt-3 max-w-full rounded-lg py-1.5 text-center text-balance transition-colors hover:bg-border-hover pointer-coarse:min-h-11"
+        }
+      >
+        <Clock size={14} className="shrink-0" aria-hidden="true" />
+        <span>{filePolicy}</span>
+      </a>
     </div>
   );
 }
@@ -289,10 +286,14 @@ export function Features() {
 const block =
   "grid scroll-mt-6 divide-y divide-border md:grid-cols-3 md:divide-x md:divide-y-0";
 const title = "type-title";
-export function Details({ caps }: { caps: Caps }) {
+export function Details({ caps }: { caps: Caps | null }) {
   const [answer, setAnswer] = useState("");
+  const { inputs, draftIdleSeconds } = caps ?? offer;
+  const pdf = inputs.includes("pdf");
+  const ready = !!caps;
 
-  // The targets mount after capabilities load, including on a direct visit.
+  // Follow the link of a direct visit again once the API answers, because the
+  // reviews then move what is below them.
   useEffect(() => {
     function followLink() {
       const id = location.hash.slice(1);
@@ -310,7 +311,7 @@ export function Details({ caps }: { caps: Caps }) {
     followLink();
     window.addEventListener("hashchange", followLink);
     return () => window.removeEventListener("hashchange", followLink);
-  }, []);
+  }, [ready]);
 
   return (
     <>
@@ -322,7 +323,7 @@ export function Details({ caps }: { caps: Caps }) {
           {[
             [
               "word",
-              !caps?.inputs.includes("doc") ? "DOCX" : "DOC & DOCX",
+              !inputs.includes("doc") ? "DOCX" : "DOC & DOCX",
               "We look for chapters even if you didn’t use heading styles. Review the headings we find before converting.",
             ],
             [
@@ -336,7 +337,7 @@ export function Details({ caps }: { caps: Caps }) {
               "Check an EPUB and fix supported errors. If a new design is available, you can preview it first.",
             ],
           ]
-            .filter(([id]) => id !== "pdf" || caps.inputs.includes("pdf"))
+            .filter(([id]) => id !== "pdf" || pdf)
             .map(([id, term, desc]) => (
               <div
                 id={id}
@@ -352,8 +353,9 @@ export function Details({ caps }: { caps: Caps }) {
             ))}
         </dl>
       </section>
-      <HowItWorks caps={caps} title={title} />
-      <AuthorReviews />
+      <HowItWorks inputs={inputs} title={title} />
+      {/* These are made up, so they stay out of the page that crawlers read. */}
+      {ready && <AuthorReviews />}
       <section id="faq" className={block}>
         <h2 className={cell + " " + title}>Frequently Asked Questions</h2>
         <Accordion
@@ -378,9 +380,9 @@ export function Details({ caps }: { caps: Caps }) {
               "faq-retention",
               "How Long Do You Keep My Files?",
               filePolicy +
-                ` We send the finished EPUB to this tab and delete the server copy. Save it before closing or reloading. If the transfer never starts, the result expires in one minute. Drafts expire after ${caps.draftIdleSeconds / 60} minutes of inactivity. Start Over removes a draft sooner.`,
+                ` We send the finished EPUB to this tab and delete the server copy. Save it before closing or reloading. If the transfer never starts, the result expires in one minute. Drafts expire after ${draftIdleSeconds / 60} minutes of inactivity. Start Over removes a draft sooner.`,
             ],
-            ...(caps?.inputs.includes("pdf")
+            ...(pdf
               ? [
                   [
                     "faq-resize",
@@ -398,17 +400,13 @@ export function Details({ caps }: { caps: Caps }) {
               "faq-locked",
               "Can I Use a Locked File?",
               "Use an unlocked copy you have permission to convert. We can’t change protected EPUBs." +
-                (caps?.inputs.includes("pdf")
-                  ? " We can’t open password-protected PDFs."
-                  : ""),
+                (pdf ? " We can’t open password-protected PDFs." : ""),
             ],
             [
               "faq-text",
               "Will You Rewrite My Book?",
               "We format your text without rewriting your prose. Review any changes we flag, especially tracked edits and pictures." +
-                (caps?.inputs.includes("pdf")
-                  ? " Check scanned text against the original."
-                  : ""),
+                (pdf ? " Check scanned text against the original." : ""),
             ],
             [
               "faq-validation",
@@ -438,7 +436,7 @@ export function Details({ caps }: { caps: Caps }) {
         <Button
           size="lg"
           className="shrink-0"
-          disabled={!caps.browserToken && !caps.siteKey}
+          disabled={!caps?.browserToken && !caps?.siteKey}
           onClick={browse}
         >
           <File />

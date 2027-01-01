@@ -22,12 +22,13 @@ import {
   type Topic,
 } from "@/components/trust";
 import { Button } from "@/components/ui/button";
+import { meta } from "@/seo";
 
-export const metadata = {
-  title: "About | Manupub",
-  description:
-    "Manupub turns your manuscript into an eBook without rewriting your words. See what it does and what we stand by.",
-};
+export const metadata = meta(
+  "/about/",
+  "About Manupub: eBook Formatting for Authors",
+  "Manupub turns your manuscript into a clean, readable EPUB without rewriting your words. See how it works and what we stand by.",
+);
 
 const steps = [
   [Upload, "Upload", "A Word file, PDF or EPUB"],
@@ -128,7 +129,7 @@ export default function About() {
         panel={<TrustPanel label="How Manupub works" items={steps} steps />}
       >
         <Button asChild size="lg" variant="outline">
-          <a href="/formatting-guidelines/">Prepare Your Manuscript</a>
+          <a href="/guide/">Formatting Guide</a>
         </Button>
         <Button asChild size="lg" variant="outline">
           <a href="/contact/">Contact Us</a>

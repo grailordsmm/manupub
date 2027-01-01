@@ -20,6 +20,9 @@
 		Referrer-Policy no-referrer
 		X-Frame-Options SAMEORIGIN
 	}
+	# Parts of the converter, not pages to find in a search.
+	@unlisted path /samples/* /reader.html
+	header @unlisted X-Robots-Tag noindex
 	request_body {
 		max_size 50065536
 	}

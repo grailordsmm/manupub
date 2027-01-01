@@ -54,7 +54,7 @@ def own_css(data, package, opf):
     return rules.replace("<", "")
 
 
-def preview(path, generated_css="", parts=None, draft_book=None, *, page_images=None):
+def preview(path, generated_css="", parts=None, draft_book=None):
     """One page of allowlisted markup. Parts name files the page may change."""
     data, opf, _ = quality.archive(path)
     package = quality.xml(data[opf])
@@ -159,9 +159,7 @@ def preview(path, generated_css="", parts=None, draft_book=None, *, page_images=
         + "</style><body>"
     ]
     spine = package.findall("{*}spine/{*}itemref")
-    if page_images is not None and len(page_images) != len(spine):
-        raise ValueError("Missing fixed page previews")
-    for index, item in enumerate(spine):
+    for item in spine:
         name = files[item.attrib["idref"]]
         body = quality.xml(data[name]).find("{*}body")
         if body is None:
@@ -178,18 +176,10 @@ def preview(path, generated_css="", parts=None, draft_book=None, *, page_images=
                 if section and len(nodes) == len(section.blocks)
                 else {}
             )
-        if page_images is not None:
-            # Only local renders from the PDF worker. Never pass SVG, font files
-            # or arbitrary uploaded styles through the preview boundary.
-            raw, kind = page_images[index]
-            mime = "png" if kind == "png" else "jpeg"
-            content = f'<img alt="{escape(label)}" src="data:image/{mime};base64,{b64encode(raw).decode()}">'
-        else:
-            content = render(body, name)
         html.append(
             f'<section data-spine="{escape(label)}"'
             + (f' data-part="{part}">' if part else ">")
-            + content
+            + render(body, name)
             + "</section>"
         )
     return "".join(html) + "</body></html>"
@@ -591,14 +581,9 @@ def convert(src, work, job):
     cfg = job["config"]
     output = work / "book.epub"
     opts = {"auto": cfg["autoRepair"], "stage": send}
-    generated_css = ""
-    page_images = None
     if src.suffix == ".epub" and cfg["mode"] != TEMPLATE:
         send("generating")
         report = quality.qualify(src, output, **opts)
-        data, opf, _ = quality.archive(output)
-        if not layouts.declared_fixed(data, quality.xml(data[opf])):
-            generated_css = None
     elif cfg["mode"] == FIXED:
         from ..pdf.fixed import fixed
 
@@ -608,12 +593,7 @@ def convert(src, work, job):
             if digest(saved) != job["analysisHash"]:
                 raise ValueError("Changed analysis")
             opts["plan"] = json.loads(saved).get("fixedPlan")
-        page_images = []
-        report = fixed(
-            src, output, preview_pages=page_images, **cfg["metadata"], **opts
-        )
-        if not report.get("advancedLayout"):
-            page_images = None
+        report = fixed(src, output, **cfg["metadata"], **opts)
     else:
         base = work.parent / job["baseline"]
         trimmed = bool(cfg.get("removeRunning"))
@@ -697,19 +677,6 @@ def convert(src, work, job):
             output,
             replaced=bool(cfg.get("replacePages")),
         )
-        if report.get("layout") != "fixed":
-            with ZipFile(output) as z:
-                generated_css = z.read("EPUB/style.css").decode()
-                if mode == "preserve":
-                    # Fonts recovered from a PDF stay inside the EPUB.
-                    generated_css = re.sub(
-                        r"@font-face \{[^}]*\}\s*", "", generated_css
-                    )
-                else:
-                    generated_css = epub.preview_css(mode, generated_css)
-    (work / "preview.html").write_text(
-        preview(output, generated_css, page_images=page_images), encoding="utf8"
-    )
     report.update(
         revision=job["revision"],
         inputFormat=job["format"],

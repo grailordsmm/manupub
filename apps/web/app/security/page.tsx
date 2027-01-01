@@ -30,12 +30,13 @@ import {
   type Topic,
 } from "@/components/trust";
 import { Button } from "@/components/ui/button";
+import { meta } from "@/seo";
 
-export const metadata = {
-  title: "Security and Compliance | Manupub",
-  description:
-    "See how Manupub protects your manuscript, when we delete your files and how to report a security problem.",
-};
+export const metadata = meta(
+  "/security/",
+  "Manuscript Security and File Deletion | Manupub",
+  "See how Manupub protects your manuscript with encrypted transfers, isolated conversion and file deletion, and how to report a problem.",
+);
 
 /* Each statement must hold on the public server. See the public launch gate in
    specs/DEPLOYMENT.md before changing or publishing one. */

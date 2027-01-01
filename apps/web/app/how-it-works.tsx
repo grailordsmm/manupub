@@ -9,7 +9,7 @@ import {
 import { cn } from "cn";
 import { BookPage } from "@/components/book-page";
 import { Stages } from "@/components/stages";
-import { converting, labels, stages, type Caps } from "./api";
+import { converting, labels, stages } from "./api";
 
 /* The drawing, in pixels. A sheet is a square laid flat by the matrix, which
    puts its first corner on the left and lifts its top edge to the right. */
@@ -168,15 +168,21 @@ function Finished() {
   );
 }
 
-export function HowItWorks({ caps, title }: { caps: Caps; title: string }) {
+export function HowItWorks({
+  inputs,
+  title,
+}: {
+  inputs: string[];
+  title: string;
+}) {
   const [at, setAt] = useState(0);
   // Moving on would pull the keyboard focus away from its step.
   const [focused, setFocused] = useState(false);
   const [visible, setVisible] = useState(false);
   const section = useRef<HTMLElement>(null);
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
-  const pdf = caps.inputs.includes("pdf");
-  const word = caps.inputs.includes("doc") ? "DOC, DOCX" : "DOCX";
+  const pdf = inputs.includes("pdf");
+  const word = inputs.includes("doc") ? "DOC, DOCX" : "DOCX";
 
   const steps: {
     name: string;

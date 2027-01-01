@@ -41,13 +41,13 @@ def main():
         errors = []
         reports = []
 
-        def record(response):
-            if "/api/download/" in response.url and response.url.endswith(
-                "?kind=report"
-            ):
-                reports.append(response)
+        def record(route):
+            # Keep the report now. The browser may drop the body of a response.
+            response = route.fetch()
+            reports.append(response.json())
+            route.fulfill(response=response)
 
-        page.on("response", record)
+        page.route(re.compile(r"/api/download/.*kind=report"), record)
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.on("console", lambda m: print(m.text[:160]) if m.type == "error" else None)
 
@@ -90,7 +90,7 @@ def main():
             expect(footer.get_by_role("link")).to_have_text(
                 [
                     "About",
-                    "Formatting",
+                    "Guide",
                     "Security",
                     "Privacy",
                     "Terms",
@@ -135,8 +135,6 @@ def main():
             expect(page.locator(".features article")).to_have_count(3)
             for heading in page.locator(".features h3").all():
                 expect(heading).to_have_css("font-size", "16px")
-            for removed in ("Privacy", "Terms"):
-                expect(page.get_by_text(removed, exact=True)).to_have_count(0)
             expect(page.locator(".providers")).to_have_count(0)
             logos = page.get_by_role("list", name="EPUB publishing platforms")
             expect(logos.get_by_role("link")).to_have_count(0)
@@ -320,12 +318,9 @@ def main():
             expect(notice.locator("strong")).to_have_text("Custom notice by Lee Park")
             expect(notice.locator("hr")).to_have_count(1)
             page.locator("#copyrightPage").click()
-            # The way forward stays in view however long the step is.
-            for part in (0, 0.5, 1):
-                page.evaluate(
-                    "f => scrollTo(0, f * document.documentElement.scrollHeight)", part
-                )
-                expect(button("Convert to EPUB")).to_be_in_viewport(ratio=1)
+            # The buttons end the column, so the page scrolls down to them.
+            button("Convert to EPUB").scroll_into_view_if_needed()
+            expect(button("Convert to EPUB")).to_be_in_viewport(ratio=1)
             expect(page.locator("body")).to_have_css("font-family", re.compile("Geist"))
             shot("configure")
             # Mistakes are explained next to their fields.
@@ -373,7 +368,7 @@ def main():
             expect(status).not_to_have_text(before)
             page.keyboard.press("ArrowRight")
             expect(status).to_have_text(before)
-            assert frame.locator(".page").evaluate(
+            assert frame.locator("book-page").evaluate(
                 """flow => { const box = flow.getBoundingClientRect(),
                     walker = document.createTreeWalker(flow, 4),
                     at = x => Math.floor((x - box.left) / box.width);
@@ -409,7 +404,7 @@ def main():
                     page.request.get(origin + "/api/capabilities").json()["currentJob"]
                     is None
                 )
-                return reports[-1].json()
+                return reports[-1]
 
             checked = []
             for revision in [1, 2]:
@@ -794,7 +789,7 @@ def main():
             try:
                 assert (
                     sha256(download("Download EPUB")).hexdigest()
-                    == reports[-1].json()["sha256"]
+                    == reports[-1]["sha256"]
                 )
             finally:
                 page.context.set_offline(False)

@@ -14,13 +14,13 @@ The Python state machine owns the following states. Numbers describe processing 
 | 8 | formatting | Apply configuration to a fresh copy of the selected model | Return to configuration for unresolved choices |
 | 9 | generating | Build a candidate EPUB or stage native edits | Fail with the source location and cause |
 | 10 | validating_epub → quality_checking | Run EPUBCheck and preservation checks | Use the bounded repair branch below |
-| 11 | quality_checking → ready | Prepare an isolated preview and report. Publish checked files | Block unsafe preview or failed EPUB |
-| 12 | ready → expired | Send the preview, report and EPUB to the open tab, then delete the job. Expire an uncollected result after one minute | Deny access at deadline even if cleanup lags |
+| 11 | quality_checking → ready | Prepare the report. Publish checked files | Block a failed EPUB |
+| 12 | ready → expired | Send the report and EPUB to the open tab, then delete the job. Expire an uncollected result after one minute | Deny access at deadline even if cleanup lags |
 
 ## Alternate transitions
 
 - On supported validation findings, validating_epub → repairing → validating_epub. Recheck the whole candidate. Stop under the [repair policy](VALIDATION-REPAIR.md). Blocking findings never advance to ready.
-- For a PDF reflow, reserve quality_checking for the accepted edition. If the finished reflow fails comparison or exhausts technical repairs, the [PDF publisher](../backend/pdf/conversion.py) can take one repair branch to regenerate from original pages under the same revision and deadline. Only the verified edition supplies the preview, report and download.
+- For a PDF reflow, reserve quality_checking for the accepted edition. If the finished reflow fails comparison or exhausts technical repairs, the [PDF publisher](../backend/pdf/conversion.py) can take one repair branch to regenerate from original pages under the same revision and deadline. Only the verified edition supplies the report and download.
 - A reviewable issue in formatting, validating_epub or quality_checking returns to awaiting_configuration with issue IDs. Keep the baseline. A new configuration starts formatting, or extracting if new evidence is required. A finished result never returns to configuration.
 - Active work may enter failed or cancelled. A user cancellation stops subprocesses, releases reservations and deletes every file of the job. A failure does the same. Trying again starts with a new upload from the file in the tab.
 - Any live state may expire. Revoke access first, stop workers, delete files and invalidate queued tasks. Expired is terminal. Connection loss alone never cancels a job.

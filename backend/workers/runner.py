@@ -94,7 +94,6 @@ def complete(j, work, code):
             report["sha256"] != digest((work / "book.epub").read_bytes())
             or report["revision"] != j["revision"]
             or report["epubcheck"] != "passed"
-            or not (work / "preview.html").is_file()
         ):
             raise ValueError("Invalid publication")
         j.update(

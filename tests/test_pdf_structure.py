@@ -463,7 +463,7 @@ def test_verified_worker_recovery(tmp_path, monkeypatch):
     assert report["warnings"][0]["code"] == "pdf_fixed_recovery"
     assert report["options"]["mode"] == engine.FIXED
     assert report["requestedOptions"]["mode"] == engine.TEMPLATE
-    assert (work / "preview.html").read_text(encoding="utf8").count("<img ") == 2
+    assert not (work / "preview.html").exists()
     with ZipFile(work / "book.epub") as z:
         assert b"New title" in z.read("EPUB/content.opf")
         assert b"First passage" in z.read("EPUB/page-1.xhtml")
