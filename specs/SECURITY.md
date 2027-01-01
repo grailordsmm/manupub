@@ -8,8 +8,9 @@ Apply these controls before public traffic. Use 50,000,000 bytes per file and on
 - Issue random session credentials in Secure, HttpOnly, SameSite cookies. Verify origin and CSRF protection on mutations. Authorize every status, stream, preview, cover, report and file request. Job IDs alone grant no access. Scope random tickets to job, revision, artifact and expiry. Revoke on reset.
 - Stream uploads into private quarantine under generated names. Enforce size while reading. Match extension, MIME, signature and internal structure. Reject corruption, encryption and unsupported content. Decode and validate covers separately.
 - Bound archive entry counts, expansion ratio, nesting and total decompressed bytes. Reject traversal, absolute paths, symlinks and collisions. Disable XML external entities, macros, scripts and remote resource fetching.
-- Run converters as non-root with restricted mounts, no host socket, no public network, and enforced CPU, memory, disk, process and time ceilings. Keep provider secrets only in the [AI service](AI-ENGINE.md).
+- Run converters as non-root with restricted mounts, no host socket, no public network, and enforced CPU, memory, disk, process and time ceilings. Keep AI provider secrets only in the [AI service](AI-ENGINE.md), and the Resend key only in the API process.
 - Sanitize preview XHTML, CSS and resources. Render under a separate restricted origin or opaque sandbox. Block book scripts, forms, external loads, top navigation and access to session credentials. Isolate preview changes from downloadable content.
+- Contact messages pass Turnstile, a limit of four a minute per session and eight per address, and strict field checks. Send them only to the configured inbox and never an automatic reply, so the form cannot mail strangers. Store nothing, and log only the status code of a failure.
 
 ## Retention and observability
 

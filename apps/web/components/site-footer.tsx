@@ -9,7 +9,7 @@ const links = [
   ["Privacy", "/privacy/"],
   ["Terms", "/terms/"],
   ["Blog", "/posts/"],
-  ["Contact", "mailto:contact@manupub.com"],
+  ["Contact", "/contact/"],
 ];
 
 /* The same row of pages everywhere. A divider sits before every link but the
@@ -43,9 +43,7 @@ export function SiteFooter({
               >
                 <a
                   href={href}
-                  target={
-                    newTab && !href.startsWith("mailto:") ? "_blank" : undefined
-                  }
+                  target={newTab ? "_blank" : undefined}
                   className="inline-flex items-center px-4 py-1 text-muted-foreground transition-colors hover:text-foreground focus-visible:text-foreground sm:px-5 pointer-coarse:min-h-11"
                 >
                   {label}

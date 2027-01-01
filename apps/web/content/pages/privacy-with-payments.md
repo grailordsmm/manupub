@@ -88,6 +88,7 @@ If you clear your cookies, you lose access to your draft or finished book, even 
 | Hetzner | Provides our servers in Germany and the United States | Your book while we process it, plus connection details |
 | Cloudflare | Carries traffic to and from Manupub, and checks that a person is uploading | Your upload and finished EPUB in transit, your IP address and technical details about your browser |
 | Creem (Armitage Labs OÜ) | Sells downloads, takes payments, handles sales tax and sends invoices | Your contact, billing, payment, order and device details |
+| Resend | Delivers messages from our contact form to our inbox | Your name, email address and message |
 | Our email provider | Carries messages when you choose to email us | Your email address, messages and any files you attach |
 
 Cloudflare also uses information from its human check to improve how it detects bots. Its [Turnstile privacy policy](https://www.cloudflare.com/turnstile-privacy-policy/) explains this.

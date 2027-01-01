@@ -155,6 +155,14 @@ function problem(code: string, path: string, status: number) {
     capacity: "We’re busy. Try again in a moment.",
     unavailable: "We couldn’t connect. Try again in a moment.",
   };
+  if (path === "contact") {
+    if (code === "rate") return messages.rate;
+    if (code === "challenge")
+      return "We couldn’t verify you. Complete verification again.";
+    if (code === "invalid_request")
+      return "We couldn’t accept this message. Check your details and try again.";
+    return "We couldn’t send your message. Try again, or email contact@manupub.com.";
+  }
   if (path.startsWith("session/") && status !== 410)
     return "We couldn’t confirm deletion. Check your connection and try again.";
   if (Object.hasOwn(messages, code)) return messages[code];
@@ -225,8 +233,8 @@ export async function request<T>(
         503,
         "The file service needs an update. Try again after it restarts.",
       );
-    csrf = result.csrfToken;
   }
+  if (result.csrfToken) csrf = result.csrfToken;
   return result;
 }
 export function upload(

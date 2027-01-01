@@ -5,6 +5,8 @@ Development baseline derived from the example routes. JSON uses camelCase, times
 | Method and path | Request | Response |
 |---|---|---|
 | GET /api/capabilities | None | 200 with enabled inputs, maxBytes, draftIdleSeconds (renewable inactivity period of a draft), AI availability, target constraints and the session's currentJob snapshot when authorized |
+| GET /api/contact | None | 200 with available, siteKey, browserToken and csrfToken. Does not renew a draft |
+| POST /api/contact | name, email, topic (fix, customize, marketing or other), message up to 5,000 characters and turnstileToken for the contact action | 204 once Resend accepts the message, or 503 contact when it is not configured or fails |
 | POST /api/upload | Multipart file, turnstileToken and allowExternalAi boolean | 201 job snapshot in uploaded and session cookie |
 | POST /api/analyze | id, revision and optional language | 202 job snapshot. Starts validation and analysis |
 | GET /api/analysis/{id} | Session | 200 with source facts, counts, metadata, recommended mode and reason, allowed combinations, warnings, review items and lastConfig for recovery |

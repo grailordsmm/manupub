@@ -33,13 +33,13 @@ export const metadata = {
 
 /* Describes the service without payments. content/pages/privacy-with-payments.md
    holds the draft for the day payments launch. Change the date with the text. */
-const updated = ["2026-12-30", "December 30, 2026"];
+const updated = ["2026-12-31", "December 31, 2026"];
 
 const promises = [
-  [UserX, "No account", "Convert your book without signing up"],
-  [EyeOff, "No ads or analytics", "Only essential cookies"],
-  [Bot, "No AI training", "Your book never trains AI models"],
-  [Tag, "Never sold", "We don’t sell or rent your information"],
+  [UserX, "No Account", "Convert your book without signing up"],
+  [EyeOff, "No Ads or Analytics", "Only essential cookies"],
+  [Bot, "No AI Training", "Your book never trains AI models"],
+  [Tag, "Never Sold", "We don’t sell or rent your information"],
 ] as const;
 
 const kept = (why: string, time: string): ReactNode => (
@@ -86,16 +86,16 @@ const information: Cards = [
     ShieldCheck,
     "Human Check",
     kept(
-      "We use the result to confirm that a person is uploading.",
+      "We use the result to confirm that a person is uploading or sending a message.",
       "Checked once and not stored.",
     ),
   ],
   [
     Mail,
-    "Emails You Send Us",
+    "Messages You Send Us",
     kept(
-      "We use your address and message to reply and deal with your request.",
-      "Kept as long as we need them for that request.",
+      "When you email us or use our contact form, we use your name, email address, message and any files to reply and deal with your request.",
+      "Messages are kept as long as we need them for that request. Files are deleted 30 days after we finish helping you.",
     ),
   ],
 ];
@@ -106,11 +106,15 @@ const topics: Topic[] = [
     title: "Your Manuscript",
     rows: [
       [
-        "Who opens it",
-        "Software on our servers opens your file to convert it. We don’t read manuscripts, and Manupub has no staff page for viewing them.",
+        "Who Opens It",
+        "Software on our servers opens your file to convert it. We don’t read manuscripts unless you ask us to work on yours, and Manupub has no staff page for viewing them.",
       ],
       [
-        "Who owns it",
+        "If You Email It to Us",
+        "A person may open your file to quote for the work, complete it and support you afterward. We delete it 30 days after we finish helping you, unless you ask us to keep it longer.",
+      ],
+      [
+        "Who Owns It",
         "You do. We don’t claim any rights to your book, and we don’t publish, share or sell it.",
       ],
       [
@@ -118,7 +122,7 @@ const topics: Topic[] = [
         "We don’t use your book to train AI models or send it to an outside AI provider.",
       ],
       [
-        "Other people’s information",
+        "Other People’s Information",
         "Your book may include personal information, which we use only to make your eBook. Please don’t upload private information that you don’t have permission to share.",
       ],
     ],
@@ -127,16 +131,16 @@ const topics: Topic[] = [
     id: "deletion",
     title: "When We Delete Your Files",
     rows: [
-      ["Your EPUB is ready", "As soon as it is sent to your open tab."],
-      ["Your EPUB is ready, but the tab has closed", "After 1 minute."],
-      ["You stop working on a draft", "After 10 minutes without activity."],
-      ["You start over or cancel, or the conversion fails", "Right away."],
+      ["Your EPUB Is Ready", "As soon as it is sent to your open tab."],
+      ["Your EPUB Is Ready, but the Tab Has Closed", "After 1 minute."],
+      ["You Stop Working on a Draft", "After 10 minutes without activity."],
+      ["You Start Over or Cancel, or the Conversion Fails", "Right away."],
       [
-        "Keep your copy",
+        "Keep Your Copy",
         "Download your EPUB before you close or reload the page, because we can’t recover it. We leave uploaded books out of our backups.",
       ],
       [
-        "What remains",
+        "What Remains",
         "For about 10 minutes after deletion, we keep a small status record so your browser knows the book is gone. It doesn’t contain your text, title or filename.",
       ],
     ],
@@ -149,11 +153,11 @@ const topics: Topic[] = [
       ["mp_job", "Remembers which book is open."],
       ["mp_csrf", "Stops other websites from acting as you."],
       [
-        "How long they last",
+        "How Long They Last",
         "20 minutes, unless you keep working. If you clear them, you lose access to your draft, and our copy is still deleted on schedule.",
       ],
       [
-        "Other cookies",
+        "Other Cookies",
         "Cloudflare may add its own security cookie. We don’t use advertising or analytics cookies.",
       ],
     ],
@@ -170,9 +174,9 @@ const topics: Topic[] = [
         "Cloudflare",
         <>
           Carries your upload and finished EPUB, and checks that a person is
-          uploading, using your IP address and technical details about your
-          browser. It also uses this check to improve how it detects bots, as
-          its{" "}
+          uploading or sending a message, using your IP address and technical
+          details about your browser. It also uses this check to improve how it
+          detects bots, as its{" "}
           <a
             href="https://www.cloudflare.com/turnstile-privacy-policy/"
             className={link}
@@ -183,11 +187,15 @@ const topics: Topic[] = [
         </>,
       ],
       [
-        "Our email provider",
-        "Carries your address, message and any attachments when you choose to email us.",
+        "Resend",
+        "Delivers messages from our contact form to our inbox. It handles your name, email address and message.",
       ],
       [
-        "Anyone else",
+        "Our Email Provider",
+        "Carries your address, message and any attachments when you contact us.",
+      ],
+      [
+        "Anyone Else",
         "We share information only when the law requires it, or to protect someone’s safety or stop fraud or abuse. If Manupub changes owner, the promises in this policy still apply.",
       ],
     ],
@@ -196,20 +204,20 @@ const topics: Topic[] = [
     id: "choices",
     title: "Your Choices and Rights",
     rows: [
-      ["Delete your book now", "Choose Start Over while you work on a draft."],
+      ["Delete Your Book Now", "Choose Start Over while you work on a draft."],
       [
-        "See, correct or delete",
+        "See, Correct or Delete",
         <>
           Email {email} to ask about information we hold. You can also ask for a
           copy, or object to how we use it.
         </>,
       ],
       [
-        "Finding your information",
+        "Finding Your Information",
         "Because there are no accounts, we usually can’t link an upload to you. We may ask for details that help us find your information.",
       ],
       [
-        "Your local law",
+        "Your Local Law",
         "The rights you have depend on where you live. You can also complain to your local privacy regulator.",
       ],
     ],
@@ -219,7 +227,7 @@ const topics: Topic[] = [
     title: "About This Policy",
     rows: [
       [
-        "Who we are",
+        "Who We Are",
         "Manupub is run by Manupub LLC. In this policy, “we” and “us” mean Manupub LLC.",
       ],
       [
@@ -238,7 +246,7 @@ const topics: Topic[] = [
         "Manupub isn’t meant for children under 13, and we don’t knowingly collect their information. If you think a child has sent us some, email us and we’ll delete it.",
       ],
       [
-        "Other websites",
+        "Other Websites",
         "Manupub may link to websites we don’t run. Their own privacy policies apply when you visit them.",
       ],
       [
@@ -249,7 +257,7 @@ const topics: Topic[] = [
         "Contact",
         <>
           Email {email} about your information, or {securityEmail} about a
-          security problem. Please don’t attach your manuscript.
+          security problem. Please don’t attach your manuscript to these.
         </>,
       ],
     ],

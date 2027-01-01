@@ -81,7 +81,7 @@ const groups: { title: string; cards: Cards }[] = [
       [
         ShieldCheck,
         "Abuse Protection",
-        "Cloudflare Turnstile checks that a person is uploading. We also limit repeated uploads, conversions and downloads, so heavy use by one visitor is less likely to slow others down.",
+        "Cloudflare Turnstile checks that a person is uploading or sending a message. We also limit repeated uploads, conversions, downloads and messages, so heavy use by one visitor is less likely to slow others down.",
       ],
     ],
   },
@@ -96,7 +96,7 @@ const groups: { title: string; cards: Cards }[] = [
       [
         EyeOff,
         "Personal Information",
-        "You don’t need an account. We don’t ask for your email address or card number, and we don’t use ads or analytics. Book details you enter, such as the author name, are deleted with your book.",
+        "You don’t need an account. We ask for your email address only when you contact us. We don’t ask for your card number, and we don’t use ads or analytics. Book details you enter, such as the author name, are deleted with your book.",
       ],
       [
         Scale,
@@ -145,12 +145,12 @@ const topics: Topic[] = [
     id: "deletion",
     title: "When We Delete Your Files",
     rows: [
-      ["Your EPUB is ready", "As soon as it is sent to your open tab."],
-      ["Your EPUB is ready, but the tab has closed", "After 1 minute."],
-      ["You stop working on a draft", "After 10 minutes without activity."],
-      ["You start over or cancel, or the conversion fails", "Right away."],
+      ["Your EPUB Is Ready", "As soon as it is sent to your open tab."],
+      ["Your EPUB Is Ready, but the Tab Has Closed", "After 1 minute."],
+      ["You Stop Working on a Draft", "After 10 minutes without activity."],
+      ["You Start Over or Cancel, or the Conversion Fails", "Right away."],
       [
-        "Keep your copy",
+        "Keep Your Copy",
         "Download your EPUB before you close or reload the page. We can’t recover it for you. We leave uploaded books out of our backups.",
       ],
     ],
@@ -169,7 +169,11 @@ const topics: Topic[] = [
       ],
       [
         "Cloudflare",
-        "Carries all traffic to and from our servers, including your upload and finished EPUB. It also checks that a person is uploading, using your IP address and technical details about your browser.",
+        "Carries all traffic to and from our servers, including your upload and finished EPUB. It also checks that a person is uploading or sending a message, using your IP address and technical details about your browser.",
+      ],
+      [
+        "Resend",
+        "Delivers messages from our contact form to our inbox. It never receives your uploaded book.",
       ],
     ],
   },
@@ -178,7 +182,7 @@ const topics: Topic[] = [
     title: "Your Privacy Rights",
     rows: [
       [
-        "Your information",
+        "Your Information",
         <>
           Laws such as the EU and UK GDPR may give you the right to see, correct
           or delete your personal information, or to object to how it is used.
@@ -190,8 +194,8 @@ const topics: Topic[] = [
         </>,
       ],
       [
-        "Your manuscript",
-        "We don’t read manuscripts, and Manupub has no staff page for viewing them. Because there are no accounts, we usually can’t link a past upload to you.",
+        "Your Manuscript",
+        "We don’t read manuscripts unless you email us yours for help, and Manupub has no staff page for viewing them. Because there are no accounts, we usually can’t link a past upload to you.",
       ],
       [
         "Certifications",
@@ -204,22 +208,22 @@ const topics: Topic[] = [
     title: "Report a Problem",
     rows: [
       [
-        "Security problems",
+        "Security Problems",
         <>
           Email {securityEmail}. Tell us where the problem is and how to
           reproduce it.
         </>,
       ],
       [
-        "While you test",
+        "While You Test",
         "Use your own test files, stop if you reach someone else’s information and don’t disrupt the service. Give us reasonable time to fix the problem before you publish it.",
       ],
       [
-        "Our promise",
+        "Our Promise",
         "We won’t take legal action over good-faith research that follows these rules.",
       ],
       [
-        "Copyright and illegal content",
+        "Copyright and Illegal Content",
         <>
           Upload only work you own or have permission to convert. Report a
           concern to {email}.

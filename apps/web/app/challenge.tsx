@@ -12,14 +12,18 @@ declare global {
 
 export function Challenge({
   siteKey,
+  action = "upload",
+  task = "upload your file",
   onToken,
 }: {
   siteKey: string;
+  /* The server accepts a token only for this action. */
+  action?: string;
+  /* Ends “Complete verification to”. */
+  task?: string;
   onToken: (value: string) => void;
 }) {
-  const [hint, setHint] = useState(
-    "Complete verification to upload your file.",
-  );
+  const [hint, setHint] = useState(`Complete verification to ${task}.`);
   const node = useRef<HTMLDivElement>(null);
   useEffect(() => {
     let id: string | undefined;
@@ -29,7 +33,7 @@ export function Challenge({
       if (!node.current || !window.turnstile) return;
       id = window.turnstile.render(node.current, {
         sitekey: siteKey,
-        action: "upload",
+        action,
         size: "flexible",
         callback: (token: string) => {
           setHint("");
@@ -37,11 +41,11 @@ export function Challenge({
         },
         "expired-callback": () => {
           reset();
-          setHint("Verification expired. Complete it again to upload.");
+          setHint("Verification expired. Complete it again.");
         },
         "error-callback": () => {
           reset();
-          setHint("Verification failed. Complete it again to upload.");
+          setHint("Verification failed. Complete it again.");
         },
       });
     };
@@ -52,7 +56,7 @@ export function Challenge({
       script.onload = render;
       script.onerror = () => {
         setHint(
-          "We couldn’t load verification. Reload the page, then select your file again.",
+          "We couldn’t load verification. Reload the page to try again.",
         );
       };
       document.head.append(script);
@@ -63,7 +67,7 @@ export function Challenge({
       if (id) window.turnstile?.remove(id);
       reset();
     };
-  }, [siteKey, onToken]);
+  }, [siteKey, action, onToken]);
   return (
     <>
       <p role="status">{hint}</p>

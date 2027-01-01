@@ -46,7 +46,7 @@ def ready(store):
         return False
 
 
-def verify(value, ip):
+def verify(value, ip, action="upload"):
     check(0 < len(value) <= 2048, 403, "challenge", "Repeat verification.")
     body = urlencode(
         {"secret": os.environ["TURNSTILE_SECRET"], "response": value, "remoteip": ip}
@@ -65,7 +65,7 @@ def verify(value, ip):
         isinstance(result, dict)
         and result.get("success") is True
         and result.get("hostname") == urlsplit(os.environ["MANUPUB_ORIGIN"]).hostname
-        and result.get("action") == "upload",
+        and result.get("action") == action,
         403,
         "challenge",
         "Repeat verification.",
@@ -90,6 +90,8 @@ def admit(store, request):
     route = request.url.path.split("/")[2]
     if route == "jobs" and request.method == "POST":
         route = request.url.path.split("/")[-1]
+    elif route == "contact" and request.method != "POST":
+        route = "general"
     budgets = {
         "upload": 6,
         "cover": 10,
@@ -99,6 +101,7 @@ def admit(store, request):
         "ticket": 30,
         "download": 30,
         "preview": 60,
+        "contact": 4,
     }
     bucket = route if route in budgets else "general"
     limit = budgets.get(bucket, 240)

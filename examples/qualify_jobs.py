@@ -25,6 +25,9 @@ from docx import Document
 from redis import Redis
 from redis.exceptions import RedisError
 
+# Only the API process receives these.
+SECRETS = ("TURNSTILE_SECRET", "RESEND_API_KEY")
+
 
 def port():
     with socket.socket() as sock:
@@ -249,7 +252,7 @@ def service(web=False, http_port=None, staging=False, keep=None):
                 WEB_ROOT=Path("apps/web/out").resolve().as_posix(),
                 BIND_IP="127.0.0.1",
             )
-            caddy_env = {k: v for k, v in env.items() if k != "TURNSTILE_SECRET"}
+            caddy_env = {k: v for k, v in env.items() if k not in SECRETS}
             proc = subprocess.Popen(
                 ["caddy", "run", "--config", "deploy/Caddyfile"],
                 env=caddy_env,
@@ -281,7 +284,8 @@ def service(web=False, http_port=None, staging=False, keep=None):
         ]:
             process_env = env.copy()
             if args[0] != "uvicorn":
-                process_env.pop("TURNSTILE_SECRET", None)
+                for name in SECRETS:
+                    process_env.pop(name, None)
             proc = subprocess.Popen(
                 [sys.executable, "-m", *args],
                 env=process_env,

@@ -31,6 +31,7 @@ The [security page](../apps/web/app/security/page.tsx) and [privacy policy](../a
 - The origin accepts traffic from Cloudflare only. Caddy takes the visitor address from CF-Connecting-IP after confirming the peer is Cloudflare. Today it uses the peer address, so request limits would count many visitors together.
 - Cloudflare never caches /api. Web Analytics and other script injection stay off, because the page promises no analytics. Check which cookies Cloudflare sets against the page.
 - Someone monitors contact@manupub.com, which the [terms](../apps/web/app/terms/page.tsx) name for questions, refunds and copyright complaints. The owner has not yet confirmed that it receives mail.
+- The [contact form](../apps/web/app/contact/form.tsx) delivers. Verify manupub.com in Resend with its DNS records, set RESEND_API_KEY in the API process alone and send a test message. Use a key limited to sending. MANUPUB_CONTACT_FROM defaults to form@manupub.com and MANUPUB_CONTACT_TO to contact@manupub.com. Without the key the form is disabled and names the email address.
 
 ### Payment launch gate
 

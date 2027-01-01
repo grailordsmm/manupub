@@ -100,10 +100,7 @@ def main():
             )
             for link in footer.get_by_role("link").all():
                 target = link.get_attribute("href")
-                if target.startswith("/"):
-                    assert page.request.get(origin + target).status == 200
-                    continue
-                assert target == "mailto:contact@manupub.com"
+                assert page.request.get(origin + target).status == 200
             page.locator('a[href="#faq-retention"]').click()
             retention = button("How Long Do You Keep My Files?")
             expect(retention).to_have_attribute("aria-expanded", "true")
@@ -186,7 +183,7 @@ def main():
             expect(page.locator(".process h1")).to_contain_text("Your File")
             expect(footer).to_have_count(1)
             expect(marks).to_have_count(1)
-            for link in footer.get_by_role("link").all()[:-1]:
+            for link in footer.get_by_role("link").all():
                 expect(link).to_have_attribute("target", "_blank")
             expect(page.locator("main [role=alert]")).to_be_empty()
             # A Word file has nothing to decide, so reading starts by itself.

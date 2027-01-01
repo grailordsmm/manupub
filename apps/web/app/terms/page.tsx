@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import {
   BookOpen,
   CircleSlash,
@@ -19,6 +18,7 @@ import {
   TrustTopic,
   contactEmail,
   link,
+  list,
   securityEmail,
   type Cards,
   type Topic,
@@ -32,13 +32,13 @@ export const metadata = {
 };
 
 /* Change the date with the text. */
-const updated = ["2026-12-30", "December 30, 2026"];
+const updated = ["2026-12-31", "December 31, 2026"];
 
 const points = [
-  [PenLine, "Your book stays yours", "You keep all your rights"],
-  [Eye, "Check before you publish", "Conversion can make mistakes"],
-  [Tag, "See any price first", "Preview your book before you pay"],
-  [Repeat, "No subscription", "Each payment covers one eBook"],
+  [PenLine, "Your Book Stays Yours", "You keep all your rights"],
+  [Eye, "Check Before You Publish", "Conversion can make mistakes"],
+  [Tag, "See Any Price First", "Preview your book before you pay"],
+  [Repeat, "No Subscription", "Each payment covers one eBook"],
 ] as const;
 
 const privacyPolicy = (
@@ -47,32 +47,24 @@ const privacyPolicy = (
   </a>
 );
 
-const list = (items: string[]): ReactNode => (
-  <ul className="list-disc space-y-2 pl-5">
-    {items.map((item) => (
-      <li key={item}>{item}</li>
-    ))}
-  </ul>
-);
-
 const about: Topic = {
   id: "about",
   title: "About These Terms",
   rows: [
     [
-      "Who we are",
+      "Who We Are",
       "Manupub is run by Manupub LLC. In these terms, “we” and “us” mean Manupub LLC, and “you” means the person using Manupub.",
     ],
     [
-      "Your agreement",
+      "Your Agreement",
       "By using Manupub, you agree to these terms. If you don’t agree, please don’t use it.",
     ],
     [
-      "Using it for others",
+      "Using It for Others",
       "If you use it for a company or another author, you confirm that you’re allowed to accept these terms for them.",
     ],
     [
-      "Your privacy",
+      "Your Privacy",
       <>
         Our {privacyPolicy} explains how we handle your files and information.
       </>,
@@ -119,15 +111,15 @@ const topics: Topic[] = [
     title: "Your Book Stays Yours",
     rows: [
       [
-        "Your rights",
+        "Your Rights",
         "You keep all your rights to your manuscript, your cover and your finished eBook. You can publish and sell the eBook anywhere, and we don’t take royalties.",
       ],
       [
-        "What you let us do",
+        "What You Let Us Do",
         "You give us permission to copy, process, convert and display your files only to provide the service you ask for. This permission ends when we delete the files.",
       ],
       [
-        "What we never do",
+        "What We Never Do",
         "We don’t publish or sell your book, or use it to train AI models.",
       ],
     ],
@@ -137,11 +129,11 @@ const topics: Topic[] = [
     title: "What You Can Upload",
     rows: [
       [
-        "Your own work",
+        "Your Own Work",
         "Upload only work that you wrote or have permission to use. This includes the text, pictures, cover and any fonts inside the file.",
       ],
       [
-        "Don’t use Manupub to",
+        "Don’t Use Manupub To",
         list([
           "Convert a book that infringes someone’s copyright or other rights",
           "Get around a password, copy protection or DRM",
@@ -154,10 +146,10 @@ const topics: Topic[] = [
         ]),
       ],
       [
-        "If someone breaks these rules",
+        "If Someone Breaks These Rules",
         "We may block requests, stop a conversion or refuse service if someone breaks these rules or puts Manupub or other people at risk.",
       ],
-      ["Security problems", <>To report one, email {securityEmail}.</>],
+      ["Security Problems", <>To report one, email {securityEmail}.</>],
     ],
   },
   {
@@ -165,19 +157,19 @@ const topics: Topic[] = [
     title: "Check Your Book Before You Publish",
     rows: [
       [
-        "Read the whole eBook",
+        "Read the Whole eBook",
         "Conversion is automatic and can make mistakes. Read the whole eBook before you publish or share it, especially if it has scanned pages, tables, footnotes or an unusual layout.",
       ],
       [
-        "The preview is a guide",
+        "The Preview Is a Guide",
         "Your book may look different on a Kindle, an iPad or another reading app.",
       ],
       [
-        "Our checks have limits",
+        "Our Checks Have Limits",
         "They look for technical problems and possible missing text, but they can’t find every error.",
       ],
       [
-        "Stores decide for themselves",
+        "Stores Decide for Themselves",
         "We can’t promise that a store will accept your book or that it will sell.",
       ],
     ],
@@ -187,21 +179,21 @@ const topics: Topic[] = [
     title: "Save Your Files",
     rows: [
       [
-        "Keep your copies",
+        "Keep Your Copies",
         "Keep your original manuscript, and save your eBook as soon as it’s ready. Manupub isn’t a storage or backup service.",
       ],
       [
-        "How long we keep files",
+        "How Long We Keep Files",
         <>
           We keep files only for a short time, as our {privacyPolicy} explains.
         </>,
       ],
       [
-        "Opening your book",
+        "Opening Your Book",
         "While we still have your book, only the browser you used can open it, and clearing your cookies ends your access.",
       ],
       [
-        "Deleted books",
+        "Deleted Books",
         "We can’t recover a deleted book, even if you paid for it.",
       ],
     ],
@@ -211,15 +203,15 @@ const topics: Topic[] = [
     title: "Prices and Payment",
     rows: [
       [
-        "Before you pay",
+        "Before You Pay",
         "If a download has a price, you’ll see it before you pay. You can convert and preview your book first, so please check the preview before you buy.",
       ],
       [
-        "What you pay for",
+        "What You Pay For",
         "Each payment covers one finished eBook. It isn’t a subscription and doesn’t renew. We’ll show how long you can download the book before you pay. A new conversion after that may need a new payment.",
       ],
       [
-        "Who takes payment",
+        "Who Takes Payment",
         <>
           <a href="https://www.creem.io" className={link}>
             Creem
@@ -234,7 +226,7 @@ const topics: Topic[] = [
         </>,
       ],
       [
-        "Price changes",
+        "Price Changes",
         "We may change our prices, but a change never affects a purchase you’ve already made.",
       ],
     ],
@@ -244,7 +236,7 @@ const topics: Topic[] = [
     title: "Refunds",
     rows: [
       [
-        "Email us within 14 days of paying if",
+        "Email Us Within 14 Days of Paying If",
         list([
           "A problem on our side stopped you from downloading your eBook",
           "The file won’t open in reading apps that support EPUB",
@@ -253,7 +245,7 @@ const topics: Topic[] = [
         ]),
       ],
       [
-        "How to ask",
+        "How to Ask",
         <>
           Email {contactEmail}. Tell us what went wrong and include your Creem
           order number. We’ll try to fix the problem first. If we can’t fix it
@@ -261,11 +253,11 @@ const topics: Topic[] = [
         </>,
       ],
       [
-        "What we don’t usually refund",
+        "What We Don’t Usually Refund",
         "We don’t usually give refunds because you changed your mind after downloading, a store turned down your book, or the problem was already visible in the preview or in your original file.",
       ],
       [
-        "Your legal rights",
+        "Your Legal Rights",
         "If you live in the European Union, the EFTA countries or the United Kingdom, you may have 14 days to cancel an online purchase. If you agree at checkout to get your download right away, you may lose that right. Nothing here limits refund rights that the law gives you.",
       ],
     ],
@@ -275,19 +267,19 @@ const topics: Topic[] = [
     title: "Custom Fixes and Other Services",
     rows: [
       [
-        "What you can ask for",
+        "What You Can Ask For",
         "You can ask us to fix or format your book by hand, or to help you market it.",
       ],
       [
-        "Our agreement",
+        "Our Agreement",
         "We’ll agree on the work, price, timing, number of changes and refund terms with you in writing before we start. If that agreement differs from these terms, the agreement applies to that work.",
       ],
       [
-        "Who opens your file",
+        "Who Opens Your File",
         "A person will open your file only if you agree to this.",
       ],
       [
-        "Marketing results",
+        "Marketing Results",
         "We can’t promise sales, reviews or rankings from marketing work.",
       ],
     ],
@@ -297,14 +289,14 @@ const topics: Topic[] = [
     title: "Copyright Complaints",
     rows: [
       [
-        "How to complain",
+        "How to Complain",
         <>
           If you believe someone used Manupub to infringe your copyright, email{" "}
           {contactEmail}.
         </>,
       ],
       [
-        "What to include",
+        "What to Include",
         list([
           "Your name and contact details",
           "The work you believe was copied",
@@ -315,7 +307,7 @@ const topics: Topic[] = [
         ]),
       ],
       [
-        "What happens next",
+        "What Happens Next",
         "We don’t host public copies of books and delete files quickly, so we may no longer have the file. We’ll review your complaint and act where we can.",
       ],
     ],
@@ -325,19 +317,19 @@ const topics: Topic[] = [
     title: "Our Responsibility to You",
     rows: [
       [
-        "No guarantees",
+        "No Guarantees",
         "We work to keep Manupub reliable, but we provide it “as is” and “as available.” As far as the law allows, we don’t promise that it will always work, be free of errors or suit a particular purpose.",
       ],
       [
-        "Losses we don’t cover",
+        "Losses We Don’t Cover",
         "As far as the law allows, we aren’t responsible for indirect losses, or for lost profits, sales, royalties or data.",
       ],
       [
-        "Our limit",
+        "Our Limit",
         "As far as the law allows, our total responsibility for a claim is limited to what you paid for the download or service it concerns.",
       ],
       [
-        "What we can’t limit",
+        "What We Can’t Limit",
         "These limits don’t apply to fraud, to death or injury caused by our negligence, or to anything else the law doesn’t let us limit. You keep all the consumer rights you have where you live.",
       ],
     ],
@@ -347,7 +339,7 @@ const topics: Topic[] = [
     title: "Your Responsibility to Us",
     rows: [
       [
-        "Business use",
+        "Business Use",
         "If you use Manupub for business and someone makes a claim against us because of a file you uploaded or because you broke these terms, you agree to cover our reasonable costs from that claim, as far as the law allows.",
       ],
     ],
@@ -357,19 +349,19 @@ const topics: Topic[] = [
     title: "Law and Disputes",
     rows: [
       [
-        "Talk to us first",
+        "Talk to Us First",
         "Please email us first, so we can try to solve the problem together.",
       ],
       [
-        "Law and courts",
+        "Law and Courts",
         "If we can’t, the laws of the place where Manupub LLC is registered apply, and its courts will decide the dispute.",
       ],
       [
-        "If you’re a consumer",
+        "If You’re a Consumer",
         "You keep the protections of the law where you live and may be able to use your local courts.",
       ],
       [
-        "Payment disputes",
+        "Payment Disputes",
         "Creem’s buyer terms cover disputes with Creem about a payment.",
       ],
     ],
@@ -383,11 +375,11 @@ const topics: Topic[] = [
         "We may update these terms and will put the new date at the top. If a change is important, we’ll post a notice on Manupub before it takes effect.",
       ],
       [
-        "Past purchases",
+        "Past Purchases",
         "The terms in place when you paid still apply to that purchase.",
       ],
       [
-        "If part can’t be enforced",
+        "If Part Can’t Be Enforced",
         "If a court finds that part of these terms can’t be enforced, the rest still applies.",
       ],
     ],
@@ -400,8 +392,8 @@ const topics: Topic[] = [
         "Email",
         <>
           Email {contactEmail} with questions about these terms, a refund or a
-          copyright complaint. Please don’t attach your manuscript unless we’ve
-          agreed to work on it.
+          copyright complaint. Attach your book only when you ask us to fix or
+          change it.
         </>,
       ],
     ],
@@ -425,7 +417,7 @@ export default function Terms() {
           <a href="#refunds">See Refund Terms</a>
         </Button>
         <Button asChild size="lg" variant="outline">
-          <a href="#contact">Contact Us</a>
+          <a href="/contact/">Contact Us</a>
         </Button>
       </TrustHero>
       <TrustTopic {...about} />

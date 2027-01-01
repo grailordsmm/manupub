@@ -26,6 +26,7 @@ export type Entry = {
 const reserved = [
   "about",
   "api",
+  "contact",
   "index",
   "media",
   "posts",

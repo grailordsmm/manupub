@@ -1262,3 +1262,63 @@ def test_configure_previews_and_covers(client):
     with TestClient(main.app, base_url=ORIGIN) as other:
         assert other.get(f"/api/cover/{key}/{ids[-1]}").status_code == 404
         assert other.get(f"/api/style/{key}?template=fiction-hearth").status_code == 404
+
+
+CONTACT = {
+    "name": "Jo Lee",
+    "email": "jo@example.com",
+    "topic": "fix",
+    "message": "Chapter 2 starts on the wrong page.",
+    "turnstileToken": "local-test",
+}
+
+
+def test_contact_sends_one_message(client, monkeypatch):
+    from backend.api import contact
+
+    monkeypatch.delenv("RESEND_API_KEY", raising=False)
+    assert client.get("/api/contact").json()["available"] is False
+    assert client.post("/api/contact", json=CONTACT).status_code == 503
+    monkeypatch.setenv("RESEND_API_KEY", "fixture")
+    assert client.get("/api/contact").json()["available"] is True
+    sent = []
+
+    def reply(request, timeout):
+        sent.append(request)
+        return BytesIO(b"{}")
+
+    monkeypatch.setattr(contact, "urlopen", reply)
+    for changed in [
+        {"name": "Jo\nBcc: all@example.com"},
+        {"name": " "},
+        {"email": "jo"},
+        {"email": "a@example.com, b@example.com"},
+        {"topic": "spam"},
+        {"message": "x" * 5001},
+        {"to": "someone@example.com"},
+    ]:
+        res = client.post("/api/contact", json=CONTACT | changed)
+        assert res.status_code == 422, changed
+    wrong = CONTACT | {"turnstileToken": "wrong"}
+    assert client.post("/api/contact", json=wrong).status_code == 403
+    res = client.post("/api/contact", json=CONTACT, headers={"X-CSRF-Token": "no"})
+    assert res.status_code == 403
+    assert not sent
+    for _ in range(2):
+        assert client.post("/api/contact", json=CONTACT).status_code == 204
+    first, second = sent
+    body = json.loads(first.data)
+    assert first.full_url == "https://api.resend.com/emails"
+    assert first.get_header("User-agent")
+    assert body["to"] == ["contact@manupub.com"]
+    assert body["reply_to"] == "jo@example.com"
+    assert CONTACT["message"] in body["text"]
+    key = "Idempotency-key"
+    assert first.get_header(key) == second.get_header(key)
+
+    def fail(request, timeout):
+        raise TimeoutError()
+
+    monkeypatch.setattr(contact, "urlopen", fail)
+    res = client.post("/api/contact", json=CONTACT)
+    assert (res.status_code, res.json()["error"]["code"]) == (503, "contact")

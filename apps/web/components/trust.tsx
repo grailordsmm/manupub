@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 
-/* The layout shared by the about and security pages, the privacy policy and
-   the terms. */
+/* The layout shared by the about, contact and security pages, the privacy
+   policy and the terms. */
 
 const cell = "px-4 py-8 sm:px-8 sm:py-10";
 const heading = "type-title";
@@ -23,6 +23,14 @@ export const securityEmail = (
   <a href="mailto:security@manupub.com" className={link}>
     security@manupub.com
   </a>
+);
+
+export const list = (items: string[]): ReactNode => (
+  <ul className="list-disc space-y-2 pl-5">
+    {items.map((item) => (
+      <li key={item}>{item}</li>
+    ))}
+  </ul>
 );
 
 /* The split opening. The children are the buttons. */
@@ -109,9 +117,17 @@ export function TrustPanel({
 
 export type Cards = [LucideIcon, string, ReactNode][];
 
-export function TrustCards({ title, cards }: { title: string; cards: Cards }) {
+export function TrustCards({
+  id,
+  title,
+  cards,
+}: {
+  id?: string;
+  title: string;
+  cards: Cards;
+}) {
   return (
-    <section>
+    <section id={id} className="scroll-mt-6">
       <h2 className={cell + " " + heading}>{title}</h2>
       {/* The gaps show the background as the lines between cells. */}
       <ul className="grid gap-px border-t bg-border md:grid-cols-2">

@@ -102,7 +102,7 @@ Pages and posts are Markdown files that the web build turns into static pages.
 | `apps/web/content/pages/my-page.md` | `/my-page/` |
 | `apps/web/public/media/photo.jpg` | `/media/photo.jpg` |
 
-The table shows example addresses. The [About page](../apps/web/app/about/page.tsx) at `/about/`, the [security page](../apps/web/app/security/page.tsx) at `/security/` and the [privacy policy](../apps/web/app/privacy/page.tsx) at `/privacy/` are React pages, as are the [terms](../apps/web/app/terms/page.tsx) at `/terms/`. Their claims must pass the [public launch gate](DEPLOYMENT.md#public-launch-gate).
+The table shows example addresses. The [About page](../apps/web/app/about/page.tsx) at `/about/`, the [contact page](../apps/web/app/contact/page.tsx) at `/contact/`, the [security page](../apps/web/app/security/page.tsx) at `/security/` and the [privacy policy](../apps/web/app/privacy/page.tsx) at `/privacy/` are React pages, as are the [terms](../apps/web/app/terms/page.tsx) at `/terms/`. Their claims must pass the [public launch gate](DEPLOYMENT.md#public-launch-gate).
 
 Name each file in lowercase with hyphens. Begin with these details
 

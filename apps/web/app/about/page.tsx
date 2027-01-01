@@ -37,10 +37,13 @@ const steps = [
 ] as const;
 
 const figures: [string, number | string][] = [
-  ["Book designs", templates.reduce((n, genre) => n + genre.templates.length, 0)],
+  [
+    "Book Designs",
+    templates.reduce((n, genre) => n + genre.templates.length, 0),
+  ],
   ["Genres", templates.length],
-  ["Largest file", "50 MB"],
-  ["Accounts needed", 0],
+  ["Largest File", "50 MB"],
+  ["Accounts Needed", 0],
 ];
 
 const story: Topic[] = [
@@ -49,11 +52,11 @@ const story: Topic[] = [
     title: "Why We Built Manupub",
     rows: [
       [
-        "Our mission",
+        "Our Mission",
         "You’ve written the book. Formatting it shouldn’t be the hard part. Manupub helps authors and publishers turn a manuscript into a clean, readable eBook.",
       ],
       [
-        "What we do",
+        "What We Do",
         "We find your chapters, build a table of contents, tidy the spacing and apply a design made for your genre. You can also check an EPUB you already have and fix common problems.",
       ],
     ],
@@ -105,10 +108,13 @@ const contact: Topic = {
   title: "Get in Touch",
   rows: [
     [
-      "Questions and feedback",
-      <>Email {contactEmail}. Tell us what you’re publishing and where you’re stuck.</>,
+      "Questions and Feedback",
+      <>
+        Email {contactEmail}. Tell us what you’re publishing and where you’re
+        stuck.
+      </>,
     ],
-    ["Security problems", <>Email {securityEmail}.</>],
+    ["Security Problems", <>Email {securityEmail}.</>],
     ["Company", "Manupub is run by Manupub LLC."],
   ],
 };
@@ -125,7 +131,7 @@ export default function About() {
           <a href="/formatting-guidelines/">Prepare Your Manuscript</a>
         </Button>
         <Button asChild size="lg" variant="outline">
-          <a href="#contact">Contact Us</a>
+          <a href="/contact/">Contact Us</a>
         </Button>
       </TrustHero>
       {story.map((topic) => (

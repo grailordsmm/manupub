@@ -247,6 +247,18 @@ export function Result({ w }: { w: Workspace }) {
         Download your EPUB before you close or reload this tab. We’ve already
         deleted our copy.
       </p>
+      {/* A new tab, because leaving would lose the finished book. */}
+      <p className="mt-2 text-sm text-muted-foreground">
+        Need a fix or a customization to your EPUB?{" "}
+        <a
+          href="/contact/"
+          target="_blank"
+          className="text-foreground underline underline-offset-4"
+        >
+          Contact us
+          <span className="sr-only"> (opens in a new tab)</span>
+        </a>
+      </p>
       {w.file && (choices || !kept) && (
         <Section
           title="Make Changes"

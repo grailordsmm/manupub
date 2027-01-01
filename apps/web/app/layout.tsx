@@ -17,10 +17,13 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       className={`${GeistSans.variable} ${GeistMono.variable}`}
       suppressHydrationWarning
     >
-      <head>
+      <body>
+        {/* First in the body, so it still runs before the page paints. In a
+            head element of our own, React sometimes lost its place and drew
+            the page again without the class. */}
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
-      </head>
-      <body>{children}</body>
+        {children}
+      </body>
     </html>
   );
 }

@@ -37,7 +37,7 @@ from ..jobs.store import (
     token,
 )
 from ..workers.engine import TEMPLATE, TEMPLATES
-from . import admission
+from . import admission, contact
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 store = Store()
@@ -344,6 +344,30 @@ def capabilities(request: Request, response: Response):
         "csrfToken": csrf,
         "admission": "turnstile" if admission.staging() else "local-only",
     }
+
+
+# Separate from capabilities, which would extend the life of an open draft.
+@app.get("/api/contact")
+def contact_status(request: Request, response: Response):
+    csrf = request.cookies.get("mp_csrf") or token()
+    keep_cookies(response, mp_csrf=csrf)
+    return {
+        "available": contact.configured(),
+        "browserToken": browser_admission(request, csrf),
+        "siteKey": os.getenv("TURNSTILE_SITE_KEY") if admission.staging() else None,
+        "csrfToken": csrf,
+    }
+
+
+@app.post("/api/contact", status_code=204)
+def contact_message(request: Request, form: contact.Message):
+    check(contact.configured(), 503, "contact", "Contact form unavailable.")
+    if admission.staging():
+        admission.verify(form.turnstileToken, request.state.ip, "contact")
+    else:
+        local_admission(request, form.turnstileToken)
+    contact.send(form)
+    return Response(status_code=204)
 
 
 @app.post("/api/upload", status_code=201)
