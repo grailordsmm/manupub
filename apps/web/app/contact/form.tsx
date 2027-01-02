@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { CircleCheck, Send } from "lucide-react";
+import { Send } from "lucide-react";
 import { request } from "@/app/api";
 import { Challenge } from "@/app/challenge";
+import { useSent } from "./view";
 import { FormField } from "@/components/form-field";
 import { contactEmail } from "@/components/trust";
 import { Button } from "@/components/ui/button";
@@ -45,16 +46,12 @@ export function ContactForm() {
   const [errors, setErrors] = useState<Partial<Record<Name, string>>>({});
   const [failure, setFailure] = useState("");
   const [busy, setBusy] = useState(false);
-  const [sentTo, setSentTo] = useState("");
-  const done = useRef<HTMLHeadingElement>(null);
+  const sent = useSent();
   const failed = useRef<HTMLParagraphElement>(null);
 
   useEffect(() => {
     request<Status>("contact").then(setStatus, () => setStatus(null));
   }, []);
-  useEffect(() => {
-    if (sentTo) done.current?.focus();
-  }, [sentTo]);
   // Sending disables the form, which drops focus, so move it to the reason.
   useEffect(() => {
     if (failure) failed.current?.focus();
@@ -100,7 +97,7 @@ export function ContactForm() {
         ...data,
         turnstileToken: live.siteKey ? proof : live.browserToken || "",
       });
-      setSentTo(data.email);
+      sent(data.email);
     } catch (e) {
       setFailure((e as Error).message);
       // A verification answer works only once.
@@ -109,27 +106,6 @@ export function ContactForm() {
       setBusy(false);
     }
   }
-
-  if (sentTo)
-    return (
-      <div>
-        <h3
-          ref={done}
-          tabIndex={-1}
-          className="flex items-center gap-2 type-label"
-        >
-          <CircleCheck
-            size={18}
-            className="shrink-0 text-success"
-            aria-hidden="true"
-          />
-          Message Sent
-        </h3>
-        <p className="mt-2 wrap-anywhere text-muted-foreground">
-          We’ll reply to {sentTo}.
-        </p>
-      </div>
-    );
 
   return (
     <form noValidate onSubmit={submit} onFocus={() => setStarted(true)}>

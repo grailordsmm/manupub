@@ -11,6 +11,7 @@ import {
   Workflow,
 } from "lucide-react";
 import { ContactForm } from "./form";
+import { ContactView } from "./view";
 import { Site } from "@/components/site";
 import {
   TrustCards,
@@ -123,35 +124,41 @@ const marketing: Cards = [
 export default function Contact() {
   return (
     <Site>
-      <TrustHero
-        title="How Can We Help?"
-        lead="Need your EPUB fixed or changed, or help finding readers? Tell us what you need."
-        panel={<TrustPanel label="What happens next" items={steps} steps />}
+      <ContactView
+        panel={
+          <TrustPanel label="What happens next" items={steps.slice(1)} steps />
+        }
       >
-        <Button asChild size="lg" variant="outline">
-          <a href="#message">Send a Message</a>
-        </Button>
-        <Button asChild size="lg" variant="outline">
-          <a href="#marketing">See Marketing Services</a>
-        </Button>
-      </TrustHero>
-      <TrustTopic {...epub} />
-      <TrustCards
-        id="marketing"
-        title="Book Marketing Services"
-        cards={marketing}
-      />
-      <section
-        id="message"
-        className="grid scroll-mt-6 divide-y divide-border md:grid-cols-3 md:divide-x md:divide-y-0"
-      >
-        <h2 className="px-4 py-8 type-title sm:px-8 md:py-6">
-          Send Us a Message
-        </h2>
-        <div className="px-4 py-8 sm:px-8 md:col-span-2">
-          <ContactForm />
-        </div>
-      </section>
+        <TrustHero
+          title="How Can We Help?"
+          lead="Need your EPUB fixed or changed, or help finding readers? Tell us what you need."
+          panel={<TrustPanel label="What happens next" items={steps} steps />}
+        >
+          <Button asChild size="lg" variant="outline">
+            <a href="#message">Send a Message</a>
+          </Button>
+          <Button asChild size="lg" variant="outline">
+            <a href="#marketing">See Marketing Services</a>
+          </Button>
+        </TrustHero>
+        <TrustTopic {...epub} />
+        <TrustCards
+          id="marketing"
+          title="Book Marketing Services"
+          cards={marketing}
+        />
+        <section
+          id="message"
+          className="grid scroll-mt-6 divide-y divide-border md:grid-cols-3 md:divide-x md:divide-y-0"
+        >
+          <h2 tabIndex={-1} className="px-4 py-8 type-title sm:px-8 md:py-6">
+            Send Us a Message
+          </h2>
+          <div className="px-4 py-8 sm:px-8 md:col-span-2">
+            <ContactForm />
+          </div>
+        </section>
+      </ContactView>
     </Site>
   );
 }

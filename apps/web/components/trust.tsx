@@ -53,7 +53,7 @@ export function TrustHero({
         <h1 tabIndex={-1} className="type-display">
           {title}
         </h1>
-        <p className="mt-4 max-w-[34rem] type-lead text-muted-foreground lg:mt-5">
+        <p className="mt-4 max-w-[34rem] wrap-anywhere type-lead text-muted-foreground lg:mt-5">
           {lead}
         </p>
         {note && <p className="mt-4 text-sm text-muted-foreground">{note}</p>}
