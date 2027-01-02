@@ -1,4 +1,6 @@
+import { ChoiceCard, joined } from "@/components/choice-card";
 import { Section } from "@/components/section";
+import { RadioGroup } from "@/components/ui/radio-group";
 import { Switch } from "@/components/ui/switch";
 import { PageEditor } from "./page-editor";
 import { hasText, pageLabels, pageValue } from "./api";
@@ -7,11 +9,44 @@ import type { Workspace } from "./useBook";
 const row =
   "flex min-h-14 items-center justify-between gap-4 text-sm font-medium";
 
+/* Only for PDFs with double pages, which are too small to read on phones. */
+function PageView({ w }: { w: Workspace }) {
+  return (
+    <Section title="Page View">
+      <p className="mb-5 text-sm text-muted-foreground">
+        Both keep the same design and quality. Only the page size changes.
+      </p>
+      <RadioGroup
+        aria-label="Page View"
+        className={joined + " @md:grid-cols-2"}
+        value={w.settings!.pageView || "single"}
+        onValueChange={(v) =>
+          w.change({ pageView: v === "spreads" ? "spreads" : "single" })
+        }
+      >
+        <ChoiceCard value="single" title="Single Pages">
+          <p className="mt-1 text-muted-foreground">
+            Best for phones and e-readers. Tablets can show two pages side by
+            side.
+          </p>
+        </ChoiceCard>
+        <ChoiceCard value="spreads" title="Double Pages">
+          <p className="mt-1 text-muted-foreground">
+            Keeps both pages together. Best for tablets and computers.
+          </p>
+        </ChoiceCard>
+      </RadioGroup>
+    </Section>
+  );
+}
+
 export function ExtraPages({ w, tried }: { w: Workspace; tried: boolean }) {
   const s = w.settings!;
+  if (s.mode === "preserve_layout")
+    return w.info!.fixedPlan?.spreadPages?.length ? <PageView w={w} /> : null;
   const missing = s.mode === "apply_template" ? w.info!.pages || [] : [];
-  const running = w.info!.runningMatter && s.mode !== "preserve_layout";
-  const ocr = s.mode !== "preserve_layout" ? w.info!.ocrReview : undefined;
+  const running = w.info!.runningMatter;
+  const ocr = w.info!.ocrReview;
   if (!missing.length && !running && !ocr?.count) return null;
   const chosen = s.pages || [];
   return (

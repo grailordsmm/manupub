@@ -1,4 +1,4 @@
-# Single-page experience
+# Single-Page Experience
 
 Keep the workspace on /. Show the Manupub logo above the landing frame without navigation links, and its icon as the favicon. Place the drop zone in the hero beneath a concise benefit statement. Beside it show a sample page in one real design for each of five popular genres, with a button for each and no design caption. Below 768 pixels the sample follows the drop zone. Replace it in place as work progresses.
 
@@ -10,7 +10,7 @@ Below the frame, show one row of footer links to the pages, in the order About, 
 
 Use “Turn Your Manuscript Into an eBook” with “Drop Your File Here” and Select File. Match the lead, formats, FAQ and remedies to enabled inputs. Private staging must request made-up samples. Keep a retry beside the disabled picker if loading fails. Until the API answers, describe the public service as set by `offer` in [api.ts](../apps/web/app/api.ts), so the features, formats, steps and every FAQ answer are in the exported HTML. Closed answers stay in the page, hidden from view and assistive technology. The sample author reviews appear only after the API answers, to keep them out of that HTML.
 
-## Pages and blog
+## Pages and Blog
 
 The blog at /posts and [written pages](DEVELOPMENT.md#pages-and-blog-posts) sit outside the converter. Use the same header and footer as the landing page, without other header links. The logo leads home. On every page its [right-click menu](DESIGN-SYSTEM.md#components) offers the logo to copy or download. The [theme switcher](DESIGN-SYSTEM.md#components) in both offers System, Light and Dark on every page. Keep the choice in the browser’s local storage, never on the server, and apply it before the page first paints. These pages do not call the API, except for the form on the contact page. Open the blog with its title and one sentence. List posts newest first with the date and category in the first third and the title and description in the other two, and make the whole row a link. An article shows its date and category, title, description and optional picture above the text. The Formatting Guide uses the [guide layout](DESIGN-SYSTEM.md#components), with a menu of their sections, links to the converter and the checklist, and a checklist to tick. Ticks are not saved. End every page with “Ready to Make Your eBook?” and Select File, which returns to the converter.
 
@@ -26,7 +26,7 @@ The [Terms of Service](../apps/web/app/terms/page.tsx) at /terms uses the same l
 
 An unknown address shows the [not-found page](../apps/web/app/not-found.tsx) in the same surroundings, served with status 404. Open with its title, one short explanation and two outline links, to the homepage and the Formatting Guide. Unknown API addresses keep their own error format.
 
-## Five steps
+## Five Steps
 
 Run structure analysis and safe repair on the server. Keep internal scores and source paths out of the default workflow. Do not offer a paragraph role review or a list of source and eBook headings. Authors prepare the manuscript with the Formatting Guide and correct its styles in Word. Show uncertain OCR locations separately. Explain material limitations in plain language.
 
@@ -44,11 +44,11 @@ Keep the preview available before downloading. A blocking failure shows a plain-
 
 PDF recovery needs no extra step. Keep chapter suggestions and extraction notes optional. If the converter switches to original pages after a reflow was requested, display the fixed-page preview and explain above Download EPUB that design and cover changes, chapter edits and extra pages are absent. Keep the verified download available immediately.
 
-### Automatic fixed pages
+### Automatic Fixed Pages
 
-For Keep the Page Layout, Manupub selects the engine, spreads and panel links automatically. Omit engine settings and confirmation prompts. Keep the choice between flowing text and fixed pages when available. For layered output, say on Download that the preview shows the pages of the EPUB and that reading apps may differ. Summarize live text, fonts, facing pages and comic links when present and flag pages needing review. Existing EPUBs keep their own presentation.
+For Keep the Page Layout, Manupub selects the engine, spreads and panel links automatically. Omit engine settings and confirmation prompts. When the PDF has double pages, show Page View on Details in place of Book Pages. Offer Single Pages, selected by default, and Double Pages, say which devices each suits and say that both keep the same design and quality. Keep the choice between flowing text and fixed pages when available. For layered output, say on Download that the preview shows the pages of the EPUB and that reading apps may differ. Summarize live text, fonts, facing pages and comic links when present and flag pages needing review. List each finding as its own row with a short title, a check or warning icon and page numbers grouped into ranges. While the finished file transfers to the tab, show the spinner below the message. Existing EPUBs keep their own presentation.
 
-## Grouped sections
+## Grouped Sections
 
 Put related controls in one section under a title and a thin line, without a box or icon. Use black for the main action, including file deletion, finished steps and the current choice. Reserve red for errors. Mark optional sections in the title, and required fields in Book Details. Stack sections in one column with even spacing.
 
@@ -58,15 +58,15 @@ Put related controls in one section under a title and a thin line, without a box
 | Details | Book Details, Cover, Book Pages, Chapters and Sections, Fonts. The live preview stays beside them. |
 | Download | Review Before Download precedes the download when material issues exist. Make Changes follows it. Offer only available changes. |
 
-## Two-column panel
+## Two-Column Panel
 
 Format, Details and Download put every control in the left column and the book in the right one, on the backdrop. From 768 pixels the panel fills at least the window below the step names, between 496 and 960 pixels, and grows until every control shows. The left column never scrolls by itself, so no option is hidden. The page scrolls instead, and the preview stays in view. The buttons end the left column. On phones the controls, the preview and the buttons follow each other in one column. When every page stays as it is, show the title page with one sentence instead of a preview.
 
-## Process panel
+## Process Panel
 
 Uploading, reading, converting, and their stopped and failed states share one [panel](DESIGN-SYSTEM.md#components): the book page on one side, and the title, stages and actions on the other. The actions follow the stages. While reading, say in one sentence what the visitor chooses next. While converting, use the original title and author for the decorative page unless the visitor added a new title page. After a reload the page is plain, because the details are not loaded until the job ends. The page is decoration and hidden from assistive technology.
 
-## Cover and book pages
+## Cover and Book Pages
 
 Offer a cover for every book whose text flows, whatever its source format. Say when the file already has one, which a new picture replaces. Warn, without blocking, when the picture is under 1,000 pixels high or wider than it is tall. Keep showing the chosen cover after converting and after a reload.
 
@@ -74,17 +74,17 @@ With a template, start Book Pages switches off. Label missing pages Add and exis
 
 Only clicking the switch itself or using the keyboard on the focused switch changes it. The name and the space between it and the switch are inert. When the file has repeated headers and page numbers, offer a switch to leave them out in this section.
 
-## Live preview
+## Live Preview
 
 Book Details edits EPUB metadata. Keep the original front matter and the reader’s position unchanged when typing, unless an explicitly added page uses the edited field. Preview the chosen cover, added pages and fonts. Open the added page when it changes. Font changes keep the open page. Reflect changed chapter boundaries and contents names where draft blocks map to source IDs. On phones place it below the form. A repaired EPUB shows its present formatting. Fixed pages have no preview, because nothing changes there.
 
-## Paged reader
+## Paged Reader
 
 Format and Details show the draft, because no EPUB exists yet. Download opens the finished EPUB itself, with its own styles, fonts, links and contents.
 
 Show the book one page at a time, like an e-reader. The page has a 3:4 shape. While the cover is open the sheet takes the shape of the cover instead, so the whole picture shows without white strips, cropping or stretching. Lay it out at 450 by 600 pixels and scale it, so zooming or resizing never moves a word to another page. Center the floating toolbar below the paper, clear of the reading area. Omit the caption about current formatting. Center the table of contents dropdown above the page. Center a green dot and the small uppercase label "Live Book Preview" together directly above the dropdown. While opening, show a spinner and "Opening Preview" above the dropdown. Keep the sheet blank until the book appears. Use a gray dot and "Updating Preview" until the latest edit finishes. On failure show a red dot and "Preview Unavailable" with a retry action on the page. The toolbar contains the page turns with the position, zoom from 50 to 300 percent, full screen where the browser allows it, and Fit Width, which then reads Fit Page. At 100 percent the whole page shows. A larger page scrolls inside the preview. In narrow previews leave out the percentage and Fit Width. Flowing books have no two-page view. Fixed pages keep their own shape. When the EPUB pairs facing pages, show both from 480 pixels of preview width or in a wide preview, and one at a time otherwise. Turn a right-to-left book from the left edge, and swap the toolbar arrows. Comic panels zoom on a tap and return on the next. For a narrated book add Read Aloud beside the page turns, which then reads Pause Reading. Start at the open page, mark the passage being read and turn pages with the voice. Stop when the visitor turns a page or the book ends. Turn pages with the buttons, a tap or click (left edge goes back), a swipe or the arrow keys. Slide between pages unless the visitor prefers reduced motion. Keep vertical swipes scrolling the web page. Keep the reading place when the screen size changes. Continue into the next section after the last page and return to the last page of the previous one when going back. Show the position as current/total, using book pages for fixed layouts and pages in the section otherwise. Show section pages as numbers alone, such as 1/3, and name them only for screen readers. Keep covers and fixed pages whole on one screen. Page counts differ from a physical reader.
 
-## Dialogs and messages
+## Dialogs and Messages
 
 Never use the browser's own alert or confirm windows. Ask in one in-page dialog that names what will be deleted, focuses the dialog itself so neither button looks chosen, and closes on Escape or a click outside without changing anything. Label the buttons with the action, such as Delete Files and Keep Files, never OK.
 
@@ -92,7 +92,7 @@ Before replacing a finished EPUB, explain in one dialog that the current downloa
 
 Confirm a download request without claiming the browser saved it. Outside the dialog, show errors and confirmations as one message at the bottom of the window. Errors stay until dismissed. Confirmations close after six seconds, wait while pointed at or focused, and disappear on the next step. Keep field mistakes beside the field. Ignore files dropped outside the upload area instead of letting the browser open them.
 
-## Interaction requirements
+## Interaction Requirements
 
 Write headings, labels, row terms, card names, buttons, list options and stage names in title case, such as Science Fiction and Keep My Formatting. Lowercase articles, conjunctions and short prepositions inside them. Write descriptions, help, errors and messages as sentences.
 

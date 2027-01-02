@@ -593,6 +593,7 @@ def convert(src, work, job):
             if digest(saved) != job["analysisHash"]:
                 raise ValueError("Changed analysis")
             opts["plan"] = json.loads(saved).get("fixedPlan")
+        opts["page_view"] = cfg.get("pageView") or "single"
         report = fixed(src, output, **cfg["metadata"], **opts)
     else:
         base = work.parent / job["baseline"]
@@ -692,6 +693,7 @@ def convert(src, work, job):
                 "autoRepair",
                 "outputs",
                 "removeRunning",
+                "pageView",
                 "chapters",
                 "chapterNames",
                 "pages",

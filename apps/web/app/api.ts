@@ -68,6 +68,8 @@ export type Settings = {
   toc: string;
   coverId: string | null;
   removeRunning?: boolean;
+  /* How double pages of a fixed PDF are shown. */
+  pageView?: "single" | "spreads";
   chapters?: Record<string, boolean>;
   chapterNames?: Record<string, string>;
   /* Pages a template adds because the file has none. */
@@ -112,6 +114,8 @@ export type Analysis = {
   };
   ocrPages?: number[];
   runningMatter?: { pages: number; example: string | null } | null;
+  /* The double pages of a PDF that can become single pages. */
+  fixedPlan?: { spreadPages?: number[] } | null;
   chapters?: Record<string, Chapter[]>;
   modelVersion?: number;
   cover: boolean;

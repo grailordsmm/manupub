@@ -1,4 +1,4 @@
-# Conversion routing
+# Conversion Routing
 
 Detect actual file structure before selecting an adapter. Analysis returns supported mode and output combinations with reasons. Recheck eligibility on submission. The first pass gathers enough evidence to recommend a route. Build additional representations only on demand.
 
@@ -13,7 +13,7 @@ Detect actual file structure before selecting an adapter. Analysis returns suppo
 
 Read Word pagination from stored file records only. Keep section settings and explicit boundary evidence on the baseline for [preset interpretation](FORMATTING-ENGINE.md#automatic-word-structure). Do not import the cached values of running headers or footers as body paragraphs. Warn before excluding margins.
 
-## Flowing text or fixed pages
+## Flowing Text or Fixed Pages
 
 Most books should flow. Suggest fixed pages only when the look of the whole book matters more than resizable text. [layouts.py](../backend/layouts.py) decides from the pages alone. File names and metadata are never evidence.
 
@@ -30,7 +30,7 @@ The first three select Keep the Page Layout by default. All eligible modes stay 
 
 The thresholds are provisional. They were set on synthetic books, and recipe words cover English and the main words of five other languages.
 
-## Three representations
+## Three Representations
 
 1. **Reflowable** uses [Book JSON](BOOK-SCHEMA.md). Apply a template or map source styles. Emit semantic chapter XHTML, CSS, linked resources and navigation. Word uses this path unless a separately qualified layout renderer exists.
 2. **Fixed layout** keeps one viewport per PDF page and the original page order. Use verified bookmarks for the contents when there are at least two in page order. Include a separate page list in that case. Mark a complete image of page one as the cover. Select [live layers or page images](#advanced-fixed-pages) automatically. A failed reflow still recovers with original page images. Neither route applies paragraph templates.
@@ -38,17 +38,17 @@ The thresholds are provisional. They were set on synthetic books, and recipe wor
 
 For new packages write the uncompressed mimetype entry first, container locator, OPF metadata, manifest, spine, navigation, XHTML, CSS, cover and referenced assets. Generate EPUB 3. Preserve native navigation conventions when repairing older packages.
 
-### Advanced fixed pages
+### Advanced Fixed Pages
 
 Analyze every PDF for fixed output during upload, independently of the choice between flowing text and fixed pages. Prefer advanced output if any page has eligible visible text or separable illustrations, if comic gutters are detected or if the PDF specifies facing pages or right-to-left progression. Ordinary scans, invisible OCR layers and flattened art without these features stay on the image route. The command line runs the same analysis at conversion. Neither interface asks the author to pick an engine.
 
-In a mixed book, use live layers only on suitable pages. Keep failed pages as whole images with available native words behind them for search. When no advanced feature survives verification or layered artwork cannot fit the package budget, retry as an image edition. The final edition must pass the normal checks.
+In a mixed book, use live layers only on suitable pages. Keep failed pages as whole images with available native words behind them for search. On a page with live text, place only the words left in the artwork in that hidden layer, so search finds each word once. Web links do not stop a page from using live text, but they are not clickable in fixed output. A link with its own appearance, or any other annotation, keeps the whole page image. When no advanced feature survives verification or layered artwork cannot fit the package budget, retry as an image edition. Count the package budget after compression. Building layers may take 150 seconds, and less for books over 600 pages. Pages reached after that become compact page images with searchable words, so a long book still finishes within the worker’s 300 seconds. The final edition must pass the normal checks.
 
-For PDF input only, [the layered exporter](../backend/pdf/advanced.py) emits XHTML with inline SVG, one scene per page. Keep visible, horizontal Latin text as selectable runs at the PDF glyph origins, with the original fill color and size. Embed matching, usable TrueType or OpenType faces only when their permission flags allow it under the existing PDF font policy. Repair supported subset character maps from explicit Unicode mappings. Use reader equivalents for unembedded standard Latin fonts and report affected pages. Scans and outlined lettering stay pictures.
+For PDF input only, [the layered exporter](../backend/pdf/advanced.py) emits XHTML with inline SVG, one scene per page. Keep visible, horizontal Latin text as selectable runs at the PDF glyph origins, with the original fill color and size. Embed matching, usable TrueType or OpenType faces only when their permission flags allow it under the existing PDF font policy. Repair supported subset character maps from explicit Unicode mappings. Use reader equivalents for unembedded standard Latin fonts and report affected pages. When a font cannot be embedded or its letters are stretched, draw the letters as SVG shapes from the outlines PDFium reads and add the words to the hidden search layer. Copy no font file. Render the shapes alone and compare them with the same letters in the PDF, allowing one pixel for smoothing. If a line differs, keep only that line in the artwork. Use no shapes on the page if that does not settle it. Ignore text objects that hold only spaces once a render proves they print nothing. Scans and lettering already drawn as paths stay pictures.
 
 Preserve paint order across text, bitmap illustrations and transparent raster groups. Keep unsupported effects, complex scripts, nested forms and restricted type in the artwork. Compare isolated PDF layers recomposited on white against the reference before replacing eligible runs with live type. Keep the complete page image when separation fails or exceeds the worker budget. Record exceptions by page. This comparison checks isolation. It cannot predict a reading app’s font rendering. No editable source vector or original authoring layer names are promised.
 
-Follow the PDF’s facing-page metadata, first side and reading direction. Otherwise display single pages. A wide PDF page stays intact. For illustrated pages with fewer than 80 live words and no recipe signals, look for [comic panels](../backend/pdf/panels.py) at reduced resolution and confirm them again at export size. The detector looks for 2 to 16 substantial rectangular panels separated by light gutters. Order each row in the book’s reading direction and use local fragment links and CSS to zoom and return. Ambiguous layouts retain the full page. The EPUB contains no scripts.
+Follow the PDF’s facing-page metadata, first side and reading direction. Otherwise display single pages. Split double pages by default, because reading apps join single pages but do not part wide ones. At least half of the PDF’s pages must be wide. Either a page half as wide, such as a cover, must show that the others are double, or words must stand on both sides of the middle on at least half of them with no line over it anywhere. Keep a page whole when a line of text crosses its middle, when it is the first page or when it has comic panels. Other wide pages stay intact. The author can choose Double Pages to keep every double page whole. Each half becomes its own page marked as the left or right of a pair. Both show the same stored pictures through a shifted window. Set `rendition:spread` to `auto`, which [Apple Books](https://help.apple.com/itc/booksassetguide/en.lproj/itc2cf4d26eb.html) and [Kobo](https://github.com/kobolabs/epub-spec) both accept. For illustrated pages with fewer than 80 live words and no recipe signals, look for [comic panels](../backend/pdf/panels.py) at reduced resolution and confirm them again at export size. The detector looks for 2 to 16 substantial rectangular panels separated by light gutters. When 12 or more words stand beside the artwork instead of on it, treat the page as a captioned catalog and add no panels. Order each row in the book’s reading direction and use local fragment links and CSS to zoom and return. Ambiguous layouts retain the full page. The EPUB contains no scripts.
 
 ### Restyled EPUB
 
@@ -62,21 +62,21 @@ Follow the PDF’s facing-page metadata, first side and reading direction. Other
 
 All paths converge at [QA](VALIDATION-REPAIR.md). Publish only checked EPUB files and their QA reports.
 
-## Reviewed print PDF reflow
+## Reviewed Print PDF Reflow
 
 Omit verified blank print pages with a warning. Preserve dense first-page cover artwork, separated outlined title artwork and isolated closing rules as images. Review inferred cover and title alternatives. Keep pages with other complex graphics as full-page pictures in reading order. Check recurring alternating headers and folios before opting into removal. Use recurring full line width only as evidence of paragraph boundaries in justified single-column prose. Retain raised ordinal suffixes in their original order. See [audited limits](OUTPUT-AUDIT.md).
 
 Recognize a folio and title above an isolated thin top rule. Report omitted rules and require repeated evidence plus explicit removal for running text. Retain a large illustration below a short centered display heading with an image review warning. Check for additional text in those images during review. Keep Docling character normalization disabled. Where Docling still flattens quotation marks, restore glyphs only when surrounding text unambiguously identifies the original PDF character. Use the local PDF text layer for this check and retain Docling reading order.
 
-### Publication details
+### Publication Details
 
 Group adjacent aligned imprint lines into paragraphs with explicit line breaks. Separate the revision date and retain contact emphasis. Close a spurious gap after a www. prefix only when a domain follows. Recognize labeled ISBN rows followed by bracketed edition names and keep the number and edition together in each table row. Keep unclear rows as text. Preserve the PDF address, ordering copy, identifiers and revision date even when the editorial reference differs. Compare the resulting text and verify cell order separately.
 
-## Simplified Word features
+## Simplified Word Features
 
 The [simplifier](../backend/word_simplify.py) works on a private copy before extraction. It accepts tracked insertions, omits deletions, comments and hidden text, unwraps content controls and saved field results, writes equations as plain text, and moves pictures and text boxes beside their paragraph. Each kind of change adds one changed_* warning, which the web app shows after analysis. Unconvertible drawings, linked pictures and unsupported picture formats are left out with a warning. Text is never dropped without one. A dropped initial, which Word stores as a paragraph of its own, returns to the start of the word it opens. A cropped picture is cut to its visible part, so hidden edges never reach the book.
 
-## PDF page text
+## PDF Page Text
 
 Read the pages once, then [assemble](../backend/pdf/reflow.py) the book with and without repeated headers and page numbers. Both versions share block IDs. Removal is on by default in the web app when a header or page number clearly repeats, and stays an explicit option in the CLI. Report the page count and one example so the author can decide.
 
@@ -90,14 +90,14 @@ Consolidate identical native cells only when the text, font, size and bounding b
 
 Use [checked recovery](VALIDATION-REPAIR.md#repair-decisions) for a mismatch after grouping. The web app and CLI share [publication and fallback](../backend/pdf/conversion.py). If reflow cannot be established during analysis, the web app preselects the original page layout. The CLI can make the same substitution when automatic repair is enabled.
 
-## Covers and accessibility
+## Covers and Accessibility
 
 An uploaded cover becomes cover.xhtml, first in the reading order, unless a block already shows it. It replaces a page that only shows the file's own cover. Every new package declares schema.org access modes, features, hazards and a summary. Claim alternative text only when every meaningful picture has it. Fixed pages declare visual access as sufficient, and textual access when the printed words are included.
 
 Fixed layout starts lossless at 144 dpi. If the page pictures exceed 48 MB it retries as compressed pictures at 144, 108 and 96 dpi and warns. An explicit --fixed-dpi is never changed.
 
 
-## Local extraction checks
+## Local Extraction Checks
 
 Read DOCX language in the extraction pass. Resolve list counters, restart values and supported native heading prefixes before navigation. Instances of one definition share counters until an instance sets its own start. A level linked to a paragraph style outranks the level in that style. A heading with no typed text keeps a generated label that contains a word, such as Chapter 1. Cross-check literal Word XML after field and revision selection against extracted text, excluding generated labels and note references. A hidden run limits the global check. Merged cells can change traversal order. Check picture counts after simplification. These checks do not independently verify every simplification. The local POI installer precompiles the Java reader and the launcher falls back to Java source when stale.
 

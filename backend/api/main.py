@@ -154,6 +154,7 @@ class Config(Job):
     chapters: dict[Text, bool] = Field(default_factory=dict, max_length=1000)
     chapterNames: dict[Text, Name] = Field(default_factory=dict, max_length=1000)
     removeRunning: bool = False
+    pageView: Literal["single", "spreads"] = "single"
     pages: list[Literal[*book_pages.CHOICES]] = Field(
         default_factory=list, max_length=len(book_pages.CHOICES)
     )
@@ -673,6 +674,14 @@ def configuration(j, body):
         422,
         "running_matter",
         "This file has no repeated page headers to remove.",
+    )
+    check(
+        body.pageView == "single"
+        or bool((info.get("fixedPlan") or {}).get("spreadPages"))
+        and body.mode == "preserve_layout",
+        422,
+        "page_view",
+        "This file has no double pages to keep together.",
     )
     check(
         len(set(body.pages)) == len(body.pages)

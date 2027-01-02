@@ -1,4 +1,4 @@
-# Development guide
+# Development Guide
 
 Setup, commands and checks for working on Manupub. See the [README](../README.md) for what the app does. It currently runs locally with trusted files and is not ready for public hosting.
 
@@ -16,7 +16,7 @@ Setup, commands and checks for working on Manupub. See the [README](../README.md
 | `specs/` | Design contracts and recorded results |
 | `deploy/` | Caddy gateway configuration |
 
-## Set up on Windows
+## Set Up on Windows
 
 Use Python 3.12, JDK 17 and an unpacked EPUBCheck 5.4.0 distribution. Adjust the jar path below. The POI installer fetches pinned Java dependencies from Maven Central and checks them against [the lock file](../tools/poi.json). It is only needed for binary DOC input.
 
@@ -28,7 +28,7 @@ python tools/install_poi.py
 $env:EPUBCHECK_JAR = 'C:\tools\epubcheck-5.4.0\epubcheck.jar'
 ```
 
-## Convert and repair
+## Convert and Repair
 
 Run the sample generator once. Use a new output filename for each run. The output directory must already exist and support hard links.
 
@@ -75,7 +75,7 @@ For both plain and typeset manuscripts, Manupub reconstructs flowing text direct
 
 If reconstructed text, emphasis, web links or pictures fail comparison, Manupub rebuilds from the original extracted lines and checks again. With automatic repair enabled, an unverifiable reflow can still produce a checked fixed-layout EPUB from the original PDF. Look for `layout` and `recovery` in the report. This fallback retains book metadata but cannot include a replacement cover, chapter edits, added pages or a new design. Use `--no-repair` to prevent an automatic change of layout in the CLI.
 
-## Local web app
+## Local Web App
 
 Complete the [backend setup](#local-backend), including MANUPUB_TEST_REDIS and EPUBCHECK_JAR. From the repository root with the Python environment active and Node 24 installed, run
 
@@ -92,7 +92,7 @@ Use trusted files only. Keep this development server on loopback. The 50 MB uplo
 
 For [browser qualification](QUALIFICATION.md#phase-12--frontend), install Playwright Chromium or set CHROMIUM_PATH and run `python -m examples.qualify_web` after building. It uses a separate disposable HTTPS service and writes synthetic screenshots and report.json under out/web-qualification.
 
-## Pages and blog posts
+## Pages and Blog Posts
 
 Pages and posts are Markdown files that the web build turns into static pages.
 
@@ -132,11 +132,11 @@ For a long reference page, add `guide: true`. Each `##` section then gets its ow
 
 Link to a section by its heading in lowercase with hyphens, such as `#rules-for-every-file`. A `- [ ]` list becomes a checklist to tick. To draw the pages of a sample manuscript, use a code block marked `manuscript`. Write `[page break]` on its own line between pages and start a caption with `>`. See the [Formatting Guide](../apps/web/content/pages/guide.md) for an example.
 
-### Search engines
+### Search Engines
 
 [seo.ts](../apps/web/seo.ts) holds the public address, https://manupub.com, and gives each page its canonical address and link preview. Markdown pages and posts get theirs, and a place in `sitemap.xml`, by themselves. A new React page must call `meta` with its own address and be added to the list in [sitemap.ts](../apps/web/app/sitemap.ts). The main pages and the first post have their own preview in `public/share`, listed in `seo.ts`; other pages use `public/share.png`. A post's `image` replaces either. Change a page's preview image when its heading changes. The same file holds the structured data: the organization, site and web application on the homepage (its price of 0 changes when downloads cost money), the article and breadcrumbs on posts, and breadcrumbs on Markdown pages. State there only what the page shows, and never add reviews or ratings that are not real. Posts name Manupub as their author. `robots.txt` blocks nothing. [Caddy](../deploy/Caddyfile) marks the sample pages and the reader as not to be listed.
 
-## Local backend
+## Local Backend
 
 Run the setup above, install requirements-qa.txt, and configure the POI, OCR and EPUBCheck dependencies. Use a dedicated Redis server executable. On this Windows workstation the [Redis 8.12.2 MSYS2 archive](https://github.com/redis-windows/redis-windows/releases/tag/8.12.2) without the service was unpacked under .tools/redis. The ZIP SHA-256 was `885bbe7c561448d65b7330a74b173a215a9003ef6299eaf765d6e0f9f775c16a`. No Windows service is needed.
 
@@ -181,7 +181,7 @@ python -m examples.qualify_pdf
 
 Install POI and set EPUBCHECK_JAR before running the full integration suite. The Java tests otherwise skip. Qualification uses out/sample.docx, replaces synthetic samples under out/qualification and can use CHROMIUM_PATH for an existing Chromium executable. Keep QA-only dependencies separate from the application environment.
 
-## Automatic Word structure
+## Automatic Word Structure
 
 Supported DOC files are converted to temporary DOCX files automatically. This runs locally without Word or a printer. Tables, images, lists and links are kept. Footnotes and endnotes in DOC files are kept and linked.
 
@@ -189,11 +189,11 @@ After the upload, Manupub analyzes the file and opens Format with Keep My Format
 
 Check the suggested title, author and language. Optionally add a cover, a title page or a copyright page. A live preview shows each change. Manupub handles structure checks and safe repairs automatically. Use Preview to check the reading order before downloading. Printed page numbers may change, and Word headers and footers are excluded.
 
-## Word chapter review
+## Word Chapter Review
 
 Manupub compares repeated heading styles with nearby prose and checks the manuscript against its original contents. For Word templates, review flagged chapter starts under Chapters and Sections in Details. Tick an unchecked suggestion to include it, or clear a detected chapter to remove that boundary. Renaming changes the navigation label and keeps the text as written. These checks run locally. See the [Word benchmark](WORD-BENCHMARK.md) for measured results, limitations and commands.
 
-## Optional Word analysis
+## Optional Word Analysis
 
 AI is off by default. The built-in English classifier works offline and requires no credentials. Generate a synthetic example and check its EPUB with the existing Java setup.
 
@@ -205,7 +205,7 @@ python -m backend out/ai-proof/evaluation.docx out/chapters.epub --language en -
 
 The first command reports AI suggestions only. The second permits additional AI-assisted chapter splits. Automatic preset rules run independently of AI. Check analysis.applied and analysis.review in the JSON report. The original file stays intact. See [AI settings and privacy](AI-ENGINE.md) for external processing and budget requirements.
 
-## Private Windows staging
+## Private Windows Staging
 
 Run the [staging exercise](../examples/qualify_staging.py) from the project root with the virtual environment active. Follow the [local backend](#local-backend) instructions for Redis, Java, EPUBCheck and QA dependencies. Install the Windows dependency from requirements.txt, build the web export, and put Caddy 2.10.2 on PATH. The local copy used for qualification is under .tools/caddy. Set CHROMIUM_PATH to an installed Chromium executable if Playwright has no matching browser. Use only the synthetic sample from examples/manuscript.py.
 
@@ -221,7 +221,7 @@ The [runtime tool](../tools/staging_runtime.py) copies the Word, PDF and OCR lib
 
 The exercise starts a temporary HTTPS gateway and private services on random loopback ports. It does not use the development session on port 8012. It replaces Cloudflare responses with controlled fixtures and removes the stack on exit. Check the command exit status and local report at `out/staging-qualification/report.json` together. See [deployment](DEPLOYMENT.md) for the profile and limits. Never expose the exercise or the local development token to a public listener.
 
-## Phase 14 qualification
+## Phase 14 Qualification
 
 Use the private Windows staging environment above, including the built site and browser. The disposable AppContainer needs read and execute access to the JDK. Use a dedicated JDK directory with no private files. From the project root run
 
@@ -232,7 +232,7 @@ python -m examples.qualify_production
 
 The first sandbox startup can take several minutes on a new runtime. The runner checks isolation and validates a synthetic book inside the sandbox before timing 18 jobs. It writes the startup duration separately. Keep the printed directory under `out/production-qualification` private. See [Phase 14 testing](TESTING.md#phase-14-production-qualification) for the evidence checklist and optional cost calculation.
 
-## Phase 15 and 16 output review
+## Phase 15 and 16 Output Review
 
 Use authorized local files and fresh output names. Keep reference editions separate from conversion inputs. The read-only comparison reports counts and normalized matches by spine position. It checks readable XHTML only and never decrypts resources. Inspect typography, spacing, images and every reported mismatch separately. See [the audit](OUTPUT-AUDIT.md).
 
@@ -243,8 +243,8 @@ python -m backend out/input.pdf out/comic.epub --layout fixed --language en --ti
 python -m examples.audit_outputs out/reference.epub out/reflow.epub
 ```
 
-Use margin removal only after reviewing recurring print elements. Fixed PDF output automatically chooses layers or images and detects spreads and comic panels. It defaults to 144 dpi and compresses artwork when needed. Choose a resolution explicitly to turn off the resolution and quality retries.
+Use margin removal only after reviewing recurring print elements. Fixed PDF output automatically chooses layers or images and detects spreads and comic panels, and splits double pages. Add `--page-view spreads` to keep them whole. It defaults to 144 dpi and compresses artwork when needed. Choose a resolution explicitly to turn off the resolution and quality retries.
 
-### PDF Preserve fonts
+### PDF Preserve Fonts
 
 Use the reflowable PDF command with `--design preserve` to recover eligible fonts automatically. The JSON report lists `fontFaces` by family, weight and italic style. A resource key means the face was embedded. A reason describes a fallback. Check the source font license before distributing the EPUB. Read the downloaded book with publisher fonts enabled for typography review. Other designs omit PDF fonts.

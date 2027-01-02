@@ -416,6 +416,11 @@ export function useBook() {
           !!info.runningMatter &&
           settings.mode !== "preserve_layout" &&
           (settings.removeRunning ?? true),
+        pageView:
+          settings.mode === "preserve_layout" &&
+          info.fixedPlan?.spreadPages?.length
+            ? settings.pageView || "single"
+            : "single",
         chapters: Object.fromEntries(
           (info.chapters?.[settings.mode] || [])
             .filter(

@@ -1,4 +1,4 @@
-# Anonymous HTTP contract
+# Anonymous HTTP Contract
 
 Development baseline derived from the example routes. JSON uses camelCase, timestamps use UTC ISO 8601. All {id} values refer to the same opaque job ID, including session deletion. Bind it to a secure anonymous cookie as specified in [security](SECURITY.md). Require an idempotency key on queued POST requests. Same key and payload replay the existing response within the session. Changed payload with the same key returns 409.
 
@@ -22,7 +22,7 @@ Development baseline derived from the example routes. JSON uses camelCase, times
 | GET /api/download/{id} | kind query and bearer ticket with session | 200 attachment named after the book title, private and no-store. Sending the EPUB deletes the job, so fetch the report first. The web app previews the downloaded EPUB in the tab |
 | DELETE /api/session/{id} | Session | 204 after access revocation. Repeat safely |
 
-## Conversion request
+## Conversion Request
 
 ```json
 {
@@ -47,7 +47,7 @@ Analysis returns layout with kind (text, pictures, cookbook or designed), fixed,
 
 fonts is null or an object with title, subtitle, author, headings and body. Each holds a [font ID](FORMATTING-ENGINE.md#google-fonts) or null for the template font. Accept it only with apply_template, and accept only complete families for body. GET /api/fonts/{file} returns one bundled font file for samples and previews. It needs no session, may be cached and allows any origin, because the sandboxed reader has none.
 
-## Snapshot and errors
+## Snapshot and Errors
 
 ```json
 {"id":"job_example","revision":1,"sequence":12,"state":"generating","progress":null,"artifacts":[],"warnings":[],"error":null}
@@ -57,7 +57,7 @@ Progress is null or measured 0–100. Artifacts list kind, sizeBytes and revisio
 
 Send SSE event job with sequence as event ID and snapshot as data. Ignore older sequences. On a gap or reconnect fetch current status, then resume events. Fall back to polling. Close streams at rest and reconnect on resubmission. GET /api/capabilities renews a draft awaiting configuration and the session cookies as described in [security](SECURITY.md#retention-and-observability). No stream or ticket may prolong retention.
 
-## Local development profile
+## Local Development Profile
 
 The [FastAPI application](../backend/api/main.py) is loopback-only for trusted samples. Configure the [development environment](DEVELOPMENT.md#local-backend). Public admission stays closed. See the separate private staging profile below.
 
@@ -67,19 +67,19 @@ The [FastAPI application](../backend/api/main.py) is loopback-only for trusted s
 4. Request outputs ["epub"]. Use a ticket for epub or report and send Authorization with the Bearer scheme plus the returned token. Tickets expire after at most 60 seconds. The sandboxed preview embeds local raster images, strips active markup and external references and uses generated styles only. Native preview is a reading aid without original CSS.
 5. Cancel an active job with its revision. Cancellation, failure and delivery delete the files, so a retry or a change of settings starts with a new upload. DELETE the session to end a draft early. A short-lived tombstone lets the owner repeat deletion and receive 410 on later reads.
 
-## Loopback browser profile
+## Loopback Browser Profile
 
 The web launcher enables MANUPUB_LOCAL_WEB=1 and serves the static export at /. With a configured local secret, loopback peer, loopback origin and matching Host, capabilities also returns a browserToken derived from the CSRF cookie. The UI sends this in the development turnstileToken field. The server secret stays outside the bundle. Other clients receive a null browserToken. The interactive launcher uses Chromium's localhost exception for Secure cookies over HTTP. Automated qualification uses temporary HTTPS. Never expose this development admission mechanism through a proxy or public listener.
 
-## Private staging API
+## Private Staging API
 
 Staging capabilities return admission=turnstile, a public siteKey, a null browserToken and DOCX and EPUB inputs. The web client requests an upload challenge after file selection. The server posts the response to [Cloudflare Siteverify](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/) and checks success, the configured hostname and the upload action. Failure denies admission. The [qualification harness](../examples/qualify_staging.py) supplies deterministic responses in its disposable test process. Normal API startup uses the network adapter.
 
 A 429 indicates a rate, session or queue constraint. Unavailable workers, storage pressure and incomplete readiness block new work with 503. Existing jobs can still be read or deleted when capacity is low. See [deployment](DEPLOYMENT.md#private-windows-staging) for private health probes.
 
-## PDF structure analysis
+## PDF Structure Analysis
 
-PDF analysis includes a server-generated `fixedPlan` identifying the image or advanced engine. When inspection succeeds it includes candidate layer pages, panel pages, complex pages, direction and first page side. Send the ordinary `preserve_layout` request without engine, spread or panel options. The worker uses the verified analysis or recomputes it for an older draft. The report records the actual `fixedEngine` as `image` or `advanced`. For layered exports, `advancedLayout` records layer pages, live text and embedded font counts, spread metadata, panel rectangles in viewport pixels, image-only pages, painted text, font substitutions and page fallbacks. The web preview uses only rendered PDF images.
+PDF analysis includes a server-generated `fixedPlan` identifying the image or advanced engine. When inspection succeeds it includes candidate layer pages, panel pages, complex pages, direction and first page side. Send the ordinary `preserve_layout` request without engine or panel options. `fixedPlan.spreadPages` lists double pages that the export splits in two unless it finds comic panels on them. When it lists any, `pageView: "spreads"` keeps them whole. The default is `single`. The report lists those it split in `splitPages`. The worker uses the verified analysis or recomputes it for an older draft. The report records the actual `fixedEngine` as `image` or `advanced`. For layered exports, `advancedLayout` records layer pages, pages with letters drawn as shapes (`outlinedTextPages`), live text and embedded font counts, spread metadata, panel rectangles in viewport pixels, image-only pages, painted text, font substitutions and page fallbacks. The web preview uses only rendered PDF images.
 
 Reflowable PDFs include `elementCounts`, `evidence` counts for matched hints and `pdfFindings` with a code, count, first block ID and message. Check `warnings` for page-specific extraction issues. Both reflow modes offer the same chapter choices. An unchecked row with `reviewReason` is a suggestion. Word-only probabilities and role overrides do not apply. Fixed layout keeps its own navigation.
 
@@ -97,7 +97,7 @@ The PDF report gives the actual `layout`. A publication fallback includes `pdf_f
 {"layout":"fixed","recovery":{"reason":"content_check","method":"original_pages"},"requestedOptions":{"mode":"apply_template"},"options":{"mode":"preserve_layout"}}
 ```
 
-## Word structure analysis
+## Word Structure Analysis
 
 Word analysis includes `scoreBasis: "synthetic-word-v1"`. A `wordReview` row has a nullable `score` for its proposed role and qualitative confidence. An optional `candidate` describes a separate decision about adding a chapter. Both scores are fractions from the [local reference set](WORD-BENCHMARK.md). For example, a line can remain a body paragraph while also being offered as a chapter.
 
@@ -117,7 +117,7 @@ DOC and DOCX analysis includes wordLayout, regions and typography. A detection c
 Word analysis and template QA return elementCounts keyed by presentation role. Include opening and body paragraphs in counts only to limit response size. Word analysis returns presetSections and detectedElements alongside original counts. Each detection contains id, sourceRef and role. The template QA report includes detectedElements when populated. Metadata suggestions remain editable. Detection runs locally without an external provider.
 
 
-## Compact local analysis
+## Compact Local Analysis
 
 GET /api/analysis/{key}?compact=true omits wordReview, wordRoles and detectedElements. The full response is unchanged by default. Editable short Word rows may carry a document-local similarGroup based on role, typography and boundary. structureProfile counts styled and detected starts and suggestions. ocrReview includes count and up to 100 locations in PDF points with OCR confidence. The reflow report includes sourceInventory.
 

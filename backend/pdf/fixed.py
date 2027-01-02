@@ -297,6 +297,7 @@ def fixed(
     expected_source=None,
     plan=None,
     recovery=False,
+    page_view="single",
     **kwargs,
 ):
     """Use the best quality that fits, or exactly the resolution asked for."""
@@ -312,6 +313,14 @@ def fixed(
             from .advanced import analyze_fixed
 
             plan = analyze_fixed(pdf)
+        if plan and page_view == "spreads" and plan.get("spreadPages"):
+            # Without the split, the engine must have another reason for layers.
+            layered = plan["layerPages"] or plan["panelPages"] or plan["direction"]
+            plan = {
+                **plan,
+                "spreadPages": [],
+                "engine": "advanced" if layered else "image",
+            }
         if not recovery and plan["engine"] == "advanced":
             from .advanced import publish
 

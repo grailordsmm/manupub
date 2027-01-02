@@ -43,6 +43,11 @@ def main():
         choices=(96, 108, 144),
         help="Fixed PDF raster resolution (default: 144, lowered only if the EPUB would be too large)",
     )
+    p.add_argument(
+        "--page-view",
+        choices=("single", "spreads"),
+        help="Split double pages of a fixed PDF into single pages, or keep each as one wide page (default: single)",
+    )
     p.add_argument("--language")
     for field in ["title", "author", "publisher", "isbn", "cover"]:
         p.add_argument("--" + field)
@@ -66,6 +71,8 @@ def main():
     a = p.parse_args()
     if a.fixed_dpi and (a.layout != "fixed" or a.source.suffix.lower() != ".pdf"):
         p.error("--fixed-dpi requires fixed PDF output")
+    if a.page_view and (a.layout != "fixed" or a.source.suffix.lower() != ".pdf"):
+        p.error("--page-view requires fixed PDF output")
     if a.source.suffix.lower() not in (".doc", ".docx", ".pdf", ".epub"):
         p.error("Unsupported source. Choose DOC, DOCX, PDF or EPUB.")
     fonts = {
@@ -108,6 +115,7 @@ def main():
                     a.source,
                     a.output,
                     dpi=a.fixed_dpi,
+                    page_view=a.page_view or "single",
                     auto=not a.no_repair,
                     **options,
                 )

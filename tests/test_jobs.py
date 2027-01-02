@@ -410,6 +410,32 @@ def test_active_interruption(client, reason):
 
 
 @pytest.mark.skipif(not os.getenv("EPUBCHECK_JAR"), reason="EPUBCheck required")
+@pytest.mark.parametrize("view,split", [("single", [2, 3]), ("spreads", [])])
+def test_double_pages_job(client, tmp_path, view, split):
+    from reportlab.pdfgen.canvas import Canvas
+
+    path = tmp_path / "spreads.pdf"
+    c = Canvas(str(path), pagesize=(840, 560))
+    for n in (1, 2, 3):
+        c.drawString(60, 400, f"Left words {n}")
+        c.drawString(480, 400, f"Right words {n}")
+        c.showPage()
+    c.save()
+    key = upload(client, path.read_bytes(), "pdf")
+    post(client, "analyze", {"id": key, "revision": 0})
+    run(True)
+    cfg = dict(config(key), mode="preserve_layout", template=None, pageView=view)
+    post(client, "convert", cfg, "split")
+    run(True)
+    assert state(client, key)["state"] == "ready", state(client, key)
+    job = main.store.load(key)
+    folder = main.store.root / key / job["published"]
+    report = json.loads((folder / "report.json").read_text(encoding="utf8"))
+    assert report["options"]["pageView"] == view
+    assert report["advancedLayout"]["splitPages"] == split
+
+
+@pytest.mark.skipif(not os.getenv("EPUBCHECK_JAR"), reason="EPUBCheck required")
 def test_advanced_fixed_job(client, tmp_path):
     from examples.pdf_samples import canvas
 
@@ -430,6 +456,8 @@ def test_advanced_fixed_job(client, tmp_path):
     assert plan["layerPages"] == plan["panelPages"] == [1]
     cfg = dict(config(key), mode="preserve_layout", template=None)
     post(client, "convert", dict(cfg, advancedFixed={"spread": "rtl"}), "invalid", 422)
+    # This PDF has no double pages, so there is no view to choose.
+    post(client, "convert", dict(cfg, pageView="spreads"), "view", 422)
     post(client, "convert", cfg, "advanced")
     run(True)
     assert state(client, key)["state"] == "ready", state(client, key)
