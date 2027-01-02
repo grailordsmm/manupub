@@ -31,8 +31,8 @@ PROFILE
   apparmor_parser -r /etc/apparmor.d/bwrap
 fi
 
-id manupub >/dev/null 2>&1 || useradd --system --create-home --home-dir /var/lib/manupub manupub
-install -d -o manupub -g manupub -m 700 /var/lib/manupub/jobs
+id manupub-app >/dev/null 2>&1 || useradd --system --user-group --create-home --home-dir /var/lib/manupub manupub-app
+install -d -o manupub-app -g manupub-app -m 700 /var/lib/manupub/jobs
 
 echo "== Python"
 tmp=$(mktemp -d)

@@ -4,7 +4,7 @@ After=network-online.target redis-server.service
 Wants=network-online.target redis-server.service
 
 [Service]
-User=manupub
+User=manupub-app
 WorkingDirectory=/opt/manupub/app
 EnvironmentFile=/etc/manupub/common.env
 EnvironmentFile=/etc/manupub/api.env

@@ -4,7 +4,7 @@ After=redis-server.service
 Wants=redis-server.service
 
 [Service]
-User=manupub
+User=manupub-app
 WorkingDirectory=/opt/manupub/app
 EnvironmentFile=/etc/manupub/common.env
 ExecStart=/opt/manupub/venv/bin/python -m backend.workers.runner %i

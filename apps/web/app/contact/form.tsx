@@ -66,10 +66,13 @@ export function ContactForm() {
     event.preventDefault();
     if (busy) return;
     const form = event.currentTarget;
+    // Only these fields. Turnstile adds its own hidden input to the form, and
+    // the API refuses fields it does not know.
+    const fields = new FormData(form);
     const data = Object.fromEntries(
-      [...new FormData(form)].map(([key, value]) => [
-        key,
-        String(value).trim(),
+      (Object.keys(missing) as Name[]).map((name) => [
+        name,
+        String(fields.get(name) ?? "").trim(),
       ]),
     ) as Record<Name, string>;
     const found: Partial<Record<Name, string>> = {};
