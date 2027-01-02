@@ -261,7 +261,13 @@ async def guard(request, call_next):
     path = request.url.path
     if admission.production() and not path.startswith(("/api/", "/health/")):
         # Pages of the site itself. Private answers above stay uncached.
-        response.headers["Cache-Control"] = "no-cache"
+        # Next.js names these files by their content, so a copy never goes stale.
+        # A missing one must not be kept, or it stays missing after a deploy.
+        response.headers["Cache-Control"] = (
+            "public, max-age=31536000, immutable"
+            if path.startswith("/_next/static/") and response.status_code in (200, 304)
+            else "no-cache"
+        )
         response.headers["X-Frame-Options"] = "SAMEORIGIN"
         if path == "/reader.html" or path.startswith("/samples/"):
             response.headers["X-Robots-Tag"] = "noindex"
