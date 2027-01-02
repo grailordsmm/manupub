@@ -1184,6 +1184,7 @@ export function Steps({ w }: { w: Workspace }) {
             : "Keep this tab open. You'll be able to preview and save your EPUB here."
         }
       >
+        {!w.transferFailed && <Spinner className="mt-7 size-8" />}
         {w.transferFailed && (
           <div className="mt-7 flex flex-wrap gap-3">
             <Button onClick={w.retryTransfer}>Retry Transfer</Button>

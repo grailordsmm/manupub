@@ -8,6 +8,7 @@ import {
   Pencil,
   RotateCw,
   Trash2,
+  TriangleAlert,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Facts } from "@/components/facts";
@@ -48,6 +49,47 @@ function Change({
       {note && <Tag>{note}</Tag>}
       <ChevronRight className="ml-auto size-4 shrink-0 text-muted-foreground" />
     </button>
+  );
+}
+
+/* Runs of pages as ranges, so a long list stays short enough to scan. */
+function pageList(pages: number[]) {
+  const runs: [number, number][] = [];
+  for (const n of [...pages].sort((a, b) => a - b)) {
+    const last = runs.at(-1);
+    if (last && n <= last[1] + 1) last[1] = n;
+    else runs.push([n, n]);
+  }
+  const text = runs.map(([a, b]) => (a === b ? `${a}` : `${a}–${b}`));
+  return `${pages.length === 1 ? "Page" : "Pages"} ${text.join(", ")}`;
+}
+
+/* One finding about the pages: what it is, then where. */
+function Note({
+  icon: Icon,
+  title,
+  warn = false,
+  children,
+}: {
+  icon: typeof Layers;
+  title: string;
+  warn?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <li className="flex gap-3">
+      <Icon
+        aria-hidden="true"
+        className={
+          "mt-0.5 size-4 shrink-0 " +
+          (warn ? "text-muted-foreground" : "text-success")
+        }
+      />
+      <div>
+        <p className="font-medium">{title}</p>
+        <p className="text-muted-foreground">{children}</p>
+      </div>
+    </li>
   );
 }
 
@@ -145,56 +187,51 @@ export function Result({ w }: { w: Workspace }) {
       />
       {advanced && (
         <Section title="Your Fixed Pages">
-          <div className="grid gap-2 text-sm">
+          <ul className="grid gap-3 text-sm">
             {advanced.liveTextPages > 0 && (
-              <p>
-                You can select text on {advanced.liveTextPages} of{" "}
-                {report?.pages} pages.
-              </p>
+              <Note icon={Check} title="Selectable Text">
+                {advanced.liveTextPages} of {report?.pages} pages
+              </Note>
             )}
             {advanced.embeddedFonts > 0 && (
-              <p>
-                The EPUB includes{" "}
-                {plural(advanced.embeddedFonts, "embedded font")}.
-              </p>
+              <Note icon={Check} title="Fonts Included">
+                {plural(advanced.embeddedFonts, "embedded font")}
+              </Note>
             )}
             {advanced.spread !== "single" && (
-              <p>
-                Facing pages read{" "}
+              <Note icon={Check} title="Facing Pages">
+                Read{" "}
                 {advanced.spread === "rtl" ? "right to left" : "left to right"}{" "}
-                in landscape.
-              </p>
+                in landscape
+              </Note>
             )}
             {advanced.panelCount > 0 && (
-              <p>
-                The EPUB includes{" "}
+              <Note icon={Check} title="Comic Zoom">
                 {plural(advanced.panelCount, "comic panel link")}. Tap a panel
-                to zoom in and tap again to see the full page.
-              </p>
+                to zoom in, then tap again for the full page.
+              </Note>
             )}
             {advanced.imageOnlyPages.length > 0 && (
-              <p>
-                Pages without searchable text include{" "}
-                {advanced.imageOnlyPages.join(", ")}.
-              </p>
+              <Note icon={TriangleAlert} title="Not Searchable" warn>
+                {pageList(advanced.imageOnlyPages)}
+              </Note>
             )}
             {rasterPages.length > 0 && (
-              <p>
-                Some content stayed in the artwork on pages{" "}
-                {rasterPages.join(", ")}.
-              </p>
+              <Note icon={TriangleAlert} title="Partly Kept as Artwork" warn>
+                {pageList(rasterPages)}
+              </Note>
             )}
             {advanced.standardFontPages.length > 0 && (
-              <p>
-                Reader fonts replace standard fonts missing from the PDF on
-                pages {advanced.standardFontPages.join(", ")}.
-              </p>
+              <Note icon={TriangleAlert} title="Reader Fonts Used" warn>
+                {pageList(advanced.standardFontPages)}. The PDF was missing some
+                standard fonts.
+              </Note>
             )}
-            <p className="text-muted-foreground">
-              This preview shows the pages of your EPUB. Reading apps may
-              display the layout differently, so check it there too.
-            </p>
-          </div>
+          </ul>
+          <p className="mt-4 text-sm text-muted-foreground">
+            The preview shows your EPUB’s pages. Reading apps may display them
+            differently, so check there too.
+          </p>
         </Section>
       )}
       {!report && (
