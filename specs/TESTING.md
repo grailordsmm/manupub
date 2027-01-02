@@ -47,6 +47,30 @@ Match the checks to the change. This rule decides when the checks below run.
 
 The web qualification converts several books and runs EPUBCheck on each, so it is never a check for the interface alone. After a small correction, repeat only the check that failed. Run one full suite at a time, because parallel runs exhaust the memory of the development PC and cause false timeouts. When a change seems to need more than this table says, ask the owner first.
 
+## Conversion regressions
+
+Every conversion failure gets a case before its fix.
+
+1. Reproduce the fault with invented text in a new file in [tests/regressions](../tests/regressions). Never copy text from a real manuscript.
+2. Run `python -m pytest tests/test_regressions.py -k name` and see it fail for the reported reason.
+3. Fix the converter, then run `python tools/check.py`.
+
+A case is JSON with these fields. An unknown field fails the test.
+
+| Field | Content |
+|---|---|
+| `problem` | One sentence on what went wrong. A failing test shows it |
+| `source` | `docx` or `pdf` |
+| `paragraphs` | For Word: `text` and optionally `style`, `bold`, `italic` and `page_break` |
+| `pages` | For PDF: a list of `[x, y, text, size]` for each page of 420 by 560 points. Size is optional |
+| `options` | For PDF: `remove_running` |
+| `expect.text` | All the text of the book in order, written by hand and not copied from the output |
+| `expect.toc` | Optional contents entries in order. Pages before the first chapter appear under the book title, which is always `Regression` |
+
+Each case is converted with Preserve and a template and must pass EPUBCheck and the source check. The test then reads the words and contents from the EPUB without the converter's code. Faults that need tables, pictures, notes, DOC or EPUB input belong in the Python test of that area.
+
+`python tools/check.py` chooses the tests from the uncommitted files, following [when to test](#when-to-test). Interface and wording changes choose none. It finds EPUBCheck, Java, Redis and Chrome in their [usual places](DEVELOPMENT.md#verify), stops if EPUBCheck is missing and lists every skipped test. It does not replace the web, staging or release checks.
+
 ## Automated checks
 
 1. Pytest units cover schema round trips, invalid references, routing, template mappings, AI rejection, repair limits and every [state transition](ORCHESTRATION.md). Include duplicate workers, stale results and expiry during generation.

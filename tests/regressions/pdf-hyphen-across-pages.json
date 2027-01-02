@@ -1,0 +1,9 @@
+{
+  "problem": "A word hyphenated across a page break stayed in two pieces.",
+  "source": "pdf",
+  "pages": [
+    [[35, 480, "The old photo-"]],
+    [[35, 480, "graphs were gone."]]
+  ],
+  "expect": {"text": ["The old photographs were gone."]}
+}

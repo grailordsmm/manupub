@@ -1,0 +1,23 @@
+{
+  "problem": "A chapter heading printed in the running header band was removed along with the header.",
+  "source": "pdf",
+  "options": {"remove_running": true},
+  "pages": [
+    [[30, 535, "The Long Road"], [30, 450, "We looked out of the first window."]],
+    [[30, 535, "The Long Road"], [30, 450, "We looked out of the second window."]],
+    [[30, 535, "The Long Road"], [30, 450, "We looked out of the third window."]],
+    [[30, 535, "The Long Road"], [30, 450, "We looked out of the fourth window."]],
+    [[30, 535, "Chapter 2"], [30, 450, "We looked out of the fifth window."]]
+  ],
+  "expect": {
+    "toc": ["Regression", "Chapter 2"],
+    "text": [
+      "We looked out of the first window.",
+      "We looked out of the second window.",
+      "We looked out of the third window.",
+      "We looked out of the fourth window.",
+      "Chapter 2",
+      "We looked out of the fifth window."
+    ]
+  }
+}

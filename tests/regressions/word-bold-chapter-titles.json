@@ -1,0 +1,29 @@
+{
+  "problem": "Chapter titles typed as bold text, without a heading style, were missing from the contents.",
+  "source": "docx",
+  "paragraphs": [
+    {"text": "The Old House", "bold": true},
+    {"text": "We took the train to town that morning and watched the trees pass by."},
+    {"text": "Nobody knew why we had to go."},
+    {"text": "A New Beginning", "bold": true},
+    {"text": "We took the boat home that evening and watched the lamps pass by."},
+    {"text": "Nobody asked where we had been."},
+    {"text": "The Long Road", "bold": true},
+    {"text": "We walked to the harbour that night and watched the tide go out."},
+    {"text": "Nobody came to meet us."}
+  ],
+  "expect": {
+    "toc": ["The Old House", "A New Beginning", "The Long Road"],
+    "text": [
+      "The Old House",
+      "We took the train to town that morning and watched the trees pass by.",
+      "Nobody knew why we had to go.",
+      "A New Beginning",
+      "We took the boat home that evening and watched the lamps pass by.",
+      "Nobody asked where we had been.",
+      "The Long Road",
+      "We walked to the harbour that night and watched the tide go out.",
+      "Nobody came to meet us."
+    ]
+  }
+}

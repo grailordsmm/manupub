@@ -161,6 +161,14 @@ Follow the [HTTP contract](API-SPEC.md#local-development-profile) for CSRF, sess
 
 ## Verify
 
+For a conversion change, run the tests that cover the uncommitted files. Use `--list` to see the choice first. Tools unpacked in `.tools` are found automatically.
+
+```powershell
+python tools/check.py
+```
+
+For the full setup and qualification:
+
 ```powershell
 python -m pip install -r requirements-qa.txt
 python tools/install_ocr.py
