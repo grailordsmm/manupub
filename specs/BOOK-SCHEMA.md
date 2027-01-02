@@ -2,7 +2,7 @@
 
 This internal contract covers reflowable extraction only. Pydantic models must reject unknown versions, unknown fields, dangling references and invalid combinations before formatting. Keep the extracted instance immutable. Apply classification, metadata and design choices as overlays.
 
-## Minimal valid example
+## Minimal Valid Example
 
 ```json
 {
@@ -25,7 +25,7 @@ This internal contract covers reflowable extraction only. Pydantic models must r
 }
 ```
 
-## Field rules
+## Field Rules
 
 All root keys above are required. Arrays retain order. IDs are stable nonempty strings unique across sections, blocks and assets. Source references point to original paragraphs or page regions. Multiple objects may share provenance. Store normalized DOC references with a mapping back to the original job source.
 
@@ -43,13 +43,13 @@ All root keys above are required. Arrays retain order. IDs are stable nonempty s
 
 Validate positive dimensions, acyclic hierarchy, target types and resource existence. Never flatten an unknown object to empty text. Keep its source reference and require review if no faithful mapping exists. Compare serialized round trips for order, run boundaries, significant whitespace and links. Version breaking changes explicitly and retain fixtures for each supported version.
 
-### PDF font resources
+### PDF Font Resources
 
 The optional fonts list defaults to empty. Each record identifies a family, weight (300, 400 or 700) and italic flag. Accepted faces have a SHA-256 resource key ending in .otf or .ttf. Unavailable faces carry a reason. Keep bytes in the private resource map and check the digest on restore. The worker defers font collection to PDF Preserve generation. Font resources are separate from image assets and image counts.
 
 PDF reflow also uses the existing optional `wordRole` vocabulary for recognized manuscript elements. Keep `source.format` as `pdf`, the PDF style key, source reference and starting bounds. Leave Word pagination fields unset. A reconstructed stanza uses a `verse` block and explicit break runs. Chapter corrections update headings and adjacent opening roles on a copy.
 
-### Word preset roles
+### Word Preset Roles
 
 Optional source.wordLayout records Word section starts, numbering formats and restarts, different first pages, vertical alignment and counts of manual breaks, paragraph breaks before, saved wraps, header and footer parts and page fields. Legacy DOC indicates combined margin content via legacyMargins. It passes through a normalized DOCX.
 
@@ -64,6 +64,6 @@ Optional wordPosition.contentsEntry identifies a cached Word contents row. Style
 The optional title-page sequence is `book-title`, `subtitle`, `tagline`, `author-name`. The tagline holds a separate introductory line and never supplies author metadata. A `chapter-subtitle` may sit between `chapter-title` and `opening-paragraph`. Both subtitle roles and the tagline retain their original runs and do not start sections.
 
 
-## Source accounting
+## Source Accounting
 
 Source.inventory optionally holds integer counts from extraction. Word records raw XML counts, normalized drawing counts, generated heading counts and checked text length when applicable. PDF records counts for native cells, recognized words, retained pictures, image pages, removals and hyphen joins. Block.listStart optionally specifies the first ordinal of a continued or restarted ordered list.

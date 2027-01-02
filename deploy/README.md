@@ -1,4 +1,4 @@
-# Install on a CloudPanel server
+# Install on a CloudPanel Server
 
 For Ubuntu or Debian with Redis 7 or newer. Not yet run on a real server.
 
@@ -37,7 +37,7 @@ curl http://127.0.0.1:8000/health/ready
 git -C /opt/manupub/app pull && bash /opt/manupub/app/deploy/install.sh
 ```
 
-## If something fails
+## If Something Fails
 
 - See why a service stopped with `journalctl -u manupub-worker@heavy -n 50`. Use `manupub-api` or `manupub-worker@standard` for the others.
 - If PDF is missing from the upload box, the heavy worker is not running.

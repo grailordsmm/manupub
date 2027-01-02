@@ -6,7 +6,7 @@ You've written the book. Manupub takes care of the formatting. Upload your manus
 
 Manupub is still being built and tested. It isn't open to the public yet.
 
-## How it works
+## How It Works
 
 1. **Upload** your manuscript.
 2. **Format.** Pick a design made for your genre, or keep the formatting you already have.
@@ -16,7 +16,7 @@ Manupub is still being built and tested. It isn't open to the public yet.
 
 A live preview shows your book as you make choices, so you can see how it looks before you convert.
 
-## What you can upload
+## What You Can Upload
 
 - **Word documents**, old or new. Your manuscript doesn't need to be neatly formatted.
 - **PDFs**, including scanned pages in English.
@@ -26,7 +26,7 @@ Files can be up to 50 MB.
 
 You get back an EPUB, the standard eBook format that most eReaders, reading apps and online bookstores use.
 
-## What Manupub does for you
+## What Manupub Does for You
 
 - **Finds your chapters** and builds a table of contents that readers can tap.
 - **Makes your book look professional**, with 78 designs across 13 genres, from romance and fantasy to memoir, poetry and children's books.
@@ -35,13 +35,13 @@ You get back an EPUB, the standard eBook format that most eReaders, reading apps
 - **Adds the extra pages** you want, such as a title page, copyright page, dedication or author bio.
 - **Tells you what to check** when it isn't sure about something, so you can decide.
 
-## Your words stay yours
+## Your Words Stay Yours
 
 Manupub formats your book. It doesn't rewrite it. For Word documents and PDFs, it also compares the finished eBook with your original and warns you if something seems to be missing.
 
 Your files are only kept while they're being used. An unfinished book is deleted after 10 minutes without activity, and a finished one is removed once your browser has received it. **Download your eBook before you close the tab**, because Manupub doesn't keep a copy.
 
-## Good to know
+## Good to Know
 
 - **Always read through your eBook before you publish it.** Unusual layouts, scans and complicated tables need the closest look.
 - **Some PDF pages may become pictures** when their layout is too complex. Everything still appears, but the text on those pages can't be resized.

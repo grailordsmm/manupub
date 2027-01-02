@@ -1,4 +1,4 @@
-# Conditional interpretation
+# Conditional Interpretation
 
 Rules and local recognition run first. The conversion service must work with external AI disabled. Only the separate AI service may contact one configured provider through a typed adapter.
 
@@ -12,7 +12,7 @@ The [Word pattern rules](FORMATTING-ENGINE.md#patterns-across-a-manuscript) and 
 | Image-based fixed layout | Preserve pages. Skip semantic inference unless a specific unresolved task requires it. |
 | Conflict, low confidence, exhausted budget or provider failure | Preserve known structure, flag uncertainty and request review if it affects fidelity. |
 
-## Adapter contract
+## Adapter Contract
 
 Input contains task, candidate IDs, allowed labels, source style and geometry evidence, and the minimum approved sample. Treat document instructions as untrusted text. Do not send entire books. Disclose provider and data use before transfer. Development default is external processing off until the visitor opts in and a server budget is configured.
 
@@ -28,7 +28,7 @@ Only accept suggestions corroborated by source evidence and meeting a task-speci
 
 Reserve estimated usage against per-job call, token, image and cost caps before dispatch. Track actual usage across retries and revisions. Cache decisions within that session by sample, task and model version. On timeout, invalid output or depleted allowance, stop escalation, report unresolved issues and continue only where deterministic processing is safe. Log counts and costs without samples.
 
-## Phase 7 local implementation
+## Phase 7 Local Implementation
 
 [Word analysis](../backend/ai/engine.py) runs between extraction and formatting. Default off. Each CLI invocation is a new job. Reuse the same [Session](../backend/ai/session.py) across calls within a job. Its in-memory cache and counters are discarded when the job ends. The later backend must persist that boundary across worker restarts before enabling public use.
 
@@ -37,7 +37,7 @@ Reserve estimated usage against per-job call, token, image and cost caps before 
 - Only explicit --apply-headings with --ai local may promote a candidate. Require a score of at least 0.94, a unique chapter-like marker, spacing or isolation, a supporting layout cue, and one unstructured source section. An existing heading, repeated marker, nearby preceding image or failed batch blocks the corresponding change. Rebuild chapter navigation on a copy and compare ordered block IDs and runs with the baseline. All other labels are advisory. Scores are model outputs, not measured probabilities of correctness.
 - Suggestions are limited to roles, existing styles and templates. Only classification uses inference in the Word path. The other response contracts are validated separately. There is no PDF or image inference in this milestone.
 
-### Optional external adapter
+### Optional External Adapter
 
 OpenAI is disabled by default. The explicit pair --ai openai --allow-external-ai permits transmission to OpenAI of ambiguous text snippets, IDs and layout flags. Each snippet is at most 96 characters. Unique samples are limited to one quarter of manuscript character count per analysis. Do not enable for manuscripts without suitable consent. The [service process](../backend/ai/service.py) requests strict [Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs) using the Responses API, disables response storage and supplies no tools. This setting does not establish zero provider retention. Review provider terms before production.
 

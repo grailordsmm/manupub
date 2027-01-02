@@ -1,4 +1,4 @@
-# Job lifecycle
+# Job Lifecycle
 
 The Python state machine owns the following states. Numbers describe processing stages. Multiple stages may share one state. Persist a revision and monotonic event sequence with each atomic transition.
 
@@ -17,7 +17,7 @@ The Python state machine owns the following states. Numbers describe processing 
 | 11 | quality_checking → ready | Prepare the report. Publish checked files | Block a failed EPUB |
 | 12 | ready → expired | Send the report and EPUB to the open tab, then delete the job. Expire an uncollected result after one minute | Deny access at deadline even if cleanup lags |
 
-## Alternate transitions
+## Alternate Transitions
 
 - On supported validation findings, validating_epub → repairing → validating_epub. Recheck the whole candidate. Stop under the [repair policy](VALIDATION-REPAIR.md). Blocking findings never advance to ready.
 - For a PDF reflow, reserve quality_checking for the accepted edition. If the finished reflow fails comparison or exhausts technical repairs, the [PDF publisher](../backend/pdf/conversion.py) can take one repair branch to regenerate from original pages under the same revision and deadline. Only the verified edition supplies the report and download.
@@ -27,7 +27,7 @@ The Python state machine owns the following states. Numbers describe processing 
 - On timeout terminate the process tree and remove scratch files. After restart reconcile leases and deadlines. Resume only idempotent stages with intact inputs. Mark unrecoverable jobs failed and clean up. Never blindly replay a billed request.
 - Compare job ID, revision, expected state and worker lease before committing output. Ignore duplicate deliveries. Keep old results private when a new revision starts. Only activity in a draft renews its deadline, together with the cookies. See [retention](SECURITY.md#retention-and-observability).
 
-## Local implementation
+## Local Implementation
 
 The [store](../backend/jobs/store.py) serializes changes per job and commits the queued identifier and snapshot together in a Redis transaction. The [supervisor](../backend/workers/runner.py) checks the revision, delivery ID, attempt lease, state and absolute deadline before publishing. The engine runs in a separate process with a five-minute budget. Standard and PDF queues use JSON serialization and a local cap of 50 waiting jobs each. A new attempt gets a private directory. Analysis and baseline hashes protect reuse. A PDF with repeated headers has a second baseline without them, with its own hash. QA callbacks record repair and revalidation stages.
 

@@ -1,14 +1,14 @@
-# Deployment plan
+# Deployment Plan
 
 Initial sizing hypothesis from the planning discussion is one Ubuntu LTS VPS with 4 vCPU, 8 GB RAM and 80–100 GB SSD. Validate against the large-book and concurrent-load fixtures. Hosting cost and capacity are unverified.
 
-## Compose topology
+## Compose Topology
 
 Expose only Caddy through Cloudflare over HTTPS. Route /api to FastAPI with streaming responses and appropriate idle timeouts for SSE. Route the rest to Next.js. Keep Redis, RQ workers, optional AI service and cleanup scheduler private. Separate standard and heavy queues. Keep disabled services out of the default deployment.
 
 Configure public origin, trusted proxy settings, private Redis address, scratch volume, session and ticket secrets, Turnstile keys, retention, upload and expansion bounds, queue capacity, process budgets, repair cap and feature flags. Configure provider credentials and usage caps only in the AI service. Keep secrets outside source and client bundles. Align ingress limits with [admission rules](SECURITY.md), allowing multipart overhead.
 
-## Rollout and recovery
+## Rollout and Recovery
 
 1. Pin images and tool versions. Validate configuration and required limits. Start private storage, Redis, workers and cleanup before enabling admission.
 2. Check API liveness separately from readiness. Readiness requires writable storage with headroom, Redis, active workers, Java and a successful EPUBCheck smoke test. Probe optional workers separately and hide unavailable routes.
@@ -18,7 +18,7 @@ Configure public origin, trusted proxy settings, private Redis address, scratch 
 
 This is a target topology. No server, production credentials or deployed services are assumed.
 
-## Public launch gate
+## Public Launch Gate
 
 The [security page](../apps/web/app/security/page.tsx) and [privacy policy](../apps/web/app/privacy/page.tsx) describe the service as it must run in public. By owner decision on 2026-12-28 these are launch requirements, not verified facts. Test each one at both Hetzner locations, Falkenstein and Ashburn, before the pages go public, or remove the claim.
 
@@ -34,7 +34,7 @@ The [security page](../apps/web/app/security/page.tsx) and [privacy policy](../a
 - The [contact form](../apps/web/app/contact/form.tsx) delivers. Verify manupub.com in Resend with its DNS records, set RESEND_API_KEY in the API process alone and send a test message. Use a key limited to sending. MANUPUB_CONTACT_FROM defaults to form@manupub.com and MANUPUB_CONTACT_TO to contact@manupub.com. Without the key the form is disabled and names the email address.
 - The public address is https://manupub.com, as [seo.ts](../apps/web/seo.ts) says. Other addresses, such as www, redirect to it. The public server sends `X-Robots-Tag: noindex` for /samples and /reader.html, as the [staging Caddyfile](../deploy/Caddyfile) does. Cloudflare does not block search crawlers or replace robots.txt.
 
-### Payment launch gate
+### Payment Launch Gate
 
 The terms already describe Creem payments and refunds. Check those sections against the finished checkout before charging anyone.
 
@@ -49,13 +49,13 @@ The [draft policy with payments](../apps/web/content/pages/privacy-with-payments
 - Confirm that Creem accepts custom fixes and marketing services, or name the other payment company in the policy. Delete service files 30 days after the work is finished.
 - Update the security page, the deletion times in the FAQ and the retention contract in the same release.
 
-## Linux production profile
+## Linux Production Profile
 
 `MANUPUB_PROFILE=production` runs on one Ubuntu or Debian server behind CloudPanel and Cloudflare, without Docker. The [installer and setup guide](../deploy/README.md) create systemd services for the API, which also serves the exported site, a standard and a heavy worker and cleanup. The API tells browsers and Cloudflare to keep files under `/_next/static/` for a year, because their names change with their content. Pages and other site files are rechecked with `no-cache`. It needs the same settings as staging and takes the visitor address from CF-Connecting-IP, so the web server must accept traffic from Cloudflare only. Each conversion runs in [bubblewrap](../backend/workers/linux.py) without a network, seeing only code, tools and its own job. The worker service limits memory to 2 GB and tasks to 256. A conversion gets 280 processor seconds, set by MANUPUB_CPU_SECONDS, and 512 MB of work files. PDF is offered only while the heavy worker reports in.
 
 Checked on 2027-01-01 in an Ubuntu 24.04 container on Docker Desktop: the installer, readiness, one DOCX, one text PDF and one scanned PDF, and a probe that found no network, settings or other jobs. The Turnstile check was replaced for that run. systemd limits, AppArmor, CloudPanel, Cloudflare and a real server remain unchecked.
 
-## Private Windows staging
+## Private Windows Staging
 
 The [Windows exercise](../examples/qualify_staging.py) runs the exported Next.js site behind [Caddy](../deploy/Caddyfile), FastAPI without forwarded-header trust, isolated Redis without persistence, a standard RQ worker and scheduled cleanup. Only loopback is used. The exercise issues an ephemeral certificate and trusts it in the test client. It copies a disposable Python and EPUBCheck runtime and starts each conversion in a separate Windows AppContainer. Follow the [setup](DEVELOPMENT.md#private-windows-staging). Docker is unnecessary for this profile.
 

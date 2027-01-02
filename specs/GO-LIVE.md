@@ -1,15 +1,15 @@
-# Go-live plan with PDF
+# Go-Live Plan With PDF
 
 Proposed on 2027-01-01. Steps 1 to 5 are now built as described in the [production profile](DEPLOYMENT.md#linux-production-profile), with the checks listed there. The rest of this page records the state before that. The goal is that manupub.com offers the same conversions as the local app, including PDF, behind public protections. The [public launch gate](DEPLOYMENT.md#public-launch-gate) stays the final check.
 
-## Where the code stands
+## Where the Code Stands
 
 - Public protections run only with `MANUPUB_PROFILE=staging`, and that profile is tied to Windows ([health check](../backend/workers/health.py), [sandbox](../backend/workers/windows.py)).
 - That profile offers DOCX and EPUB only.
 - PDF jobs go to the `heavy` queue, and the staging profile refuses to start a heavy worker.
 - The [Caddyfile](../deploy/Caddyfile) passes on the address of whoever connects, which behind Cloudflare is Cloudflare.
 
-## Decisions to make first
+## Decisions to Make First
 
 | Decision | Recommendation |
 |---|---|
@@ -27,7 +27,7 @@ Proposed on 2027-01-01. Steps 1 to 5 are now built as described in the [producti
 6. **Rehearsal.** On a private address on the real server, convert the same files as locally and compare the results. Test downloads, reconnect, deletion, cleanup and several uploads at once.
 7. **Launch.** Finish the launch gate and the [open items](ROADMAP.md#open-items), including mail delivery and the made-up reviews. Then open the site to the public.
 
-## Needed from the owner
+## Needed From the Owner
 
 - Access to the Hetzner server, or running the setup commands yourself.
 - Cloudflare settings and Turnstile keys, entered on the server and never in the project.

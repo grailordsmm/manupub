@@ -1,8 +1,8 @@
-# Formatting engine
+# Formatting Engine
 
 Inspect style consistency, heading levels, font changes, indentation, whitespace, page geometry, columns, object anchors, repeated headers, folios, ornaments, tables and notes. Record evidence for each recommendation. Raw prose usually suits a template. Styled novels and poetry favor preserving formatting. Illustrated pages and magazines favor preserving layout. Suggest reviewed reflow for print novels.
 
-## Exactly three modes
+## Exactly Three Modes
 
 | API mode | Behavior |
 |---|---|
@@ -12,11 +12,11 @@ Inspect style consistency, heading levels, font changes, indentation, whitespace
 
 Never infer permission to restyle from inconsistency. Apply explicit choices within compatibility constraints. Keep the original for comparison. Unsupported combinations return a reason and eligible alternatives.
 
-## Template contract
+## Template Contract
 
 Each backend/templates/{id}/ module supplies config.json, stylesheet.css and an approved preview.png. The shared lxml renderer escapes content and creates semantic XHTML. Version the module with its sample. Render only supplied matter. Never invent copyright text or duplicate chapter labels.
 
-### Automatic Word structure
+### Automatic Word Structure
 
 Use the same [style resolver](../backend/word_styles.py) for uploaded DOCX and normalized DOC. Keep original text and source style names. Resolve paragraph styles by name, built-in ID and base style. Direct outline levels override inherited levels. Word values 0–8 map to EPUB headings 1–6, with deeper headings kept at 6. Value 9 cancels an inherited outline. Keep saved contents entries out of chapter navigation.
 
@@ -36,7 +36,7 @@ Judge formatting by what the author did. Real heading styles make a book formatt
 
 [Review evidence](../backend/word_review.py) assigns qualitative confidence before edits. High covers explicit Word styles, native structures, cached contents and strong text markers. Medium reflects contextual evidence such as boundaries or ordinary prose. Low identifies ambiguous lines and weakly inferred roles. Keep these labels separate from the observed success rates in the [synthetic benchmark](WORD-BENCHMARK.md). Run both locally.
 
-#### Patterns across a manuscript
+#### Patterns Across a Manuscript
 
 Resolve [conflicting Word outline levels](../backend/word_priority.py) before the first section split, so Keep, templates and both draft previews agree. A short, isolated opening with a credible byline and a real page boundary before the first chapter can take priority over stray heading levels. Keep title, subtitle and author on their own page. When a colon joins the two title lines, suggest the combined title without replacing supplied metadata.
 
@@ -69,7 +69,7 @@ Run [Word structure detection](../backend/word_structure.py) locally on a copy f
 
 Use metadata, adjacent title and author lines, legal notices, dedication phrases and credited quotations near the opening. Look for numbered markers, title lines, repeated heading patterns, nearby prose, alignment, type size and emphasis. Combine separate number and title lines into one navigation entry while retaining both source blocks. Recognize named introductory and closing sections. English wording rules are heuristic. Inspect the preview before accepting inferred boundaries.
 
-### Word elements
+### Word Elements
 
 [The Word classifier](../backend/word_elements.py) combines explicit styles, stored objects, nearby text and page boundaries. The [inventory test](../tests/test_word_elements.py) checks 43 categories. Lists and tables have separate output classes within one category.
 
@@ -91,7 +91,7 @@ Class names follow the element names, such as book-title, author-name, contents-
 
 For DOC, DOCX and EPUB, apply the shared element rules in backend/templates/word.css, then the design's own rules. Keep Preserve and PDF independent of word.css. Font names are preferences with generic fallbacks. Reading systems can override typography.
 
-### Genre designs (version 5)
+### Genre Designs (Version 5)
 
 Thirteen genres hold six designs each, 78 in all. The first 30 replaced Classic, Modern and Elegant on 2026-12-24. Version 2 on 2026-12-26 added 48 in eight genres and gave every design its own front and back matter. The suggested design is Hearth, Side A for books with lists, tables, notes or nested contents, and Saga for books with verse. Each folder holds config.json with its genre, name and description, stylesheet.css, divider.svg and preview.png. [genre.css](../backend/templates/genre.css) covers every element category once. A design's stylesheet follows it and changes only what makes that design distinct. Both apply to Word, EPUB and PDF sources.
 
@@ -178,13 +178,13 @@ They follow interior layout conventions seen in Penguin Random House's public pr
 | Poetry | Tender | A petal beneath high-contrast capitals, with soft italic subtitles. | Remember Love |
 | Poetry | Wayfarer | The number leads the title on one line, with a path arrow beneath. | Instructions for Traveling West (Dial) |
 
-#### Chapter dividers
+#### Chapter Dividers
 
 Place one decorative divider beneath the heading, before any subtitle, unless the design’s [chapter opening](#chapter-openings) moves or omits it. Title and contents pages always keep it. Align it to the heading and keep it on the same page. The mark must survive both a single heading and a separate chapter number plus title. Avoid invented dates, speaker names and chapter labels. Keep the shape visible in grey, with no dependence on a particular font. Use compact rules and marks for poetry and literary fiction. Leave verses, author-supplied scene markers and reading order intact. For horror, science fiction and thrillers, differentiate scene transitions with spacing, short rules beside the existing marker and, where appropriate, a change to the first line.
 
 Use a CSS background on an empty pseudo-element. Package the selected design’s local divider.svg once as an image/svg+xml resource. For generated previews embed the same bytes as a data URL. Never read divider artwork from the manuscript. Keep it out of navigation, sample text and the author’s image count. Keep My Formatting adds no Manupub ornament. A reader that suppresses backgrounds still shows the complete text. Reduce tracking and title size on narrow screens.
 
-#### Pages around the chapters
+#### Pages Around the Chapters
 
 Use the same divider on the title, contents, parts and chapters. The half title echoes the lettering without the divider.
 
@@ -198,7 +198,7 @@ Use the same divider on the title, contents, parts and chapters. The half title 
 | Prologue, epilogue and other matter | The same heading, drop cap or small-cap opening as a chapter. |
 | Scene break | Preserve the author’s marker. Recognize a lone # on its own line in Word and PDF, but not in a table cell or list item. Use the design’s spacing and opening-line treatment. |
 
-#### Chapter openings
+#### Chapter Openings
 
 Three designs in each genre change the structure of the heading, never the same way twice within a genre. The other three keep the number, title and divider stacked.
 
@@ -217,13 +217,13 @@ Three designs in each genre change the structure of the heading, never the same 
 
 Set only figures or a short Roman numeral large or beside the title. The engine marks those with the numeral class. A worded label such as “Chapter Twelve” keeps the label size above the title. A chapter without a number keeps the rest of the structure. Reading order never changes.
 
-#### Title spacing
+#### Title Spacing
 
 Chapter text starts at least three ems below the title and divider, and most designs leave four to five. In the printed previews the pause is three to eight lines, shortest in poetry. Apply the same pause when a chapter opens with a quotation, verse, list or table. A subtitle sits close to the title and takes the pause below itself. Titles use a line height of at least 1.15 and balanced lines. A chapter number stays at least .4em clear of its title.
 
 On narrow screens reduce long titles so a word is not split, and align text left to avoid wide gaps between words.
 
-#### Copyright pages
+#### Copyright Pages
 
 Each design sets its own alignment, depth, measure, size, leading and first line, plus a rule, frame or divider where it suits the genre. No two share a layout. Keep the wording and order of the notices. A publisher line among them reads as one of the notices. Widen the column on narrow screens.
 
@@ -231,17 +231,17 @@ The previews hold opening pages only. Epilogue and back matter styles are inferr
 
 Drop caps use ::first-letter and small-cap openings use ::first-line, so no word is split in the reading order. A reader that ignores either shows a plain opening. Avoid black, white and negative margins. Hardware readers have not been checked.
 
-### Unformatted manuscripts
+### Unformatted Manuscripts
 
 For DOC and DOCX, clean_typing in [word structure](../backend/word_structure.py) works on a copy before a design is applied. It removes blank paragraphs and the tabs or spaces typed before a line. Judge spacing chapter by chapter when a chapter has at least four gaps, and by the whole book otherwise, so a chapter typed with blank lines looks like the others. When most paragraphs are separated by blank lines, a longer gap marks a pause and one blank line stays. When few are, each blank line stays. Verse, lists, tables and contents entries keep their spacing. A date, time or dated place directly under a chapter title becomes the chapter subtitle. Quoted speech that opens a chapter or scene takes the opening style. Preserve formatting skips all of this.
 
-### Added pages and corrected details
+### Added Pages and Corrected Details
 
 [Added pages](../backend/pages.py) require an explicit choice and a template. Add only missing pages. For a recognized existing plain-text page, replace its body in place only when explicitly selected and changed. Keep the section, heading and first target ID. Preserve unchanged runs and restore the original when disabled. Exclude ambiguous matches and complex pages with linked content or non-text blocks from replacement. After the cover, place title, copyright, dedication and preface in that order. Append acknowledgements and then the author biography after the manuscript. Keep additions out of chapter navigation. The optional title page uses the title, author and publisher. For the other five sections, render each nonempty line as a paragraph. Keep inline marks and safe links, including edits that change only formatting. Group consecutive bullets or numbers into lists. Render quotes as blockquotes and user dividers as horizontal rules. Apply explicit alignment to the selected paragraphs. Treat markup typed by the user as literal text. Give the preface, acknowledgements and biography their own headings. An older request for copyright without custom text retains the generated notice.
 
 Book Details sets EPUB package metadata. Preserve the manuscript’s title, half-title, byline and other printed text, including their original runs. Only a new page the visitor explicitly adds may use these fields as visible text.
 
-### Paragraph rules
+### Paragraph Rules
 
 Use flush opening paragraphs after headings and scene breaks. Keep original scene markers. Map explicit Word paragraph styles such as Title, Subtitle, Author, Copyright, Dedication, Chapter Subtitle and Section Title to presentation classes. Existing Heading 1 chapter boundaries remain separate spine documents. When changing the presets, regenerate each preview.png and run `python -m examples.template_samples` to refresh the sample pages and the catalog the Format step lists. Those pages come from the same extraction, structure and packaging code as a conversion.
 
@@ -249,7 +249,7 @@ Use relative units in reflow. Keep heading ranks, emphasis, links, superscripts,
 
 Map intentional paragraph spacing, alignment, indentation and line height separately from inline styles. Preserve left and right insets, text color, all caps and fixed line spacing. Use left alignment instead of justification on narrow screens. Remove print furniture only after confirming it is outside the manuscript flow. Flag uncertain cases. Page numbers, exact line wraps and absolute positioning cannot be promised in reflow. Changing templates must regenerate from the same baseline without stacking CSS or rerunning analysis.
 
-## Print PDF openings
+## Print PDF Openings
 
 Recognize separate title and byline pages, dedications, attributed epigraphs, printed contents, parts, chapters and named front and back matter from local evidence. A chapter number and a nearby left-aligned title can also form one heading. Reuse the shared manuscript rules for body elements, contents matching, typography and chapter anomalies. Keep uncertain starts as paragraphs with review suggestions. Apply the selected design to recognized roles. Preserve uses the PDF source styles. Both modes use the same author-approved chapter boundaries.
 
@@ -259,13 +259,13 @@ Group an isolated centered part or chapter label with its display title for navi
 
 For PDF reflow, reuse named styles by role, font family and relative size. Keep IDs for navigation and linked targets. Infer prose leading from repeated line spacing when enough samples exist. Allow unbroken text to wrap on small screens. Preserve retains scalable text and uses available reader fonts. Center each recovered page image between page breaks and constrain its height and width to the viewport. Fixed layout keeps page geometry, print line endings and positioned artwork. Search depends on available native page text.
 
-### Preserve typography for print prose
+### Preserve Typography for Print Prose
 
 Use the repeated prose measure and line spacing to infer a relative body size and leading. Keep the common spaced style flush with a 1.167em gap. Use compact spacing before closely following text and closing ornaments. A clearly inset first line with a return to the left margin supports a 1.5em indent. These are house style choices calibrated against two edited books. Readers can substitute fonts and adjust sizes.
 
 Keep chapter numbers and titles in one heading with separate visual lines. Give illustrated openings, part headings and title pages their own spacing. Reduce large opening offsets on short viewports. Reflow same-font subtitle lines together above the byline. Refer to locally available font families and generic fallbacks. Do not extract or bundle fonts from editorial references.
 
-### Embedded fonts in PDF Preserve
+### Embedded Fonts in PDF Preserve
 
 Inspect native PDF font resources with FontTools. Select by family, weight and slant using the text actually styled in each face. Check transformed case on part headings and subtitles. Treat labels and titles separately. Use one complete subset per face. Never join unrelated subsets by name alone. Keep reader fallbacks for missing glyphs, unsupported encodings, ambiguous permissions or damaged fonts.
 
@@ -294,7 +294,7 @@ Visitors can replace these fonts. Offer one choice each for book title, subtitle
 
 [The catalog](../backend/fonts/catalog.json) lists 48 families, 12 each for serif, sans serif, display and script. The 24 serif and sans serif families have regular, bold, italic and bold italic files and are available for body text. All use the SIL Open Font License, which is stored beside each family. Embed every file of each family unchanged, so readers never need a network connection. Characters a font lacks fall back to a web-safe font. Conversion checks each file against its SHA-256 digest and never downloads. To change the list, edit and run [update_fonts.py](../tools/update_fonts.py). Preserve and fixed layout refuse font choices.
 
-## Generated files
+## Generated Files
 
 Reflowable books carry the contents list twice: the EPUB 3 navigation page and toc.ncx for older readers. Hidden landmarks point to the cover page and the first chapter. They never point to the navigation page, because it is outside the reading order and EPUBCheck rejects that.
 
@@ -312,7 +312,7 @@ The [markup plan](../backend/markup.py) names everything once. The writer and th
 
 Each change must leave the words, marks and appearance as they were. The one intended difference is that Word headings made bold in the source no longer use the heaviest face of the font.
 
-## Repeated openings and broken lines
+## Repeated Openings and Broken Lines
 
 When no other rule finds a chapter, at least three short lines before prose can start chapters with review: dates and times, names that return as narrators, or lowercase lines set apart by space. Names need two different narrators and four openings. Ordinary short prose never qualifies.
 

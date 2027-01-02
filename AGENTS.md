@@ -1,4 +1,4 @@
-# Manupub development guide
+# Manupub Development Guide
 
 Manupub is a public, anonymous, single-page eBook formatter and converter. This file indexes the development source of truth. These are design contracts, not evidence of working software.
 
@@ -9,7 +9,7 @@ Manupub is a public, anonymous, single-page eBook formatter and converter. This 
 3. Commit only when the user asks. Name a commit with one lowercase verb, a colon and 3 to 5 words on what it is about, such as `updated: landing page ui layout`. Use added, updated, fixed, optimized, renamed or deleted. Below the name, say briefly what changed and why, which checks passed and which were skipped.
 4. Record open work and known problems under [open items](specs/ROADMAP.md#open-items). Remove each one once it is resolved.
 
-## Reading order
+## Reading Order
 
 Start with [product scope](specs/PRODUCT-SPEC.md) and [milestones](specs/ROADMAP.md). Follow the relevant contract before editing.
 
@@ -22,7 +22,7 @@ Start with [product scope](specs/PRODUCT-SPEC.md) and [milestones](specs/ROADMAP
 | What may change in the book? | [Formatting](specs/FORMATTING-ENGINE.md), [AI](specs/AI-ENGINE.md) and [validation](specs/VALIDATION-REPAIR.md) |
 | How do we protect files and release changes? | [Security](specs/SECURITY.md), [testing](specs/TESTING.md) and [deployment](specs/DEPLOYMENT.md) |
 
-## Working rules
+## Working Rules
 
 - Use the [planning discussion](https://chatgpt.com/share/6b287d00-7b0c-83ec-a04e-a1bf3546a193) for context. The final architecture review supersedes conflicting earlier suggestions. The preceding three answers supply design, AI and stack details. Earlier explicit web and no-login requirements still apply.
 - Follow later user decisions. Update the owning spec, affected examples and acceptance tests together. Resolve conflicts at the owner. Keep provisional choices distinguishable from verified capabilities.

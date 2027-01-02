@@ -1,4 +1,4 @@
-# Phase 15 conversion audit
+# Phase 15 Conversion Audit
 
 Baseline taken before Phase 16 on the local Docling branch. Private source files and generated evidence stay outside Git. The manually edited EPUB is an editorial comparison, never an input to PDF generation.
 
@@ -14,7 +14,7 @@ The baseline engine, PDF, legacy Word, repair, IDML and KFX regression selection
 
 The additional baseline runs passed all five synthetic PDF profiles. Both eligible English KFX fixtures decoded successfully and the illustrated fixture was correctly excluded. During remediation 28 additional conversions across raw and styled DOC, IDML, native prose PDF, scans, columns and mixed PDF passed EPUBCheck in all four designs.
 
-## Phase 16 local corrections
+## Phase 16 Local Corrections
 
 The authorized PDF now generates Classic, Modern, Elegant and Preserve EPUBs with 27 ordered sections and 27 resolvable navigation targets each. All four and a 309-page 108 dpi fixed copy passed EPUBCheck 5.4.0 with zero messages. Default fixed output remains 144 dpi. The lower resolution is explicit and preserves existing byte limits. Both original file hashes remained unchanged.
 
@@ -22,7 +22,7 @@ Reflow with reviewed margin removal omitted 13 verified white pages and 293 runn
 
 The diagnostic comparison matched 25 of 27 positions after normalization in each design. The PDF copyright page differs editorially, and another section has a hyphen in place of an em dash. Keep the source text. Four cross-page paragraph breaks and three within-page joins still differ from the edited reference. A heading with a label is one semantic heading. The comparison does not qualify arbitrary books, guarantee matching typography, certify accessibility or replace hardware tests. Review title-art alternatives, human paragraph choices and fixed-page resolution before publication.
 
-## Second reflow comparison
+## Second Reflow Comparison
 
 Two private print PDFs with 119 and 309 pages produced 18 and 27 sections respectively. With running matter removal enabled, their Preserve outputs used 11 and 13 style records and just one navigation ID per section. All eight reflow editions passed EPUBCheck 5.4.0 without messages. Chromium rendered all 360 generated section and width combinations at 390 and 768 px without horizontal overflow or broken images. Reference fonts were excluded.
 
@@ -30,7 +30,7 @@ The stricter comparison retains quote and dash distinctions and ignores whitespa
 
 All 428 fixed page images matched fresh Docling PDF renders pixel for pixel at 144 and 108 dpi respectively. This checks raster consistency within the same renderer. Device scaling and other PDF renderers may differ.
 
-## Preserve typography and imprint follow-up
+## Preserve Typography and Imprint Follow-Up
 
 Both private books were regenerated from the PDFs in four designs with running matter removal. All eight passed EPUBCheck 5.4.0 without messages. All 360 generated section and width combinations at 390 and 768 px had no broken images or horizontal overflow in Chromium. The comparison page loaded 40 previews. Measurements below are for a sampled body paragraph in each opening at 390 px, using local fallback fonts.
 
@@ -42,7 +42,7 @@ Both private books were regenerated from the PDFs in four designs with running m
 The 309-page conversion classified 73 compact paragraphs and two indented paragraphs. The edited reference has 79 compact and two indented paragraphs. Differences in paragraph boundaries, available typefaces and line wrapping remain. The diagnostic text comparison matched 43 of 45 sections per design. Both publication pages preserve print copy, including the suite number and ordering language. Each now groups addresses and contact lines and aligns edition identifiers in a table. The two and three edition rows were checked against the sources. An independent text extractor misordered a letter in the hardback label, so the page image was used to verify the spelling.
 The targeted PDF, engine, phases, IDML and KFX regression suite passed 98 tests. Ruff checks passed on the changed engine and test files.
 
-## PDF font embedding comparison
+## PDF Font Embedding Comparison
 
 Generated Preserve and Classic again from both PDFs. Each of the four packages passed EPUBCheck 5.4.0 without messages. Classic omitted fonts. The 309-page Preserve book loaded five faces including regular, italic and bold Caslon plus regular and bold Century Schoolbook. Two requested bold italic glyphs were unavailable and the condensed title face had conflicting embedding flags. The 119-page Preserve book loaded six faces including regular and italic Caslon, regular and bold Montserrat, Century Gothic and Oswald Light.
 

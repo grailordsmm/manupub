@@ -1,4 +1,4 @@
-# System boundaries
+# System Boundaries
 
 Cloudflare fronts Caddy on one Linux host. Caddy serves Next.js at / and routes /api to FastAPI. The browser never talks directly to Redis, storage, workers or an AI provider.
 
@@ -12,7 +12,7 @@ Cloudflare fronts Caddy on one Linux host. Caddy serves Next.js at / and routes 
 | AI service | Budget checks, provider adapter and structured suggestions | Only service permitted to contact an external model. Receives minimal approved samples. |
 | Cleanup service | Revoke access, terminate outstanding work, remove artifacts and reconcile orphans | Runs on deletion, failure and a periodic schedule independent of worker success. |
 
-## Data ownership
+## Data Ownership
 
 One anonymous session owns a job. Use an opaque job ID and separate authorization secret. Keep immutable source, extracted baseline, analysis, configuration snapshots, attempt-specific working files, reports and finished artifacts in a private job directory. Store references in Redis. Never put book bytes in queue messages. No permanent database is required.
 

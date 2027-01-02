@@ -1,4 +1,4 @@
-# Acceptance and regression testing
+# Acceptance and Regression Testing
 
 Build the fixture library before integrating engines. Use synthetic or authorized, de-identified samples. For each fixture record source format, expected route, ordered text and object inventory, allowed changes, expected warnings, review choices and reference renderings. Have a human check the baseline independently of the extractor.
 
@@ -25,7 +25,7 @@ Build the fixture library before integrating engines. Use synthetic or authorize
 | Multilingual book | Preserve Unicode, writing direction and emphasis. Report fallback fonts |
 | Large manuscript | Measure time, memory, temporary disk, queue delay and cost. Verify timeout cleanup and admission limits |
 
-## Author-facing copy
+## Author-Facing Copy
 
 For interface-only changes use the static export with simulated responses. Check that the original hero stays, staging excludes PDF, the shown draft limit follows capabilities, and verification explains a disabled upload. Check Add versus Edit, inline cover and page errors, accessible actions, restricted EPUBs, lost report access, replacement warnings, PDF fallback and confirmed removal. Ensure warning counts match visible items and download text claims only a request.
 
@@ -33,7 +33,7 @@ At phone and desktop widths check that the header logo redraws its “m” and s
 
 Check that the four publishing logos load locally without a heading, links or hover effects. Check that reviews crossfade every five seconds without horizontal movement, including during hover, keyboard focus and reduced motion. Arrow keys wrap through the reviews. Swiping leaves the review unchanged. Check for a stable height, one accessible review and no visible controls or count.
 
-## When to test
+## When to Test
 
 Match the checks to the change. This rule decides when the checks below run.
 
@@ -47,7 +47,7 @@ Match the checks to the change. This rule decides when the checks below run.
 
 The web qualification converts several books and runs EPUBCheck on each, so it is never a check for the interface alone. After a small correction, repeat only the check that failed. Run one full suite at a time, because parallel runs exhaust the memory of the development PC and cause false timeouts. When a change seems to need more than this table says, ask the owner first.
 
-## Conversion regressions
+## Conversion Regressions
 
 Every conversion failure gets a case before its fix.
 
@@ -71,32 +71,32 @@ Each case is converted with Preserve and a template and must pass EPUBCheck and 
 
 `python tools/check.py` chooses the tests from the uncommitted files, following [when to test](#when-to-test). Interface and wording changes choose none. It finds EPUBCheck, Java, Redis and Chrome in their [usual places](DEVELOPMENT.md#verify), stops if EPUBCheck is missing and lists every skipped test. It does not replace the web, staging or release checks.
 
-## Automated checks
+## Automated Checks
 
 1. Pytest units cover schema round trips, invalid references, routing, template mappings, AI rejection, repair limits and every [state transition](ORCHESTRATION.md). Include duplicate workers, stale results and expiry during generation.
 2. Integration tests run actual enabled converters and EPUBCheck. Inject unavailable engines, provider timeout, exhausted budget, invalid AI labels, failed packaging and process restart. Assert predictable fallbacks, no double billing and no stale publications.
 3. Playwright covers upload through download, keyboard-only use, narrow and wide browser windows, page turns in the reader, incompatible controls, adjustments, refresh, SSE interruption, polling, cancellation, error recovery, expired access and deletion. Verify downloaded bytes match the checked revision.
 4. Use controlled negative fixtures for mismatched formats, archive limits, unsafe paths, active preview content and cross-session access. Verify no external AI calls without consent, no samples in logs and no remaining job data after purge.
 
-## Release evidence
+## Release Evidence
 
 For each enabled route retain fixture IDs, tool versions, gate reports, reference comparisons, manual reader checks, latency percentiles, peak resources and cost per job. Require zero unexplained content differences, zero blocking validation findings and passing privacy tests. Benchmark OCR accuracy, visual fidelity, throughput and spend before setting numeric thresholds. Record accepted thresholds and failures in the [roadmap](ROADMAP.md). An untested route stays disabled.
 
-## Local service checks
+## Local Service Checks
 
 [API and queue tests](../tests/test_jobs.py) run against an isolated Redis executable, including duplicate submissions and deliveries, adjustment, stale ticket rejection, review and repair, active cancellation, lease recovery, live SSE and replay, deletion, orphan cleanup, renewal on each visit and lapsed jobs. The [HTTPS exercise](../examples/qualify_jobs.py) uses an actual loopback socket and temporary TLS trust. Follow the [local setup](DEVELOPMENT.md#local-backend). These checks cover backend behavior. Public admission tests remain a separate milestone.
 
-## Local browser checks
+## Local Browser Checks
 
 Run the [web qualification](../examples/qualify_web.py) using the [local instructions](DEVELOPMENT.md#local-web-app). Require a real exported build, synthetic DOCX, real workers and EPUBCheck. Check every step for overflow at 390 and 1440 pixels. Test IDML and INDD rejection, disabled layout, keyboard file selection and navigation, drag and drop, Back, reload, preview navigation and comparison, two checked revisions, interruption of the event stream, cancellation, a new upload from the tab after cancelling or failure, in-page confirmation, field errors, 20-minute cookies, renewal of an active draft, expiry of an idle one after 10 minutes, deletion of the server copy on delivery and the notice when files are gone. Check that a picture book selects fixed pages with its words included. Check the locked PDF explanation, language choice, repeated header notice and removal, a chapter correction and the title-based file name. Verify each downloaded revision against the corresponding QA hash. Report other browsers and source routes separately.
 
-## Phase 13 staging checks
+## Phase 13 Staging Checks
 
 Run the [private staging exercise](DEVELOPMENT.md#private-windows-staging) and the complete Python test suite. Require HTTPS proxy admission, IP and session limits, spoofed IP replacement, a Chromium upload and reset, a real sandboxed conversion, SSE reconnect, a restrictive preview policy, foreign-session denial, matching download hash, deletion, expiry during an active attempt and a sweep after job-record loss. The isolation probe must read its own input, fail to modify it, fail to read a different directory and fail to connect to a listening host socket that a control client can reach.
 
 The [job tests](../tests/test_jobs.py) also exercise archive rejection, active preview markup removal, queue saturation, cleanup retry, storage pressure, wrong challenge action or hostname and verifier timeout. Treat live Cloudflare behavior, the eventual host firewall and sustained load as separate checks.
 
-## Phase 14 production qualification
+## Phase 14 Production Qualification
 
 Compare cold launches using newly prepared runtimes. The sandbox probe imports independent module groups concurrently inside the same capability-free AppContainer before generating a synthetic EPUB and validating it. Its five helpers exit before Java launches. Require all imports, file and network canaries and EPUBCheck to pass. The sandbox timer excludes runtime copying and service setup. The breakdown includes imports and canaries, remaining imports and book generation, EPUBCheck and the residual launch and teardown time. Do not compare a repeat launch of a previously loaded runtime to a fresh run.
 
@@ -114,13 +114,13 @@ python -m examples.production_report $runDirectory --host-usd-hour $hostHourlyRa
 
 The estimate divides active host time and downloaded EPUB egress in decimal GB by completed jobs. It excludes idle time, cooldowns, retries, other traffic, storage and external services. Missing rates produce null. Run `python -m unittest tests.test_production_report` for synthetic report tests. Before opening admission, repeat under sustained load on the target host, document failures and costs, complete privacy and manual reader checks and record accepted limits in the roadmap.
 
-## Output audit
+## Output Audit
 
 Run the [conversion audit](OUTPUT-AUDIT.md) before changing conversion logic. Preserve a local baseline, verify source hashes after the run and compare each applicable design. Use the CLI in the development guide for diagnostic spine comparisons. Inspect mismatches against the original, including whitespace, paragraph boundaries, inline formatting and artwork. Never use a normalized match as authorization to rewrite text. Exercise blank print pages, raised ordinals, alternating folios, centered section labels, outlined title art, closing rules and fixed raster dimensions with tests/test_pdf.py.
 
 For PDF Preserve changes run tests/test_pdf_fonts.py with tests/test_pdf.py. Exercise synthetic CFF and TrueType programs, unavailable permissions, missing glyphs, label families, resource digests and template isolation. Compare packaged fonts in an EPUB-aware reader with publication fonts enabled for both editions. Raw XHTML previews may use system fonts for obfuscated resources.
 
-## Word preset rendering
+## Word Preset Rendering
 
 Run `python -m pytest tests/test_word_patterns.py` for recurring typography, short asides, saved hierarchy, ordered and ambiguous contents, warnings, decision bands, corrections and external references. Run the paired [Word benchmark](WORD-BENCHMARK.md) for changes to inference or scoring. Keep the evaluation split out of fitting. Check per-role precision, recall, F1, exact books, chapter locations and source integrity. In Chromium at 390 and 1440 pixels, verify a suggested chapter starts unchecked, accept and rename one, leave another unchecked and inspect the downloaded navigation.
 
@@ -135,11 +135,11 @@ Set CHROMIUM_PATH and run python -m pytest tests/test_engine.py -k word_preset t
 
 Run python -m pytest tests/test_word_structure.py with EPUBCheck and POI for unstyled Word input, explicit heading hierarchy, false positives, metadata, ordered content and navigation across all presets and Preserve. The browser exercise includes a plain two-chapter DOCX with an unlabeled title page.
 
-## Conversion review fixes
+## Conversion Review Fixes
 
 Run `python -m pytest tests/test_word_simplify.py tests/test_chapters.py tests/test_pdf_reflow.py tests/test_pdf.py tests/test_jobs.py` with POI, Redis and EPUBCheck. Check that simplified features keep their text and warn, chapter choices move only section and contents entries, new chapter names change the contents but not the text, hyphens and page breaks rejoin prose, one complex page does not make the whole book pictures, oversized fixed layouts lower their quality, and refusals reach the page as fixed sentences without worker text.
 
-## Generated files
+## Generated Files
 
 Run `python -m pytest tests/test_markup.py`. It checks file names, joined runs, that every ID has a link and every class a rule, stylesheet pruning and order, and that an edited page is detected. After changing the markup or stylesheet, also build the same books before and after and compare each visible character's position and style in Chromium.
 
@@ -147,7 +147,7 @@ Run `python -m pytest tests/test_markup.py`. It checks file names, joined runs, 
 
 Run `python -m pytest tests/test_epub_source.py tests/test_jobs.py` with Redis and EPUBCheck. Check that EPUBs from Manupub and other tools keep text, emphasis, links, notes, lists, tables and pictures in every template, that unsupported content withholds templates with a reason, and that repair without a template still works. The [web journey](../examples/qualify_web.py) re-uploads a downloaded book, repairs it, then applies a template.
 
-## Template samples
+## Template Samples
 
 Run `python -m pytest tests/test_phases.py -k "template or genre"`. Check all 78 generated samples against the catalog, require distinct local divider artwork and compare its bytes in the EPUB and preview. Both “Chapter One” and “1” must retain their text and the original scene marker. Preserve mode must add no divider. With Chromium configured, the font tests also decode each heading’s background after a font change.
 
@@ -155,39 +155,39 @@ The same command requires three distinct heading structures in each genre, 78 di
 
 Review the same neutral heading and passage in each design, with and without a separate numeral. Check the narrow sample title pages at 320 pixels and 20-pixel text for words split across lines, especially Ember, Campfire, Front Porch and Ascent. Check the download in a reader that ignores backgrounds when qualifying hardware.
 
-## Template fonts
+## Template Fonts
 
 In Configure, check that each font group contains 12 names, the group label stays visible and the names are indented. Verify that the first menu loads nearby faces, that all 48 appear in their typefaces as you scroll, and that a keyboard jump loads the chosen face. Body Text offers the 24 text families plus Template Font.
 
 Run `python -m pytest tests/test_google_fonts.py`. Check that designs name bundled fonts with web-safe fallbacks and embed exactly those they use, that bundled files are intact, licensed and static, and that each choice reaches its elements in every design. Set CHROMIUM_PATH for the rendered checks and EPUBCHECK_JAR for package validation.
 
-## Finished EPUB in the web reader
+## Finished EPUB in the Web Reader
 
 After changing the reader, build the web app, set CHROMIUM_PATH and run `python -m pytest tests/test_epub_reader.py`. It opens EPUB files in the real frame and checks their own styles and fonts, internal links, facing pages, right-to-left order, comic panels and read-aloud books and a hostile book that must neither run, navigate nor load anything. Firefox and WebKit are covered when their Playwright builds are installed.
 
-## Live preview and unformatted manuscripts
+## Live Preview and Unformatted Manuscripts
 
 Run `python -m pytest tests/test_draft.py`. Check that typed blank lines, tabs and date lines give way to the design, that an unusual blank line stays, and that the draft holds the author’s text with every design. The [web journey](../examples/qualify_web.py) switches designs on the uploaded book and expects no new request except for fonts.
 
-## Web styling
+## Web Styling
 
 A few class names carry no style and exist for the browser checks: pick, hero, formats, drop, features, supported, facts, chapters, reader, pager and mobile-step. After changing styles, run `npm.cmd --prefix apps/web run check` and the [web journey](../examples/qualify_web.py), then review its screenshots at 390 and 1440 pixels.
 
-## Added pages, covers and the live preview
+## Added Pages, Covers and the Live Preview
 
 Run `python -m pytest tests/test_pages.py tests/test_jobs.py::test_configure_previews_and_covers`. Check original text prefills, whole-page replacement without duplicates, unchanged headings, missing sections, reading order, escaped text, original title and byline, OPF metadata edits, replacement covers, chapter spacing and PDF choices. Reject duplicate, unselected, blank or unsupported additions. The rules of an uploaded EPUB must load nothing in its preview. The [web journey](../examples/qualify_web.py) checks switches, retained drafts, blank-field focus, preview text, covers and fonts.
 
-## Layout and formatting detection
+## Layout and Formatting Detection
 
 For automatic fixed pages, set `EPUBCHECK_JAR`, `CHROMIUM_PATH` and `MANUPUB_TEST_REDIS` as described in [development](DEVELOPMENT.md). Build the web export and set `MANUPUB_TEST_ADVANCED_WEB=1` to include the browser journey. Run `python -m pytest tests/test_advanced_fixed.py tests/test_jobs.py::test_advanced_fixed_job tests/test_jobs.py::test_routes[pdf]`. Check that a picture book proceeds without engine controls. Require the downloaded file to match the job hash. Cover invisible OCR, flattened art, comic gutters, recipes, source spreads, partial page failure and whole-book retry.
 
 Run `python -m pytest tests/test_layouts.py` with EPUBCheck. Check picture books, comics, cookbooks, designed pages, novels with a map or plates and scans, the four ways an EPUB declares fixed pages, raw and formatted Word files, numbered titles against lists, both contents lists, landmarks, and the words, bookmarks and cover of fixed pages. Run the PDF tests as well after changing text recognition.
 
 
-## Conversion fidelity follow-up
+## Conversion Fidelity Follow-Up
 
 Run python -m pytest tests/test_conversion_fidelity.py and the affected Word, PDF, draft and job tests. Check that a unique chapter in a header band survives, a labelled chart remains an image, and aligned numeric rows retain their cells. Verify native heading prefixes and continued ordered lists. Compare both modes on bold, unstyled and level-two headings. Evaluate new rules on a held-out authorized corpus before making field accuracy claims.
 
-## Formatting audit
+## Formatting Audit
 
 Run `python -m pytest tests/test_formatting_audit.py` with the affected Word, PDF, markup and job tests after changing verse, dropped initials, Preserve spacing, picture sizes or table borders. Add every new list, address or speech pattern that is mistaken for a poem to the cases that must stay prose. Poems that are missed keep their words, so prefer a miss to a false match.

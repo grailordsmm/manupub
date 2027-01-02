@@ -1,6 +1,6 @@
-# Engineering sequence and decision register
+# Engineering Sequence and Decision Register
 
-## 2026-12-21 · Local engine milestone
+## 2026-12-21 · Local Engine Milestone
 
 Phases 0–6 implemented for the tested local profiles in [qualification](QUALIFICATION.md). The three template samples were approved by the user. Phase 7 passed the [local Word analysis milestone](AI-ENGINE.md). The network adapter has contract tests only. Phase 8 passed [local reflow and fixed-layout qualification](QUALIFICATION.md#phase-8--pdf) on 2026-12-21. Phase 11 passed [local backend qualification](QUALIFICATION.md#phase-11--backend-orchestration) on 2026-12-21. Phase 12 passed [local frontend qualification](QUALIFICATION.md#phase-12--frontend) on 2026-12-21. Phase 13 passed [private Windows staging](QUALIFICATION.md#phase-13--security-and-deployment) on 2026-12-21 with synthetic DOCX and offline Turnstile fixtures. Phase 14 passed the [private 18-job DOCX and EPUB run](QUALIFICATION.md#phase-14-private-qualification) on 2026-12-21. Sustained host capacity, hardware readers and operating costs remain open. Hardware readers, public hosting, additional formats and production testing remain outside this milestone.
 
@@ -33,11 +33,11 @@ Phases 0–6 implemented for the tested local profiles in [qualification](QUALIF
 | 24 | [Unseen Word manuscripts](QUALIFICATION.md#phase-24--unseen-word-manuscripts) | Check two new DOCX files against edited EPUBs. Score chapter hierarchy separately from link validity, body text and reader layout. |
 | 25 | [Word heading priority](QUALIFICATION.md#phase-25--word-heading-priority) | Check the isolated title page, numbered chapters, prose, scene markers and appendix depth against the downloaded fantasy export in both modes. |
 
-## Manuscript detection follow-up
+## Manuscript Detection Follow-Up
 
 The [local Word benchmark](WORD-BENCHMARK.md) reached 99.74% macro F1 on the 100 synthetic evaluation layouts in the Phase 23 rerun. Phase 24 preserved all source paragraphs but found only 14 of 19 numbered chapters at the correct level. Phase 25 recovered the five missed chapters on the fantasy regression case. Memoir verse formatting and the 95% macro F1 target with zero unexplained text loss on an independent, human-labeled corpus remain open.
 
-## Open decisions
+## Open Decisions
 
 | Decision | Evidence needed | Until resolved |
 |---|---|---|
@@ -48,7 +48,7 @@ The [local Word benchmark](WORD-BENCHMARK.md) reached 99.74% macro F1 on the 100
 When resolving a row record the date, decision, tested versions, evidence location, remaining limitations and affected specs. Revisit when tools or hosting conditions change.
 
 
-## Open items
+## Open Items
 
 Work and known problems without a decision to make. Remove an item once it is resolved.
 
@@ -73,7 +73,7 @@ Interface:
 - The preview of a finished EPUB was only checked in Chromium. Install the Firefox and WebKit builds of Playwright and run `tests/test_epub_reader.py`, which then covers all three.
 - The header logo kept moving under Chrome's emulated reduced motion. Check it with animation effects turned off in the operating system.
 
-## Local conversion follow-up
+## Local Conversion Follow-Up
 
 2026-12-29. The [automatic fixed-layout exporter](CONVERSION-PIPELINES.md#advanced-fixed-pages) uses [pypdfium2](https://github.com/pypdfium2-team/pypdfium2) 5.15.2 for PDF inspection and layered output in the worker. Use the platform wheel with bundled native PDFium in a single isolated worker process. The installed package lists BSD-3-Clause, Apache-2.0 and bundled third-party licenses. Keep its notices with redistributed builds. Public hosting review and physical-reader tests remain open. [Local fixtures](QUALIFICATION.md#advanced-fixed-pages) cover automatic selection, layers and image fallback. The image route still uses Docling.
 

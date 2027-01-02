@@ -1,8 +1,8 @@
-# Public access and file privacy
+# Public Access and File Privacy
 
 Apply these controls before public traffic. Use 50,000,000 bytes per file and one concurrent job per visitor. See [retention](#retention-and-observability). A ticket expires no later than the job. Make service limits configurable and display actual values. A future batch of up to three files still observes the concurrency limit.
 
-## Admission and isolation
+## Admission and Isolation
 
 - Verify Turnstile server-side. Rate-limit upload, analysis, retries, expensive processing and downloads by trusted client IP and anonymous session. Cap aggregate queue depth. Reject excess requests before allocating expensive work.
 - Issue random session credentials in Secure, HttpOnly, SameSite cookies. Verify origin and CSRF protection on mutations. Authorize every status, stream, preview, cover, report and file request. Job IDs alone grant no access. Scope random tickets to job, revision, artifact and expiry. Revoke on reset.
@@ -12,7 +12,7 @@ Apply these controls before public traffic. Use 50,000,000 bytes per file and on
 - Sanitize preview XHTML, CSS and resources. Render under a separate restricted origin or opaque sandbox. Block book scripts, forms, external loads, top navigation and access to session credentials. Isolate preview changes from downloadable content. The finished EPUB is read in the tab, inside the opaque [reader](../apps/web/reader.ts). [book.ts](../apps/web/book.ts) removes scripts, frames, event handlers, refreshes and every link address before a page is shown, and the frame’s policy allows only embedded data. Each fixed page sits in another opaque frame whose only script reports taps, keys and internal links. Never add allow-same-origin to either frame.
 - Contact messages pass Turnstile, a limit of four a minute per session and eight per address, and strict field checks. Send them only to the configured inbox and never an automatic reply, so the form cannot mail strangers. Store nothing, and log only the status code of a failure.
 
-## Retention and observability
+## Retention and Observability
 
 Exclude manuscripts, derived artifacts and transient queues from backups. Log opaque correlation IDs, stage durations, counts and error codes. Never log file contents, original names, raw provider messages, cookies or download tokens. The worker reports a refusal as a code only. The supervisor maps it to a fixed sentence in [reasons.py](../backend/reasons.py) and replaces unknown codes with a general one, so exception text never reaches job state or the page. Show privacy terms before upload and disclose external processing before consent.
 
@@ -30,7 +30,7 @@ Cookies last 20 minutes, twice the draft limit, and renew with it. Clearing cook
 
 On failed attempts remove scratch files immediately. Keep no source or checkpoint after a failure. A retry uploads the file again from the tab. Purge rejected unsafe uploads immediately. At deletion or deadline revoke access synchronously and remove source, copies, extracts, covers, previews, AI cache, reports, tickets and queue records. Retry failed deletion and alert on overdue files. A scheduled orphan sweep must work even after Redis loss. Test these controls under [release checks](TESTING.md).
 
-## Private staging controls
+## Private Staging Controls
 
 The [admission module](../backend/api/admission.py) checks proxy identity and applies one-minute Redis counters before multipart parsing. The upload limit is six attempts per session and twelve per IP. Separate counters cover analysis, conversion, retry, cover, preview, ticket and download operations. An anonymous session lock prevents overlapping uploads even if the job cookie disappears. When the session credential is gone too, a new upload deletes the unreachable job first. A shared lock serializes queue capacity checks and enqueue operations.
 

@@ -1,4 +1,4 @@
-# Design system
+# Design System
 
 Manupub builds on Geist, the design system of Vercel, and adds one idea of its own: real book pages on a shared neutral backdrop. This file owns color, type, shape, elevation, motion and the look of each control. The [UI contract](UI-UX-SPEC.md) owns what each screen contains. The values were read on 2026-12-25 from the rendered pages of [Geist](https://vercel.com/geist/introduction) and [vercel.com](https://vercel.com/), not from a published token file, so recheck them there before a large redesign.
 
@@ -15,7 +15,7 @@ Use the styling, never the marks. The Vercel name, triangle and logotype are tra
 
 ## Color
 
-### How the ten steps work
+### How the Ten Steps Work
 
 Every Geist scale uses the same steps, so a step number says what a color is for.
 
@@ -31,7 +31,7 @@ Every Geist scale uses the same steps, so a step number says what a color is for
 
 Use solid gray for borders and text. Use translucent gray only in shadows and overlays, where the background should show through. Draw each border once, because overlapping translucent lines darken where they cross.
 
-### Light scales
+### Light Scales
 
 These are the sRGB values of the Geist documentation. The marketing site serves slightly more saturated ones on wide-gamut screens.
 
@@ -45,7 +45,7 @@ These are the sRGB values of the Geist documentation. The marketing site serves 
 
 Backgrounds are #ffffff (100) and #fafafa (200). Translucent black at steps 100 to 1000 is 5, 8, 10, 8, 21, 34, 44, 51, 70 and 91%.
 
-### Dark scales
+### Dark Scales
 
 These apply when the page has the class `dark`. The [theme switcher](#components) sets it. Book pages have the class `paper` and keep the light values.
 
@@ -118,7 +118,7 @@ Only the logo, the publishing logos, font samples and book pages use sizes of th
 
 Tracking is in ems and tightens as the size grows. Every title is semibold. Geist sets marketing titles in regular weight at -0.06 em, which read as thin and cramped here. Headings balance their lines and paragraphs avoid a lone last word.
 
-## Space, size and shape
+## Space, Size and Shape
 
 | Token | Values |
 |---|---|
@@ -211,6 +211,6 @@ Geist and Manupub agree on most of these. Manupub keeps its own rules where they
 - Leave out “successfully” and “please”.
 - Geist writes dialog titles as statements. Manupub asks a question, such as Delete Your Files?, and answers it with the buttons.
 
-## Changing it
+## Changing It
 
 Change a value in style.css and in the table above together. Add a role before using a new color. Check text at 4.5 to 1 and control edges and focus rings at 3 to 1. Check the five steps at 390 and 1440 pixels.
